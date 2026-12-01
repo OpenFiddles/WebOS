@@ -118,9 +118,15 @@
         terminal.writeln("\r\nMounting WebOS files at /mnt/webos…");
         terminal.writeln("Connecting Debian networking through Unkernel Wisp…");
 
-        if (typeof sdk.wispBackend !== "function") throw new Error("This Unkernel SDK build does not expose its Wisp backend.");
-        // Upstream SDK expects a Wisp URL string (or comma-separated string), not an array.
-        const net = sdk.wispBackend(UPSTREAM_WISP);
+        // Worker mode requires a serializable network spec. The worker constructs
+        // the real upstream Wisp backend itself; do not pass a live backend object.
+        const net = {
+          kind: "net",
+          backend: {
+            kind: "wisp",
+            servers: UPSTREAM_WISP
+          }
+        };
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
         vm = await sdk.createKernel({
