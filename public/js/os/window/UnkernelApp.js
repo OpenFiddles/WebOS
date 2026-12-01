@@ -65,7 +65,7 @@
           import(SDK_URL),
           import(TERMINAL_URL),
           import(FIT_URL),
-          import("./UnkernelWebOSMount.js")
+          import("/js/os/window/UnkernelWebOSMount.js")
         ]);
         if (disposed) return;
         const style = document.createElement("link");
