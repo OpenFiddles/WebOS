@@ -6,6 +6,7 @@
   const TERMINAL_URL = "https://esm.sh/@xterm/xterm@5.5.0";
   const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
   const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
+  const UPSTREAM_WISP = "wss://wisp.pi0.io:6680/";
 
   window.openUnkernel = function(api) {
     if (typeof closeLauncher === "function") closeLauncher();
@@ -32,6 +33,7 @@
     let disposed = false;
     let shuttingDown = false;
     let resizeObserver = null;
+    let webosMount = null;
 
     const endTask = () => { try { task?.end?.(); } catch (_) {} task = null; };
     const writeLine = message => terminal?.writeln("\r\n" + message);
@@ -44,6 +46,7 @@
       try {
         vm.write("poweroff\n");
         await Promise.race([vm.exited, new Promise(resolve => setTimeout(resolve, 5000))]);
+        await vm.sync?.();
       } catch (_) {}
       vm = null;
       shuttingDown = false;
@@ -58,10 +61,11 @@
       try {
         if (!window.isSecureContext) throw new Error("A secure browser context (HTTPS or localhost) is required.");
         if (!navigator.storage?.getDirectory) throw new Error("This browser does not provide OPFS storage.");
-        const [sdk, xtermModule, fitModule] = await Promise.all([
+        const [sdk, xtermModule, fitModule, mountModule] = await Promise.all([
           import(SDK_URL),
           import(TERMINAL_URL),
-          import(FIT_URL)
+          import(FIT_URL),
+          import("./UnkernelWebOSMount.js")
         ]);
         if (disposed) return;
         const style = document.createElement("link");
@@ -102,12 +106,31 @@
           const support = await sdk.checkSupport();
           if (!support.ok) throw new Error((support.problems || ["Required WebAssembly features are unavailable."]).join("\n"));
         }
-        terminal.writeln("\r\nDownloading kernel and attaching Debian 13…");
+
+        // WebOS filesystem access is explicitly permissioned through the host API.
+        // Networking is deliberately separate and uses the browser WebSocket API directly.
+        const access = await mountModule.requestAccess(api);
+        webosMount = mountModule.createMount(access);
+        terminal.writeln("\r\nMounting WebOS files at /mnt/webos…");
+        terminal.writeln("Connecting Debian networking through Unkernel Wisp…");
+
+        const wispServers = sdk.DEFAULT_WISP_SERVERS || [UPSTREAM_WISP];
+        if (typeof sdk.wispBackend !== "function") throw new Error("This Unkernel SDK build does not expose its Wisp backend.");
+        const net = sdk.wispBackend(wispServers);
+
+        terminal.writeln("Downloading kernel and attaching Debian 13…");
         vm = await sdk.createKernel({
           worker: true,
           distro: DEBIAN_IMAGE,
           memoryMiB: 768,
-          disks: [{ kind: "data", template: "bundled", backend: "opfs" }]
+          disks: [{ kind: "data", template: "bundled", backend: "opfs" }],
+          net,
+          mounts: {
+            "/mnt/webos": {
+              fs: webosMount.fs,
+              readOnly: !access.write
+            }
+          }
         });
         if (disposed) {
           try { vm.write("poweroff\n"); } catch (_) {}
@@ -119,7 +142,7 @@
           id: "linux-guest",
           name: "Unkernel · Debian 13",
           kind: "virtual-machine",
-          detail: "Linux guest running in a Web Worker"
+          detail: "Linux guest with Wisp networking and a WebOS filesystem mount"
         });
         terminal.onData(data => {
           if (vm && !shuttingDown) {
@@ -161,6 +184,7 @@
         endTask();
       }
       try { terminal?.dispose(); } catch (_) {}
+      try { webosMount?.dispose?.(); } catch (_) {}
     }, { once: true });
 
     boot();
