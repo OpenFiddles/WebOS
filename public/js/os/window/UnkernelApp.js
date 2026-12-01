@@ -2,7 +2,9 @@
 (() => {
   "use strict";
 
-  const SDK_URL = "https://esm.sh/unkernel@0.3.0-261130-3ef745b/web";
+  // jsDelivr's +esm endpoint converts the package's browser entry to native ESM.
+  // The previous esm.sh response leaked a CommonJS "exports" reference at runtime.
+  const SDK_URL = "https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261130-3ef745b/web/+esm";
   const TERMINAL_URL = "https://esm.sh/@xterm/xterm@5.5.0";
   const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
   const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
@@ -61,12 +63,15 @@
       try {
         if (!window.isSecureContext) throw new Error("A secure browser context (HTTPS or localhost) is required.");
         if (!navigator.storage?.getDirectory) throw new Error("This browser does not provide OPFS storage.");
-        const [sdk, xtermModule, fitModule, mountModule] = await Promise.all([
-          import(SDK_URL),
-          import(TERMINAL_URL),
-          import(FIT_URL),
-          import("/js/os/window/UnkernelWebOSMount.js")
-        ]);
+        let sdk, xtermModule, fitModule, mountModule;
+        try { sdk = await import(SDK_URL); }
+        catch (error) { throw new Error("Unkernel SDK module failed to load: " + (error?.message || String(error))); }
+        try { xtermModule = await import(TERMINAL_URL); }
+        catch (error) { throw new Error("Terminal module failed to load: " + (error?.message || String(error))); }
+        try { fitModule = await import(FIT_URL); }
+        catch (error) { throw new Error("Terminal sizing module failed to load: " + (error?.message || String(error))); }
+        try { mountModule = await import("/js/os/window/UnkernelWebOSMount.js"); }
+        catch (error) { throw new Error("WebOS filesystem bridge failed to load: " + (error?.message || String(error))); }
         if (disposed) return;
         const style = document.createElement("link");
         style.rel = "stylesheet";
@@ -114,9 +119,9 @@
         terminal.writeln("\r\nMounting WebOS files at /mnt/webos…");
         terminal.writeln("Connecting Debian networking through Unkernel Wisp…");
 
-        const wispServers = sdk.DEFAULT_WISP_SERVERS || [UPSTREAM_WISP];
         if (typeof sdk.wispBackend !== "function") throw new Error("This Unkernel SDK build does not expose its Wisp backend.");
-        const net = sdk.wispBackend(wispServers);
+        // Upstream SDK expects a Wisp URL string (or comma-separated string), not an array.
+        const net = sdk.wispBackend(UPSTREAM_WISP);
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
         vm = await sdk.createKernel({
