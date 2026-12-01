@@ -725,8 +725,13 @@ function openSettings() {
                 <h2>Updates</h2>
                 <div class="settings-info-grid"><article><strong id="settings-build-version">Checking…</strong><small>Cached service worker build</small></article><article><strong id="settings-sw-state">Checking…</strong><small>Service worker status</small></article></div>
                 <p id="settings-update-status" role="status" aria-live="polite">Checking update status…</p>
-                <div class="settings-action-row"><button type="button" id="settings-check-update">Check for updates</button><button type="button" id="settings-reload-update">Reload WebOS</button></div>
-                <small>Update checks ask the browser to check the registered service worker. A remote release feed and detailed release history are not currently configured.</small>
+                <div class="settings-update-progress" aria-live="polite" style="display:none;gap:.65rem;flex-direction:column;padding:1rem;border:1px solid var(--border-color,rgba(255,255,255,.16));border-radius:12px;background:var(--surface-2,rgba(0,0,0,.12));">
+                    <strong id="settings-update-stage">Preparing WebOS update…</strong>
+                    <progress id="settings-update-progress" max="100" value="0" style="width:100%;height:12px;accent-color:var(--accent,#3998ee)"></progress>
+                    <small id="settings-update-percent">0%</small>
+                </div>
+                <div class="settings-action-row"><button type="button" id="settings-check-update">Check, clear cache &amp; reboot</button><button type="button" id="settings-reload-update">Reload WebOS</button></div>
+                <small>WebOS checks for a newer service worker, clears its old Cache Storage entries, and reloads into the fresh build. Your documents and app data in IndexedDB/OPFS are not cleared.</small>
             </section>
 
             <!-- LOCAL PROFILE AND STORAGE MANAGEMENT -->
@@ -1447,20 +1452,89 @@ function openSettings() {
     win.querySelector("#settings-debug-mode")?.addEventListener("change",e=>localStorage.setItem("webos-debug-mode",String(e.target.checked)));
     win.querySelector("#settings-debug-mode").checked=localStorage.getItem("webos-debug-mode")==="true";
     const updateStatus=win.querySelector("#settings-update-status");
+    const updateProgress=win.querySelector(".settings-update-progress");
+    const updateBar=win.querySelector("#settings-update-progress");
+    const updateStage=win.querySelector("#settings-update-stage");
+    const updatePercent=win.querySelector("#settings-update-percent");
+    const checkUpdateButton=win.querySelector("#settings-check-update");
     const refreshUpdateInfo=async()=>{
         const keys=await caches.keys().catch(()=>[]),build=keys.filter(key=>key.startsWith("WebOS-v")).sort().pop()||"No WebOS cache";
         win.querySelector("#settings-build-version").textContent=build.replace("WebOS-","");
         const registrations=await Promise.resolve(navigator.serviceWorker?.getRegistrations?.()).catch(()=>[])||[];
         win.querySelector("#settings-sw-state").textContent=registrations.length?"Registered":"Not registered";
-        updateStatus.textContent=registrations.length?"Service worker is registered. Use Check for updates to ask the browser to fetch a newer build.":"No service worker registration found for this page.";
+        updateStatus.textContent=registrations.length?"Service worker is registered. Check for a newer build, clear the old WebOS cache, and reboot.":"No service worker registration found for this page.";
     };
-    win.querySelector("#settings-check-update")?.addEventListener("click",async()=>{
-        updateStatus.textContent="Checking for a service worker update…";
-        try{const regs=await Promise.resolve(navigator.serviceWorker?.getRegistrations?.()).catch(()=>[])||[];if(!regs.length){updateStatus.textContent="No service worker is registered.";return;}
-          await Promise.all(regs.map(reg=>reg.update()));updateStatus.textContent="Update check completed. If a new build is found, WebOS will activate it and show an update notification.";await refreshUpdateInfo();
-        }catch(error){updateStatus.textContent="Update check failed: "+error.message;}
+    const setUpdateProgress=(percent,label)=>{
+        const value=Math.max(0,Math.min(100,Math.round(percent)));
+        updateProgress.style.display="flex";
+        updateBar.value=value;
+        updatePercent.textContent=value+"%";
+        updateStage.textContent=label;
+    };
+    const showUpdatingScreen=()=>{
+        let screen=document.getElementById("webos-update-screen");
+        if(screen)return screen;
+        screen=document.createElement("div");
+        screen.id="webos-update-screen";
+        screen.setAttribute("role","status");
+        screen.setAttribute("aria-live","polite");
+        screen.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:#07111f;color:#f5f8ff;font:500 16px system-ui,sans-serif;";
+        screen.innerHTML='<div style="width:min(520px,92vw);display:grid;gap:16px;text-align:center"><div style="font-size:30px;font-weight:700;letter-spacing:.02em">WebOS</div><div id="webos-update-screen-stage">Preparing update…</div><progress id="webos-update-screen-progress" max="100" value="0" style="width:100%;height:14px;accent-color:#4ba5ff"></progress><small id="webos-update-screen-percent" style="opacity:.8">0%</small><small style="opacity:.7">Please keep this tab open while WebOS refreshes.</small></div>';
+        document.body.append(screen);
+        return screen;
+    };
+    const setScreenProgress=(percent,label)=>{
+        const screen=showUpdatingScreen();
+        screen.querySelector("#webos-update-screen-stage").textContent=label;
+        screen.querySelector("#webos-update-screen-progress").value=percent;
+        screen.querySelector("#webos-update-screen-percent").textContent=Math.round(percent)+"%";
+    };
+    checkUpdateButton?.addEventListener("click",async()=>{
+        if(checkUpdateButton.disabled)return;
+        checkUpdateButton.disabled=true;
+        const reloadButton=win.querySelector("#settings-reload-update");
+        if(reloadButton)reloadButton.disabled=true;
+        updateStatus.textContent="Checking the published service worker…";
+        updateProgress.style.display="flex";
+        try{
+            setUpdateProgress(5,"Checking for a newer WebOS build…");
+            const registrations=await Promise.resolve(navigator.serviceWorker?.getRegistrations?.()).catch(()=>[])||[];
+            if(!registrations.length)throw new Error("No service worker is registered for this WebOS page.");
+            let updateError=null;
+            for(const registration of registrations){
+                try{await registration.update();}catch(error){updateError=error;}
+            }
+            setUpdateProgress(28,"Checking whether the new worker is ready…");
+            await new Promise(resolve=>setTimeout(resolve,500));
+            setUpdateProgress(48,"Clearing old WebOS service-worker caches…");
+            const cacheKeys=await caches.keys();
+            const webosCaches=cacheKeys.filter(key=>key.startsWith("WebOS-"));
+            let deleted=0;
+            for(const key of webosCaches){
+                if(await caches.delete(key))deleted++;
+                setUpdateProgress(48+(webosCaches.length?Math.round((deleted/webosCaches.length)*27):27),"Removing cached WebOS build files…");
+            }
+            setUpdateProgress(80,"Preparing the fresh WebOS startup…");
+            await refreshUpdateInfo();
+            if(updateError)updateStatus.textContent="The cache was cleared, but the browser could not complete every update check: "+updateError.message;
+            else updateStatus.textContent="WebOS cache cleared. Restarting into the latest files…";
+            setUpdateProgress(92,"Restarting WebOS…");
+            setScreenProgress(92,"Restarting WebOS…");
+            await new Promise(resolve=>setTimeout(resolve,350));
+            setScreenProgress(100,"Starting the updated desktop…");
+            location.replace(location.pathname+location.search+location.hash);
+        }catch(error){
+            updateStatus.textContent="Update failed: "+(error?.message||String(error));
+            updateProgress.style.display="none";
+            checkUpdateButton.disabled=false;
+            if(reloadButton)reloadButton.disabled=false;
+        }
     });
-    win.querySelector("#settings-reload-update")?.addEventListener("click",()=>location.reload());
+    win.querySelector("#settings-reload-update")?.addEventListener("click",()=>{
+        showUpdatingScreen();
+        setScreenProgress(100,"Reloading WebOS…");
+        location.reload();
+    });
     refreshUpdateInfo();
     const refreshStorage=async()=>{
         const estimate=await Promise.resolve(navigator.storage?.estimate?.()).catch(()=>null);

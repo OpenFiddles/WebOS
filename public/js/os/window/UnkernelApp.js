@@ -4,7 +4,7 @@
 
   // jsDelivr's +esm endpoint converts the package's browser entry to native ESM.
   // The previous esm.sh response leaked a CommonJS "exports" reference at runtime.
-  const SDK_URL = "https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261130-3ef745b/web/+esm";
+  const SDK_URL = "https://esm.unpkg.com/unkernel@0.3.0-261130-3ef745b/web?bundle&target=es2022";
   const TERMINAL_URL = "https://esm.sh/@xterm/xterm@5.5.0";
   const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
   const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
