@@ -56,7 +56,6 @@
 
     async function boot() {
       try {
-        terminal.writeln("Starting Debian GNU/Linux 13…");
         if (!window.isSecureContext) throw new Error("A secure browser context (HTTPS or localhost) is required.");
         if (!navigator.storage?.getDirectory) throw new Error("This browser does not provide OPFS storage.");
         const [sdk, xtermModule, fitModule] = await Promise.all([
@@ -93,6 +92,7 @@
         fitAddon = new FitAddon();
         terminal.loadAddon(fitAddon);
         terminal.open(terminalHost);
+        terminal.writeln("Starting Debian GNU/Linux 13…");
         fit();
         resizeObserver = new ResizeObserver(fit);
         resizeObserver.observe(terminalHost);
