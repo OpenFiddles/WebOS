@@ -187,5 +187,7 @@ async function requestAccess(api) {
 function createMount(access) {
   const fs = makeWebOSFs(access || { write: false, remove: false });
   return { fs, dispose() {} };
-  window.WebOSUnkernelMount = Object.freeze({ requestAccess, createMount });
+}
+
+window.WebOSUnkernelMount = Object.freeze({ requestAccess, createMount });
 })();
