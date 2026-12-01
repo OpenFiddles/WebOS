@@ -171,7 +171,8 @@
         ["storage","Storage Manager","Inspect browser storage and persistence","💾","openStorageManager",false],
         ["network","Network Manager","Inspect connectivity and browser network hints","🌐","openNetworkManager",false],
         ["workspaces","Workspace Manager","Create and organize virtual desktops","▦","openWorkspaceManager",false],
-        ["mobilepreview","Mobile Preview & Test Suite","Preview and smoke-test the mobile edition at common device sizes","📱","openMobilePreview",false]
+        ["mobilepreview","Mobile Preview & Test Suite","Preview and smoke-test the mobile edition at common device sizes","📱","openMobilePreview",false],
+        ["unkernel","Unkernel Linux","Run Debian 13 in a separate WebAssembly Linux environment","🐧","openUnkernel",false]
     ];
     const systemAppIds = new Set([...builtInApps.map(app => app[0]), "alpine", "docs", "animations"]);
     function isBuiltin(id) { return systemAppIds.has(String(id)); }

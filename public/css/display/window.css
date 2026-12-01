@@ -441,3 +441,24 @@
 .window-shell:not(.is-maximized) .resize-handle.corner-se{right:0;bottom:0;width:18px;height:18px;border-radius:0 0 12px 0;cursor:se-resize;opacity:.65;background:linear-gradient(135deg,transparent 48%,var(--accent) 50%,var(--accent) 62%,transparent 64%)}
 .window-shell:not(.is-maximized) .resize-handle:hover{opacity:1}
 @media(hover:none){.window-shell:not(.is-maximized) .resize-handle.corner-se{opacity:.8}}
+
+/* Keep resize handles as absolute edge overlays; glass child styling must not turn them into flex rows. */
+.window-shell.glass > .resize-handle {
+    position: absolute !important;
+    z-index: 5 !important;
+    flex: none !important;
+}
+.window-shell.glass > .window-titlebar {
+    position: relative;
+    z-index: 6;
+    flex: 0 0 auto;
+    min-width: 0;
+}
+.window-shell.glass > .window-titlebar .window-controls {
+    position: relative;
+    z-index: 7;
+    flex: 0 0 auto;
+}
+.window-shell.glass::after {
+    z-index: 0 !important;
+}
