@@ -1,4 +1,6 @@
-/* Bidirectional 9P filesystem adapter between Unkernel and WebOS IndexedDB storage. */
+/* Classic-script bridge: exposed as a WebOS global to avoid ESM/CJS loader conflicts. */
+(() => {
+  "use strict";
 const WEBOS_FS = window.WebOSFileSystem;
 
 function fsError(code, message) {
@@ -164,7 +166,7 @@ function makeWebOSFs({ write, remove }) {
   });
 }
 
-export async function requestAccess(api) {
+async function requestAccess(api) {
   if (!api?.permissions?.request) throw new Error("WebOS permission service is unavailable.");
   await api.permissions.request("filesystem.read", "Unkernel wants to read your existing WebOS files through /mnt/webos.");
   let write = false;
@@ -182,7 +184,8 @@ export async function requestAccess(api) {
   return { write, remove };
 }
 
-export function createMount(access) {
+function createMount(access) {
   const fs = makeWebOSFs(access || { write: false, remove: false });
   return { fs, dispose() {} };
-}
+  window.WebOSUnkernelMount = Object.freeze({ requestAccess, createMount });
+})();

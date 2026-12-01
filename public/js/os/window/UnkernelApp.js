@@ -69,8 +69,8 @@
         catch (error) { throw new Error("Terminal module failed to load: " + (error?.message || String(error))); }
         try { fitModule = await import(FIT_URL); }
         catch (error) { throw new Error("Terminal sizing module failed to load: " + (error?.message || String(error))); }
-        try { mountModule = await import("/js/os/window/UnkernelWebOSMount.js"); }
-        catch (error) { throw new Error("WebOS filesystem bridge failed to load: " + (error?.message || String(error))); }
+         mountModule = window.WebOSUnkernelMount;
+        if (!mountModule?.requestAccess || !mountModule?.createMount) throw new Error("WebOS filesystem bridge did not initialize. Refresh WebOS and try again.");
         if (disposed) return;
         const style = document.createElement("link");
         style.rel = "stylesheet";
