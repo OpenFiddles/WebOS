@@ -30,7 +30,6 @@ function asBytes(value) {
 
 function makeWebOSFs({ write, remove }) {
   if (!WEBOS_FS) throw new Error("WebOS filesystem is unavailable.");
-  const encoder = new TextEncoder();
 
   async function ensureParents(path) {
     const parts = path.split("/").filter(Boolean);
@@ -44,12 +43,13 @@ function makeWebOSFs({ write, remove }) {
   async function saveBytes(path, data, mimeType) {
     if (!write) throw fsError("EROFS", "WebOS filesystem mount is read-only.");
     const bytes = asBytes(data);
+    let text;
     try {
-      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      return WEBOS_FS.putText(path, text);
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch (_) {
       return WEBOS_FS.putBinary(path, bytes, mimeType || "application/octet-stream");
     }
+    return WEBOS_FS.putText(path, text);
   }
 
   async function open(path) {
@@ -68,19 +68,25 @@ function makeWebOSFs({ write, remove }) {
         if (!write) throw fsError("EROFS", "WebOS filesystem mount is read-only.");
         const start = Math.max(0, Number(offset) || 0);
         const chunk = asBytes(data);
-        const next = new Uint8Array(Math.max(content.length, start + chunk.length));
-        next.set(content);
+        if (start + chunk.length > 256 * 1024 * 1024) throw fsError("EFBIG", "WebOS file limit exceeded (256 MiB).");
+        const latest = await WEBOS_FS.read(normalized);
+        const current = latest ? new Uint8Array(await bytesFromRecord(latest, normalized)) : content;
+        const next = new Uint8Array(Math.max(current.length, start + chunk.length));
+        next.set(current);
         next.set(chunk, start);
-        await saveBytes(normalized, next, record.mimeType);
+        await saveBytes(normalized, next, latest?.mimeType || record.mimeType);
         content = next;
         return chunk.length;
       },
       async truncate(size) {
         if (!write) throw fsError("EROFS", "WebOS filesystem mount is read-only.");
-        const length = Math.max(0, Math.min(256 * 1024 * 1024, Number(size) || 0));
+        const length = Math.max(0, Number(size) || 0);
+        if (length > 256 * 1024 * 1024) throw fsError("EFBIG", "WebOS file limit exceeded (256 MiB).");
+        const latest = await WEBOS_FS.read(normalized);
+        const current = latest ? new Uint8Array(await bytesFromRecord(latest, normalized)) : content;
         const next = new Uint8Array(length);
-        next.set(content.subarray(0, length));
-        await saveBytes(normalized, next, record.mimeType);
+        next.set(current.subarray(0, length));
+        await saveBytes(normalized, next, latest?.mimeType || record.mimeType);
         content = next;
       },
       async close() {}
@@ -126,7 +132,7 @@ function makeWebOSFs({ write, remove }) {
       if (!write) throw fsError("EROFS", "WebOS filesystem mount is read-only.");
       const normalized = guestPath(path);
       if (await WEBOS_FS.exists(normalized)) throw fsError("EEXIST", "Path already exists: " + normalized);
-      await ensureParents(normalized + "/entry");
+      await ensureParents(normalized);
       await WEBOS_FS.makeDirectory(normalized);
     },
     async rename(from, to) {
