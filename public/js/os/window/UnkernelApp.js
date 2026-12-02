@@ -7,7 +7,14 @@
   const TERMINAL_URL = "https://esm.sh/@xterm/xterm@5.5.0";
   const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
   const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
-  const UPSTREAM_WISP = "wss://wisp.pi0.io:6680/";
+  const UPSTREAM_WISP = "wss://wisp.unkernel.dev/";
+  // Debian mirrors are served over HTTP in the guest; fetchRoutes upgrades these
+  // requests to HTTPS through the page, as Unkernel documents.
+  const DEBIAN_HTTP_ROUTES = {
+    "deb.debian.org": "https://deb.debian.org",
+    "security.debian.org": "https://security.debian.org",
+    "ftp.debian.org": "https://ftp.debian.org"
+  };
 
   window.openUnkernel = function(api) {
     if (typeof closeLauncher === "function") closeLauncher();
@@ -132,7 +139,7 @@
               if (!response.ok) throw new Error("DNS resolver returned HTTP " + response.status);
               const answer = await response.json();
               if (answer.Status !== 0) throw new Error("DNS lookup failed for " + name + " (status " + answer.Status + ")");
-              const record = (answer.Answer || []).find(item => item.type === 1 && /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(item.data));
+              const record = (answer.Answer || []).find(item => item.type === 1 && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(item.data));
               if (record) return record.data;
               throw new Error("No IPv4 address was returned for " + name);
             } catch (error) { lastError = error; }
@@ -140,8 +147,8 @@
           throw new Error(lastError?.message || "DNS-over-HTTPS failed.");
         };
         const resolveIPv4 = async hostname => {
-          const name = String(hostname || "").trim().toLowerCase().replace(/\\.$/, "");
-          if (!name || name.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
+          const name = String(hostname || "").trim().toLowerCase().replace(/\.$/, "");
+          if (!name || name.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
             throw new Error("Invalid DNS hostname: " + name);
           }
           try {
@@ -164,7 +171,14 @@
         if (typeof sdk.wispBackend !== "function") {
           throw new Error("This Unkernel SDK build does not expose wispBackend().");
         }
-        const net = sdk.wispBackend(UPSTREAM_WISP, { lookup: resolveIPv4 });
+        const wispNet = sdk.wispBackend(UPSTREAM_WISP, { lookup: resolveIPv4 });
+        // fetchRoutes is the upstream-supported page-side HTTP mirror bridge.
+        // HTTPS traffic and all non-routed TCP connections still use WISP.
+        const net = typeof sdk.fetchRoutes === "function"
+          ? sdk.fetchRoutes(wispNet, DEBIAN_HTTP_ROUTES)
+          : wispNet;
+        terminal.writeln("WISP relay: " + UPSTREAM_WISP);
+        terminal.writeln("Debian HTTP mirrors: " + (typeof sdk.fetchRoutes === "function" ? "page-routed over HTTPS" : "using WISP (fetchRoutes unavailable)"));
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
         vm = await sdk.createKernel({
