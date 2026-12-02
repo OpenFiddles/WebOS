@@ -188,6 +188,20 @@
         window.WebOSUnkernelRuntime = {
           getConfig: () => ({ ...config, wispServers: configuredWisp.join(",") }),
           getStats: () => { try { return vm?.stats?.() || null; } catch (_) { return null; } },
+          getTelemetry: async () => {
+            if (!vm || typeof vm.exec !== "function") return null;
+            const read = async (file) => {
+              const result = await vm.exec("cat", [file]);
+              const value = result?.stdout;
+              return value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value || "");
+            };
+            try {
+              const [cpuStat, memInfo, loadAvg] = await Promise.all([
+                read("/proc/stat"), read("/proc/meminfo"), read("/proc/loadavg")
+              ]);
+              return { cpuStat, memInfo, loadAvg, sampledAt: Date.now() };
+            } catch (_) { return null; }
+          },
           isRunning: () => !!vm,
           getState: () => ({ running: !!vm, cpus: config.cpus, memoryMiB: config.memoryMiB, wispServers: configuredWisp.join(",") })
         };
