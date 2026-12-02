@@ -9,6 +9,7 @@ const express = require("express");
 const path = require("node:path");
 
 const app = express();
+app.set("trust proxy", 1); // Vercel's trusted proxy supplies the client IP for per-client API limits.
 const publicDirectory = path.join(__dirname, "public");
 
 // Allow the bundled Capacitor app (https://localhost) to call the hosted API.
