@@ -767,6 +767,13 @@ function openSettings() {
     // 2. Initialize application UI layout window context
     const win = createWindow("Better Settings", htmlTemplate);
     if (!win) return null;
+    // Settings is a control center, so give it enough room for its category rail
+    // and content while retaining safe bounds on smaller displays.
+    win.classList.add("settings-window");
+    win.style.width = "min(900px, calc(100vw - 28px))";
+    win.style.height = "min(760px, calc(100dvh - 64px))";
+    win.style.minWidth = "min(340px, calc(100vw - 20px))";
+    win.style.minHeight = "min(420px, calc(100dvh - 24px))";
 
     // Turn the existing settings sections into a compact, keyboard-friendly tabbed control center.
     const settingsPanel = win.querySelector(".AppPanel");
