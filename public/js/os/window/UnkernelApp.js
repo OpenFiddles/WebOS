@@ -8,6 +8,8 @@
   const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
   const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
   const UPSTREAM_WISP = "wss://wisp.unkernel.dev/";
+  const DEFAULT_CONFIG = { cpus: 1, memoryMiB: 768, wispServers: UPSTREAM_WISP, network: true, worker: true, jit: true };
+  const readConfig = () => { try { return { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem("webos-unkernel-settings") || "{}") }; } catch (_) { return { ...DEFAULT_CONFIG }; } };
   // Debian mirrors are served over HTTP in the guest; fetchRoutes upgrades these
   // requests to HTTPS through the page, as Unkernel documents.
   const DEBIAN_HTTP_ROUTES = {
@@ -172,21 +174,29 @@
         if (typeof sdk.wispBackend !== "function") {
           throw new Error("This Unkernel SDK build does not expose wispBackend().");
         }
-        const wispServers = sdk.DEFAULT_WISP_SERVERS || UPSTREAM_WISP;
-        const wispNet = sdk.wispBackend(wispServers, { lookup: resolveIPv4 });
+        const config = readConfig();
+        const configuredWisp = String(config.wispServers || UPSTREAM_WISP).split(/[\\n,]+/).map(x => x.trim()).filter(Boolean);
+        const wispServers = configuredWisp.length ? configuredWisp : (sdk.DEFAULT_WISP_SERVERS || UPSTREAM_WISP);
+        const wispNet = config.network ? sdk.wispBackend(wispServers, { lookup: resolveIPv4 }) : undefined;
         // fetchRoutes is the upstream-supported page-side HTTP mirror bridge.
         // HTTPS traffic and all non-routed TCP connections still use WISP.
-        const net = typeof sdk.fetchRoutes === "function"
-          ? sdk.fetchRoutes(wispNet, DEBIAN_HTTP_ROUTES)
-          : wispNet;
-        terminal.writeln("WISP relay: " + (Array.isArray(wispServers) ? wispServers.join(", ") : wispServers));
+        const net = !config.network ? undefined : (typeof sdk.fetchRoutes === "function" ? sdk.fetchRoutes(wispNet, DEBIAN_HTTP_ROUTES) : wispNet);
+        terminal.writeln(config.network ? "WISP relay: " + (Array.isArray(wispServers) ? wispServers.join(", ") : wispServers) : "Guest networking disabled by Settings.");
         terminal.writeln("Debian HTTP mirrors: " + (typeof sdk.fetchRoutes === "function" ? "page-routed over HTTPS" : "using WISP (fetchRoutes unavailable)"));
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
+        window.WebOSUnkernelRuntime = {
+          getConfig: () => ({ ...config, wispServers: configuredWisp.join(",") }),
+          getStats: () => { try { return vm?.stats?.() || null; } catch (_) { return null; } },
+          isRunning: () => !!vm,
+          getState: () => ({ running: !!vm, cpus: config.cpus, memoryMiB: config.memoryMiB, wispServers: configuredWisp.join(",") })
+        };
         vm = await sdk.createKernel({
-          worker: false,
+          worker: config.worker !== false,
+          cpus: Math.max(1, Math.min(16, Number(config.cpus) || 1)),
           distro: DEBIAN_IMAGE,
-          memoryMiB: 768,
+          memoryMiB: Math.max(128, Math.min(4096, Number(config.memoryMiB) || 768)),
+          jit: config.jit !== false,
           disks: [{ kind: "data", template: "bundled", backend: "opfs" }],
           net,
           mounts: {
@@ -239,6 +249,7 @@
 
     win.addEventListener("webos:window-close", () => {
       disposed = true;
+      if (window.WebOSUnkernelRuntime) window.WebOSUnkernelRuntime = null;
       resizeObserver?.disconnect();
       if (vm && !shuttingDown) {
         try { vm.write("poweroff\n"); } catch (_) {}

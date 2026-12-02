@@ -742,6 +742,17 @@ function openSettings() {
                 <small>Profiles include supported appearance and layout preferences, not lock credentials, personal data, or installed app source.</small>
             </section>
 
+            <!-- UNKERNEL GUEST CONFIGURATION -->
+            <section class="settings-section unkernel-settings-section">
+                <h2>Unkernel</h2><p>Configure the Debian guest before its next boot. Changes do not interrupt a running guest.</p>
+                <div class="setting-field"><label for="unkernel-cpus">Virtual CPU cores</label><select id="unkernel-cpus"><option value="1">1 CPU · compatible mode</option><option value="2">2 CPUs</option><option value="4">4 CPUs · recommended</option><option value="8">8 CPUs</option><option value="16">16 CPUs</option></select><small id="unkernel-cpu-help">Multi-CPU mode requires cross-origin isolation, SharedArrayBuffer and Web Workers.</small></div>
+                <div class="setting-field"><label for="unkernel-memory">Guest memory</label><select id="unkernel-memory"><option value="256">256 MiB</option><option value="512">512 MiB</option><option value="768">768 MiB</option><option value="1024">1 GiB</option><option value="1536">1.5 GiB</option><option value="2048">2 GiB</option><option value="3072">3 GiB</option><option value="4096">4 GiB</option></select><small>Guest memory is separate from browser memory. Large allocations may fail on devices with limited resources.</small></div>
+                <div class="setting-field"><label for="unkernel-wisp">Custom WISP relay servers</label><textarea id="unkernel-wisp" rows="3" spellcheck="false" placeholder="wss://wisp.unkernel.dev/"></textarea><small>Enter secure WebSocket WISP URLs separated by commas or new lines. Use relays you trust: they can see destination addresses and unencrypted traffic.</small></div>
+                <div class="setting-field"><label><input id="unkernel-network-enabled" type="checkbox"> Enable guest networking</label></div>
+                <div class="setting-field"><label><input id="unkernel-worker-enabled" type="checkbox" checked> Run Unkernel in a Web Worker</label><small>Required for multi-CPU mode.</small></div>
+                <div class="setting-field"><label><input id="unkernel-jit-enabled" type="checkbox" checked> Enable guest JIT compilation</label></div>
+                <div class="setting-field" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="unkernel-settings-save">Save Unkernel settings</button><button type="button" id="unkernel-settings-defaults">Restore defaults</button><span id="unkernel-settings-status" role="status" aria-live="polite"></span></div>
+            </section>
             <!-- ACCESSIBILITY AND INTERFACE CONTROLS -->
             <section class="settings-section" style="display:flex;flex-direction:column;gap:1rem;">
                 <h2>Accessibility</h2>
@@ -794,10 +805,10 @@ function openSettings() {
             const heading = section.querySelector("h2")?.textContent.trim() || "Settings";
             return ({
                 "Better Settings": "Personalization",
-                "Visual CSS Inspector": "Window Design"
+                "Visual CSS Inspector": "Window Design",\n                "Unkernel": "Unkernel"
             })[heading] || heading;
         };
-        const categoryOrder = ["Personalization", "Window Design", "Apps & Applications", "Accounts", "Cloud & Backup", "Notifications", "Privacy & Security", "Devices", "Developer Settings", "Updates", "Storage & Profiles", "Lock & Security", "Backup & Recovery", "Accessibility", "System"];
+        const categoryOrder = ["Personalization", "Window Design", "Apps & Applications", "Accounts", "Cloud & Backup", "Notifications", "Privacy & Security", "Devices", "Developer Settings", "Updates", "Storage & Profiles", "Lock & Security", "Backup & Recovery", "Unkernel", "Accessibility", "System"];
         settingsSections.sort((a, b) => categoryOrder.indexOf(labelForSection(a)) - categoryOrder.indexOf(labelForSection(b)));
         settingsSections.forEach((section, index) => {
             const label = labelForSection(section);
@@ -843,6 +854,16 @@ function openSettings() {
             button.setAttribute("aria-selected",String(index===first));
         });
     });
+    // Unkernel preferences apply to the next guest boot.
+    const ukDefaults={cpus:1,memoryMiB:768,wispServers:"wss://wisp.unkernel.dev/",network:true,worker:true,jit:true};
+    const readUK=()=>{try{return {...ukDefaults,...JSON.parse(localStorage.getItem("webos-unkernel-settings")||"{}")};}catch(_){return {...ukDefaults};}};
+    const ukConfig=readUK(),ukCPU=win.querySelector("#unkernel-cpus"),ukMemory=win.querySelector("#unkernel-memory"),ukWisp=win.querySelector("#unkernel-wisp"),ukNetwork=win.querySelector("#unkernel-network-enabled"),ukWorker=win.querySelector("#unkernel-worker-enabled"),ukJit=win.querySelector("#unkernel-jit-enabled"),ukStatus=win.querySelector("#unkernel-settings-status");
+    if(ukCPU)ukCPU.value=String(ukConfig.cpus);if(ukMemory)ukMemory.value=String(ukConfig.memoryMiB);if(ukWisp)ukWisp.value=ukConfig.wispServers;if(ukNetwork)ukNetwork.checked=ukConfig.network!==false;if(ukWorker)ukWorker.checked=ukConfig.worker!==false;if(ukJit)ukJit.checked=ukConfig.jit!==false;
+    const updateUKCPU=()=>{const allowed=window.crossOriginIsolated===true&&typeof SharedArrayBuffer!=="undefined"&&ukWorker?.checked;const help=win.querySelector("#unkernel-cpu-help");if(help)help.textContent=Number(ukCPU?.value)>1&&!allowed?"SMP unavailable: this page needs COOP/COEP isolation, SharedArrayBuffer and Web Workers.":"SMP requires cross-origin isolation, SharedArrayBuffer and Web Workers.";Array.from(ukCPU?.options||[]).forEach(o=>{if(Number(o.value)>1)o.disabled=!allowed;});if(Number(ukCPU?.value)>1&&!allowed)ukCPU.value="1";};
+    ukCPU?.addEventListener("change",updateUKCPU);ukWorker?.addEventListener("change",updateUKCPU);updateUKCPU();
+    const saveUK=()=>{const servers=String(ukWisp?.value||"").split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean);const valid=servers.every(value=>{try{const u=new URL(value);return u.protocol==="wss:"&&u.hostname&&!u.username&&!u.password;}catch(_){return false;}});if(!valid){if(ukStatus)ukStatus.textContent="Enter valid wss:// relay URLs.";return;}const cpus=Math.max(1,Math.min(16,Number(ukCPU?.value)||1));if(cpus>1&&!(window.crossOriginIsolated===true&&typeof SharedArrayBuffer!=="undefined"&&ukWorker?.checked)){if(ukStatus)ukStatus.textContent="Multi-CPU mode is unavailable here.";return;}const value={cpus,memoryMiB:Number(ukMemory?.value)||768,wispServers:servers.join(","),network:!!ukNetwork?.checked,worker:!!ukWorker?.checked,jit:!!ukJit?.checked};localStorage.setItem("webos-unkernel-settings",JSON.stringify(value));window.WebOSUnkernelConfig=value;if(ukStatus)ukStatus.textContent="Saved. Restart Unkernel to apply.";};
+    win.querySelector("#unkernel-settings-save")?.addEventListener("click",saveUK);
+    win.querySelector("#unkernel-settings-defaults")?.addEventListener("click",()=>{ukCPU.value="1";ukMemory.value="768";ukWisp.value=ukDefaults.wispServers;ukNetwork.checked=true;ukWorker.checked=true;ukJit.checked=true;updateUKCPU();saveUK();});
     const collectWebOSPreferences=()=>{const values={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith("webos-")&&!/lock-config|current-user|profile-data/.test(k))values[k]=localStorage.getItem(k);}return values;};
     const downloadJSON=(data,name)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
     const exportPrefs=()=>downloadJSON({format:"webos-settings",version:1,values:collectWebOSPreferences()},"webos-settings-backup.json");
@@ -1616,11 +1637,12 @@ function openSystemMonitor() {
     closeLauncher();
     const html = `<section class="system-monitor">
       <header class="sm-header"><div><h2>System Monitor</h2><p>Live host and WebOS runtime telemetry</p></div><span class="sm-live"><i></i> LIVE</span></header>
-      <nav class="sm-tabs"><button class="active" data-tab="overview">Overview</button><button data-tab="device">Device</button><button data-tab="network">Network</button><button data-tab="runtime">WebOS</button></nav>
+      <nav class="sm-tabs"><button class="active" data-tab="overview">Overview</button><button data-tab="device">Device</button><button data-tab="network">Network</button><button data-tab="runtime">WebOS</button><button data-tab="unkernel">Unkernel</button></nav>
       <div class="sm-content" data-view="overview"><div class="sm-cards" id="sm-cards"></div><section class="sm-section"><h3>Host device</h3><div id="sm-host" class="sm-grid"></div></section><section class="sm-section"><h3>WebOS runtime</h3><div id="sm-runtime" class="sm-grid"></div></section></div>
       <div class="sm-content" data-view="device" hidden><section class="sm-section"><h3>Battery & hardware</h3><div id="sm-device" class="sm-grid"></div></section><section class="sm-section"><h3>Browser & display</h3><div id="sm-browser" class="sm-grid"></div></section></div>
       <div class="sm-content" data-view="network" hidden><section class="sm-section"><h3>Connectivity</h3><div id="sm-network" class="sm-grid"></div><p class="sm-note">Wi-Fi name and signal strength are not exposed to ordinary browser applications. Connection details shown here are limited to browser-provided estimates.</p></section><section class="sm-section"><h3>Storage quota</h3><div id="sm-storage" class="sm-grid"></div></section></div>
       <div class="sm-content" data-view="runtime" hidden><section class="sm-section"><h3>WebOS processes</h3><div id="sm-processes" class="sm-processes"></div></section><section class="sm-section"><h3>Runtime details</h3><div id="sm-runtime-detail" class="sm-grid"></div></section></div>
+      <div class="sm-content" data-view="unkernel" hidden><section class="sm-section"><h3>Unkernel guest resources</h3><div id="sm-unkernel" class="sm-grid"></div><p id="sm-unkernel-note" class="sm-metric-note">Live guest telemetry appears while Unkernel is running.</p></section><section class="sm-section"><h3>CPU and memory reporting</h3><div id="sm-unkernel-detail" class="sm-grid"></div><p class="sm-metric-note">Browser pages cannot read total host CPU utilization or physical RAM use. Guest CPU utilization requires guest-side sampling; this view does not invent percentages.</p></section></div>
       <footer class="sm-footer"><span id="sm-updated">Collecting metrics…</span><button id="sm-refresh">Refresh</button></footer>
     </section>`;
     const win=createWindow("System Monitor",html);if(!win)return null;
@@ -1639,6 +1661,11 @@ function openSystemMonitor() {
       fill("sm-storage",[["Used",formatBytes(storage?.usageBytes)],["Quota",formatBytes(storage?.quotaBytes)],["Usage",storage?.usagePercent==null?"Unavailable":storage.usagePercent+"%"]]);
       const processBox=$("sm-processes");processBox.replaceChildren();windows.forEach((node,index)=>{const row=document.createElement("div");row.className="sm-process";const title=node.querySelector(".window-title-text")?.textContent||"WebOS window";const detail=document.createElement("span");detail.textContent=title;const state=document.createElement("small");state.textContent=node.classList.contains("is-minimized")?"Minimized":"Active";row.append(detail,state);processBox.append(row);});if(!windows.length)processBox.textContent="No active windows.";
       fill("sm-runtime-detail",[["Registered apps",apps.length],["WASM installed",wasmApps.length],["WASM modules", (await window.WebOSWASM?.listModules?.()||[]).length],["Open windows",windows.length],["Page uptime",Math.round(performance.now()/1000)+" seconds"],["Storage engine","IndexedDB"]]);
+      const ukRuntime=window.WebOSUnkernelRuntime,ukState=ukRuntime?.getState?.(),ukConfig=ukRuntime?.getConfig?.(),ukStats=ukRuntime?.getStats?.();
+      fill("sm-unkernel",[["Guest state",ukState?.running?"Running":"Not running"],["Configured CPUs",ukState?.cpus??"—"],["SDK-reported CPUs",ukStats?.cpus??"Not reported"],["Guest memory allocation",ukState?.memoryMiB?formatBytes(ukState.memoryMiB*1048576):"—"],["WISP relay",ukState?.wispServers||"—"],["Networking",ukConfig?.network===false?"Disabled":ukState?.running?"Configured":"—"]]);
+      const heap=performance.memory;
+      fill("sm-unkernel-detail",[["JS heap used",heap?formatBytes(heap.usedJSHeapSize):"Not exposed"],["JS heap allocated",heap?formatBytes(heap.totalJSHeapSize):"Not exposed"],["JS heap limit",heap?formatBytes(heap.jsHeapSizeLimit):"Not exposed"],["Device RAM estimate",info.hardware?.deviceMemoryGB?info.hardware.deviceMemoryGB+" GB (coarse)":"Not exposed"],["Guest CPU utilization","Not exposed by current SDK integration"],["Host CPU utilization","Blocked by browser privacy model"]]);
+      $("sm-unkernel-note").textContent=ukState?.running?"Live VM configuration and SDK-reported statistics. CPU count is not CPU utilization.":"Start Unkernel to populate guest resource information.";
       $("sm-updated").textContent="Updated "+new Date().toLocaleTimeString();
     }
     let busy=false;const refresh=async()=>{if(busy)return;busy=true;try{await update();}catch(error){window.WebOSNotifications?.notify?.("System Monitor",error.message,{level:"warning"});}finally{busy=false;}};$("sm-refresh").onclick=refresh;refresh();const timer=setInterval(refresh,2500);win.addEventListener("webos:window-close",()=>clearInterval(timer),{once:true});return win;
