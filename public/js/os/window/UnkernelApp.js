@@ -118,19 +118,50 @@
         terminal.writeln("\r\nMounting WebOS files at /mnt/webos…");
         terminal.writeln("Connecting Debian networking through Unkernel Wisp…");
 
-        // Worker mode requires a serializable network spec. The worker constructs
-        // the real upstream Wisp backend itself; do not pass a live backend object.
-        const net = {
-          kind: "net",
-          backend: {
-            kind: "wisp",
-            servers: UPSTREAM_WISP
+        // Wisp carries TCP streams, but it does not provide real DNS answers.
+        // Resolve IPv4 names with browser fetch (DoH), then let the upstream Wisp
+        // relay carry the guest's actual TCP connections to those addresses.
+        // The resolver is a function, so the SDK's worker-spec mode cannot clone it.
+        // Run this guest inline until Unkernel exposes a serializable worker resolver.
+        const resolveIPv4 = async hostname => {
+          const name = String(hostname || "").trim().replace(/\\.$/, "");
+          if (!name || name.length > 253 || !/^[a-z0-9.-]+$/i.test(name)) {
+            throw new Error("Invalid DNS hostname: " + name);
           }
+          const resolvers = [
+            "https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=A",
+            "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(name) + "&type=A"
+          ];
+          let lastError;
+          for (const endpoint of resolvers) {
+            try {
+              const response = await fetch(endpoint, {
+                headers: { Accept: "application/dns-json" },
+                cache: "no-store",
+                signal: AbortSignal.timeout(7000)
+              });
+              if (!response.ok) throw new Error("DNS resolver returned HTTP " + response.status);
+              const answer = await response.json();
+              if (answer.Status !== 0) throw new Error("DNS lookup failed for " + name + " (status " + answer.Status + ")");
+              const ipv4 = (answer.Answer || []).find(record =>
+                record.type === 1 && /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(record.data)
+              );
+              if (ipv4) return ipv4.data;
+              throw new Error("No IPv4 address was returned for " + name);
+            } catch (error) {
+              lastError = error;
+            }
+          }
+          throw new Error("Could not resolve " + name + ": " + (lastError?.message || "DNS-over-HTTPS failed"));
         };
+        if (typeof sdk.wispBackend !== "function") {
+          throw new Error("This Unkernel SDK build does not expose wispBackend().");
+        }
+        const net = sdk.wispBackend(UPSTREAM_WISP, { lookup: resolveIPv4 });
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
         vm = await sdk.createKernel({
-          worker: true,
+          worker: false,
           distro: DEBIAN_IMAGE,
           memoryMiB: 768,
           disks: [{ kind: "data", template: "bundled", backend: "opfs" }],
