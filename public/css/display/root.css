@@ -19,10 +19,7 @@ html, body {
 body {
     margin: 0;
     font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
-    background:
-        radial-gradient(circle at 16% 12%, rgba(83, 181, 255, .22), transparent 30%),
-        radial-gradient(circle at 84% 80%, rgba(106, 86, 255, .25), transparent 34%),
-        linear-gradient(135deg, #07111f 0%, #102c45 52%, #151b3c 100%);
+    background: #111820;
     color: #fff;
     overflow: hidden;
 }

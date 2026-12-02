@@ -92,3 +92,22 @@ body[data-liquid-glass="true"][data-glass-refraction="true"] .window-shell.glass
 body[data-reduced-motion="true"] .window-shell.glass:after{transition:none!important;animation:none!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-liquid-glass="true"] .window-shell.glass{background:rgba(20,30,48,.94)!important}}
 @media(max-width:680px){.webos-accent-swatches{grid-template-columns:repeat(7,minmax(30px,1fr))}}
+
+/* December Desktop Refresh baseline — the WebOS environment is solid and quiet by default. */
+body[data-desktop-style="webos"]{background:#111820;color:#e8edf3;--surface:#202a35;--line:#3a4654;--accent-wash:color-mix(in srgb,var(--accent) 16%,transparent)}
+body[data-desktop-style="webos"] #Desktop{background:#151d27!important}
+body[data-desktop-style="webos"] .desktop-atmosphere{display:none!important}
+body[data-desktop-style="webos"] .DesktopShortcut{border-radius:7px;text-shadow:none}
+body[data-desktop-style="webos"] .DesktopShortcut:hover,body[data-desktop-style="webos"] .DesktopShortcut:focus-visible{background:#ffffff0c;border-color:#ffffff20}
+body[data-desktop-style="webos"] .DesktopShortcutIcon{filter:none}
+body[data-desktop-style="webos"] #taskbar{background:#202a35;border:0;border-bottom:1px solid #3a4654;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] #dock{background:#202a35;border:1px solid #3a4654;box-shadow:0 8px 24px #0004;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] .window-shell.glass{border:1px solid #3a4654;border-radius:9px;background:#202a35;color:#e8edf3;box-shadow:0 14px 34px #0005;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] .window-titlebar{height:40px;background:#293542;border-bottom:1px solid #3a4654}
+body[data-desktop-style="webos"] .window-body{background:#171f29;color:#e8edf3}
+body[data-desktop-style="webos"] .win-btn{border-radius:6px;background:#344252;color:#e5ebf2}
+body[data-desktop-style="webos"] .win-btn:hover{background:#43566b}
+body[data-desktop-style="webos"] .WebOSContextMenu{border:1px solid #3a4654;border-radius:8px;background:#202a35;box-shadow:0 12px 32px #0005;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] .LauncherInner{background:#202a35;border:1px solid #3a4654;box-shadow:0 16px 40px #0005;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] #taskbar,body[data-desktop-style="webos"] #dock,body[data-desktop-style="webos"] .window-shell.glass,body[data-desktop-style="webos"] .LauncherInner{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+@media(max-width:680px){body[data-desktop-style="webos"] .window-shell.glass{border-radius:8px}}

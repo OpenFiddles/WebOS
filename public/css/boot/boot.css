@@ -13,3 +13,30 @@ body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;
 .provider-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.auth-switch,.guest-button{display:block;width:100%;margin-top:14px;padding:4px;border:0;background:transparent;color:#8fe7e0;font:500 11px system-ui;cursor:pointer}.auth-switch:hover,.guest-button:hover{text-decoration:underline}.guest-button{color:rgba(225,238,255,.64)}.auth-status{min-height:1.3em;margin-top:14px!important;color:#ffd29a;font-size:11px;line-height:1.45}.auth-status.success{color:#9affd7}.auth-status.error{color:#ff9eaa}.auth-status.warning{color:#ffd29a}
 button:focus-visible{outline:2px solid #8deee5;outline-offset:3px}@keyframes boot-card-in{from{opacity:0;transform:translate(-50%,-46%) scale(.96);filter:blur(8px)}to{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0)}}@keyframes logo-arrive{from{opacity:0;transform:translateY(12px) scale(.94);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes auth-card-in{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes progress-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}@keyframes ambient-drift{to{transform:translate3d(4vw,3vh,0) scale(1.08)}}
 @media(max-width:480px){.boot-center{padding:30px 22px 24px}.auth-card{border-radius:18px}.provider-row{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* December login refresh: restrained surfaces, no ambient gradients or glass layers. */
+body{background:#111820;color:#edf1f6}
+body:before,body:after{display:none!important;content:none!important}
+.boot-center{border:1px solid #34404d;border-radius:14px;background:#1b242e;box-shadow:0 18px 48px rgba(0,0,0,.28);backdrop-filter:none;-webkit-backdrop-filter:none}
+.popcorn-logo{background:none;color:#f4f6f9;-webkit-text-fill-color:currentColor;text-shadow:none;letter-spacing:-.055em}
+.boot-center:before{color:#9aa9b9;letter-spacing:.16em}
+.loading-bar{background:#0e141b;border:1px solid #35404c;box-shadow:none}
+.loading-fill{background:#6d9fd8;box-shadow:none;animation:none}
+.skip-boot{border:1px solid #4d6681;border-radius:7px;background:#26384c;color:#f4f7fb;box-shadow:none}
+.skip-boot:not(:disabled):hover{background:#304965;transform:none}
+.auth-screen{background:#111820;opacity:1}
+.auth-card{border:1px solid #35414e;border-radius:14px;background:#1b242e;box-shadow:0 20px 52px rgba(0,0,0,.3);backdrop-filter:none;-webkit-backdrop-filter:none;animation:auth-card-in .28s ease both}
+.auth-card:before{display:none}
+.auth-card h1{color:#f3f5f8;letter-spacing:-.035em}
+.auth-copy{color:#aeb9c6}
+.auth-form label{color:#d7dfe8}
+.auth-form input{border:1px solid #3c4a59;border-radius:7px;background:#121a23;color:#f4f6f9}
+.auth-form input:focus{border-color:#77a8dc;box-shadow:0 0 0 3px rgba(119,168,220,.15)}
+.auth-form button,.provider-button{border:1px solid #3b4857;border-radius:7px;background:#283441;color:#eef2f6}
+.auth-form button[type=submit]{border-color:#6b91bb;background:#426b96;color:#fff;box-shadow:none}
+.auth-form button:hover,.provider-button:hover{background:#344454;transform:none}
+.auth-switch{color:#9fc2e8}.guest-button{color:#aeb9c6}
+.turnstile-dialog{width:max-content;max-width:calc(100vw - 32px);padding:22px;border:1px solid #3b4653;border-radius:12px;background:#1b242e;color:#f4f6f9;box-shadow:0 22px 70px rgba(0,0,0,.48)}
+.turnstile-dialog::backdrop{background:rgba(5,9,14,.76)}
+#turnstile-container{min-width:0;min-height:65px;display:grid;place-items:center}
+@media(max-width:480px){.turnstile-dialog{padding:14px}.auth-card{border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.boot-center,.popcorn-logo,.auth-card{animation:none!important}}

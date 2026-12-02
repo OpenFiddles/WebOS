@@ -43,11 +43,15 @@
         
         <button class="auth-switch" type="button" id="auth-switch">Already have an account? Sign in</button>
         <button class="auth-switch" type="button" id="auth-reset">Forgot password?</button>
-        <div id="turnstile-container" style="display:none;margin:12px auto;min-height:0"></div>
+
         <button class="guest-button" type="button" id="guest-button">Continue as guest</button>
         <p class="auth-status" id="auth-status" aria-live="polite"></p>
     </section>
 </main>
+
+<dialog class="turnstile-dialog" id="turnstile-dialog" aria-label="Security verification">
+    <div id="turnstile-container"></div>
+</dialog>
 
 <script src="../js/os/core/InterfaceMode.js"></script>
 <script src="../js/os/desktop/CloudSync.js"></script>
@@ -68,6 +72,7 @@
     const authReset = document.getElementById("auth-reset");
     const guestButton = document.getElementById("guest-button");
     const turnstileContainer = document.getElementById("turnstile-container");
+    const turnstileDialog = document.getElementById("turnstile-dialog");
     let redirected = false;
     let signingIn = false;
     let captchaToken = null;
@@ -86,8 +91,7 @@
     }
     async function loadTurnstile(){
         const siteKey=window.WebOSCloud?.getCaptchaSiteKey?.();
-        if(!siteKey){turnstileContainer.style.display="none";return;}
-        turnstileContainer.style.display="block";
+        if(!siteKey)throw new Error("Cloudflare Turnstile is not configured.");
         if(!window.turnstile){
             if(!captchaLoader){
                 captchaLoader=new Promise((resolve,reject)=>{
@@ -104,11 +108,24 @@
             captchaWidgetId=window.turnstile.render(turnstileContainer,{
                 sitekey:siteKey,
                 theme:"auto",
-                callback:token=>{captchaToken=token;},
-                "expired-callback":()=>{captchaToken=null;},
-                "error-callback":()=>{captchaToken=null;showMessage("Security check failed to load. Please retry.");}
+                callback:token=>{
+                    captchaToken=token;
+                    if(turnstileDialog.open)turnstileDialog.close();
+                    showAuth();
+                },
+                "expired-callback":()=>{
+                    captchaToken=null;
+                    if(authScreen.style.display!=="none")showTurnstileGate();
+                },
+                "error-callback":()=>{
+                    captchaToken=null;
+                    console.warn("[WebOS Auth] Cloudflare Turnstile reported a verification error.");
+                }
             });
+        }else if(turnstileDialog.open){
+            window.turnstile.reset(captchaWidgetId);
         }
+        return true;
     }
     function consumeCaptcha(){
         const token=captchaToken;
@@ -140,12 +157,12 @@
                 openDesktop();
                 return;
             }
-            showAuth();
             if(cloud?.mode!=="ready"){
+                showAuth();
                 showMessage(cloud?.message||"WebOS account services are unavailable. Please retry shortly.");
                 setBusy(true);
             }else{
-                await loadTurnstile().catch(error=>showMessage(error.message));
+                await showTurnstileGate();
             }
         }catch(error){
             showAuth();
@@ -154,10 +171,31 @@
         }
     }
     function showAuth(){
+        if(turnstileDialog.open)turnstileDialog.close();
         boot.style.display="none";
-        authScreen.style.display="block";
+        authScreen.style.display="flex";
         authScreen.classList.add("active");
         if(!authEmail.value)authEmail.focus();
+    }
+    async function showTurnstileGate(){
+        const siteKey=window.WebOSCloud?.getCaptchaSiteKey?.();
+        if(!siteKey){
+            showAuth();
+            showMessage("Security verification is unavailable. Please try again later.");
+            setBusy(true);
+            return false;
+        }
+        authScreen.style.display="none";
+        authScreen.classList.remove("active");
+        boot.style.display="none";
+        if(!turnstileDialog.open)turnstileDialog.showModal();
+        try{
+            await loadTurnstile();
+            return true;
+        }catch(error){
+            console.error("[WebOS Auth] Turnstile could not be started:",error?.message||error);
+            return false;
+        }
     }
     function setAuthMode(signIn){
         signingIn=signIn;
@@ -195,7 +233,10 @@
         }finally{
             resetCaptcha();
             setBusy(false);
-            if(window.WebOSCloud?.getCaptchaSiteKey?.())await loadTurnstile().catch(()=>{});
+            const cloudState=window.WebOSCloud?.getStatus?.();
+            if(window.WebOSCloud?.getCaptchaSiteKey?.()&&!redirected&&!cloudState?.user){
+                await showTurnstileGate();
+            }
         }
     }
     document.getElementById("skip-boot").addEventListener("click",showAuth);
