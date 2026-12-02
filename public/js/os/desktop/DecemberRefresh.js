@@ -29,8 +29,13 @@
       const section=document.createElement("section");
       section.id="webos-december-settings";section.className="webos-refresh-settings";
       section.innerHTML='<div><h3>December Desktop Environment</h3><p>Configure the desktop shell, launcher, taskbar, theme and window presentation. Changes apply immediately and are stored on this device.</p></div><div class="webos-refresh-grid"><div class="webos-refresh-field"><label for="wr-density">Desktop density</label><select id="wr-density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></div><div class="webos-refresh-field"><label for="wr-taskbar">Taskbar position</label><select id="wr-taskbar"><option value="top">Top</option><option value="bottom">Bottom</option></select></div><div class="webos-refresh-field"><label for="wr-auto">Taskbar visibility</label><select id="wr-auto"><option value="false">Always visible</option><option value="true">Auto-hide</option></select></div><div class="webos-refresh-field"><label for="wr-launcher">Launcher layout</label><select id="wr-launcher"><option value="hybrid">Hybrid · search and app grid</option><option value="grid">Full app grid</option></select></div><div class="webos-refresh-field"><label for="wr-theme">Interface theme</label><select id="wr-theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Follow device</option></select></div><div class="webos-refresh-field"><label for="wr-window">Window decoration</label><select id="wr-window"><option value="custom">WebOS Custom</option><option value="compact">Compact Classic</option></select></div></div><div class="webos-refresh-actions"><button type="button" class="primary" id="wr-save">Apply preferences</button><button type="button" id="wr-reset">Reset desktop preferences</button></div><p class="webos-refresh-status" id="wr-status" role="status" aria-live="polite"></p>';
-      const first=panel.querySelector(".settings-section");
-      if(first)panel.insertBefore(section,first);else panel.prepend(section);
+      // openSettings now builds a tabbed layout, so settings sections live
+      // inside .settings-tab-panel rather than directly under .AppPanel.
+      // Append to the Personalization panel instead of inserting against a
+      // descendant reference (which throws NotFoundError).
+      const destination=panel.querySelector(".settings-tab-panel")||panel;
+      section.classList.add("settings-tab-panel-extension");
+      destination.appendChild(section);
       const ids={density:"wr-density",taskbar:"wr-taskbar",auto:"wr-auto",launcher:"wr-launcher",theme:"wr-theme",window:"wr-window"};
       const values={density:read(KEYS.density,"compact"),taskbar:read(KEYS.taskbar,"top"),auto:read(KEYS.auto,"false"),launcher:read(KEYS.launcher,"hybrid"),theme:read(KEYS.theme,"dark"),window:read(KEYS.window,"custom")};
       Object.entries(ids).forEach(([key,id])=>{const el=section.querySelector("#"+id);if(el)el.value=values[key]});

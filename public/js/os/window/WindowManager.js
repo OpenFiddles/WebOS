@@ -23,10 +23,13 @@ function focusWindow(win) {
     const layer = BASE_WINDOW_LAYER + allWindows.length;
     win.style.zIndex = String(layer);
     win.style.setProperty("--webos-window-layer", String(layer));
+    // A minimized window is inert on every platform. Clear that state before
+    // focusing it so restored desktop windows accept pointer, mouse and touch input.
+    win.inert = false;
+    win.removeAttribute("inert");
+    win.setAttribute("aria-hidden", "false");
     if (mobile) {
         win.classList.add("is-mobile-active");
-        win.inert = false;
-        win.setAttribute("aria-hidden", "false");
         document.body.dataset.appOpen = "true";
         win.dispatchEvent(new CustomEvent("webos:window-activate"));
     }
@@ -135,6 +138,10 @@ function createWindow(title, content) {
     taskButton.addEventListener("click", () => {
         if (win.classList.contains("is-minimized")) {
             win.classList.remove("is-minimized");
+            win.inert = false;
+            win.removeAttribute("inert");
+            win.setAttribute("aria-hidden", "false");
+            win.style.removeProperty("pointer-events");
         }
         document.body.classList.toggle("webos-maximized-open", !!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
         win.classList.remove("is-closing");
