@@ -805,7 +805,8 @@ function openSettings() {
             const heading = section.querySelector("h2")?.textContent.trim() || "Settings";
             return ({
                 "Better Settings": "Personalization",
-                "Visual CSS Inspector": "Window Design",\n                "Unkernel": "Unkernel"
+                "Visual CSS Inspector": "Window Design",
+                "Unkernel": "Unkernel"
             })[heading] || heading;
         };
         const categoryOrder = ["Personalization", "Window Design", "Apps & Applications", "Accounts", "Cloud & Backup", "Notifications", "Privacy & Security", "Devices", "Developer Settings", "Updates", "Storage & Profiles", "Lock & Security", "Backup & Recovery", "Unkernel", "Accessibility", "System"];
