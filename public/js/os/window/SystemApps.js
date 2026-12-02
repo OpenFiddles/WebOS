@@ -226,7 +226,7 @@ function openFiles() {
         '<button type="button" class="files-location active" data-location="/"> <span>⌂</span> Home</button>',
         '<button type="button" class="files-location" data-location="/Desktop"><span>▧</span> Desktop</button>',
         '<button type="button" class="files-location" data-location="/Documents"><span>▤</span> Documents</button>',
-        '<button type="button" class="files-location" data-location="/Downloads"><span>⇩</span> Downloads</button><button type="button" class="files-location" data-location="/Pictures"><span>▧</span> Pictures</button><button type="button" class="files-location" data-location="/Trash"><span>⌫</span> Trash</button>',
+        '<button type="button" class="files-location" data-location="/Downloads"><span>⇩</span> Downloads</button><button type="button" class="files-location" data-location="/Linux"><span>🐧</span> Linux</button><button type="button" class="files-location" data-location="/Pictures"><span>▧</span> Pictures</button><button type="button" class="files-location" data-location="/Trash"><span>⌫</span> Trash</button>',
         '<div class="files-sidebar-divider"></div><div class="files-sidebar-heading">CREATE</div>',
         '<button type="button" class="files-location" id="files-new-html"><span>〈/〉</span> HTML document</button>',
         '<button type="button" class="files-location" id="files-new-css"><span>▦</span> CSS stylesheet</button>',
@@ -360,7 +360,7 @@ function openFiles() {
                 });
                 tools.append(rename,duplicate,dl,del);item.append(check,open,tools);list.appendChild(item);
             });
-            status.textContent=path+" · IndexedDB";
+            status.textContent=(path==="/Linux"||path.startsWith("/Linux/"))?path+" · IndexedDB ↔ Debian 13 (/mnt/webos/Linux)":path+" · IndexedDB";
             updateSelection();
         } catch(err){status.textContent="Could not read folder: "+err.message;console.error("WebOS Files:",err);}
     }

@@ -47,6 +47,7 @@ function makeWebOSFs({ write, remove }) {
     const bytes = asBytes(data);
     let text;
     try {
+      if (bytes.includes(0)) throw new Error("Binary content");
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch (_) {
       return WEBOS_FS.putBinary(path, bytes, mimeType || "application/octet-stream");

@@ -121,6 +121,7 @@
         // WebOS filesystem access is explicitly permissioned through the host API.
         // Unkernel networking remains independent; WebOS only supplies an optional DNS helper.
         const access = await mountModule.requestAccess(api);
+        await window.WebOSFileSystem.makeDirectory("/Linux");
         webosMount = mountModule.createMount(access);
         terminal.writeln("\r\nMounting WebOS files at /mnt/webos…");
         terminal.writeln("Connecting Debian networking through Unkernel Wisp…");
@@ -171,13 +172,14 @@
         if (typeof sdk.wispBackend !== "function") {
           throw new Error("This Unkernel SDK build does not expose wispBackend().");
         }
-        const wispNet = sdk.wispBackend(UPSTREAM_WISP, { lookup: resolveIPv4 });
+        const wispServers = sdk.DEFAULT_WISP_SERVERS || UPSTREAM_WISP;
+        const wispNet = sdk.wispBackend(wispServers, { lookup: resolveIPv4 });
         // fetchRoutes is the upstream-supported page-side HTTP mirror bridge.
         // HTTPS traffic and all non-routed TCP connections still use WISP.
         const net = typeof sdk.fetchRoutes === "function"
           ? sdk.fetchRoutes(wispNet, DEBIAN_HTTP_ROUTES)
           : wispNet;
-        terminal.writeln("WISP relay: " + UPSTREAM_WISP);
+        terminal.writeln("WISP relay: " + (Array.isArray(wispServers) ? wispServers.join(", ") : wispServers));
         terminal.writeln("Debian HTTP mirrors: " + (typeof sdk.fetchRoutes === "function" ? "page-routed over HTTPS" : "using WISP (fetchRoutes unavailable)"));
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
@@ -188,10 +190,7 @@
           disks: [{ kind: "data", template: "bundled", backend: "opfs" }],
           net,
           mounts: {
-            "/mnt/webos": {
-              fs: webosMount.fs,
-              readOnly: !access.write
-            }
+            "/mnt/webos": webosMount.fs
           }
         });
         if (disposed) {
