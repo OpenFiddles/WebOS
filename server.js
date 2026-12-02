@@ -43,7 +43,7 @@ app.get("/api/health", (_req, res) => {
     runtime: "node",
     node: process.version
   });
-
+});
 
 function isAllowedWebOSNetworkOrigin(origin) {
   if (!origin) return false;
@@ -136,8 +136,6 @@ app.post("/api/network/v1/diagnostics",requireWebOSNetworkOrigin,async(req,res)=
     catch(error){return {hostname,ok:false,error:error?.message||"DNS resolution failed."};}
   }));
   return res.status(checks.every(item=>item.ok)?200:502).json({ok:checks.every(item=>item.ok),checks});
-});
-
 });
 
 function getSupabasePublicKey() {
