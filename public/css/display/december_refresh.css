@@ -1,0 +1,87 @@
+/* WebOS December Desktop Refresh — unified shell, windows, settings and mobile */
+:root{--webos-taskbar-size:40px;--webos-density-gap:6px;--webos-panel:#202a35;--webos-panel-2:#293542;--webos-line:#3a4654;--webos-text:#e8edf3;--webos-muted:#aab6c4;--webos-workspace:#151d27}
+body[data-webos-density="compact"]{--webos-taskbar-size:36px;--webos-density-gap:4px}
+body[data-webos-theme="light"]{--webos-panel:#f4f6f8;--webos-panel-2:#e9edf1;--webos-line:#cbd3dc;--webos-text:#18212b;--webos-muted:#586575;--webos-workspace:#e5eaf0;color-scheme:light}
+body[data-webos-theme="dark"]{color-scheme:dark}
+body[data-webos-theme="system"]{color-scheme:light dark}
+body[data-desktop-style="webos"]{background:var(--webos-workspace);color:var(--webos-text)}
+body[data-desktop-style="webos"] #Desktop{background:var(--webos-workspace)!important}
+body[data-desktop-style="webos"] #taskbar{height:var(--webos-taskbar-size);padding-inline:10px;background:var(--webos-panel);color:var(--webos-text);border:0;border-bottom:1px solid var(--webos-line);border-radius:0;box-shadow:none;backdrop-filter:none}
+body[data-taskbar-position="bottom"] #taskbar{top:auto;bottom:0;border-bottom:0;border-top:1px solid var(--webos-line)}
+body[data-taskbar-position="bottom"] #dock{bottom:calc(var(--webos-taskbar-size) + 12px)}
+body[data-taskbar-position="bottom"] #desktop-icons{inset:10px 10px calc(var(--webos-taskbar-size) + var(--dock-clearance,64px)) 10px}
+body[data-taskbar-position="top"] #desktop-icons{inset:calc(var(--webos-taskbar-size) + 8px) 10px calc(var(--dock-clearance,64px) + 8px) 10px}
+body[data-taskbar-position="bottom"] #window-workspace{top:0;bottom:var(--webos-taskbar-size)}
+body[data-taskbar-position="top"] #window-workspace{top:var(--webos-taskbar-size);bottom:0}
+body[data-taskbar-autohide="true"] #taskbar{transform:translateY(-100%);transition:transform .18s ease}
+body[data-taskbar-position="bottom"][data-taskbar-autohide="true"] #taskbar{transform:translateY(100%)}
+body[data-taskbar-autohide="true"] #taskbar:hover,body[data-taskbar-autohide="true"] #taskbar:focus-within{transform:translateY(0)}
+body[data-taskbar-autohide="true"] #Desktop:after{content:"";position:fixed;z-index:8999;left:0;right:0;top:0;height:5px}
+body[data-taskbar-position="bottom"][data-taskbar-autohide="true"] #Desktop:after{top:auto;bottom:0}
+body[data-desktop-style="webos"] #taskbar-left{gap:7px}
+body[data-desktop-style="webos"] #open-launcher{width:28px;height:28px;border-radius:6px;background:var(--accent);box-shadow:none}
+body[data-desktop-style="webos"] .system-brand-text{font-size:12px;font-weight:650;letter-spacing:.01em}
+body[data-desktop-style="webos"] .TaskButton,body[data-desktop-style="webos"] .StatusButton{border-radius:5px;font-size:11px;padding:5px 8px}
+body[data-desktop-style="webos"] #dock{gap:6px;padding:6px 8px;border:1px solid var(--webos-line);border-radius:9px;background:var(--webos-panel);box-shadow:0 5px 18px #0003;backdrop-filter:none}
+body[data-desktop-style="webos"] .DockIcon{width:36px;height:36px;flex-basis:36px;border-radius:7px;box-shadow:none}
+body[data-webos-density="compact"] #desktop-icons{grid-auto-rows:72px;grid-template-columns:72px;gap:2px}
+body[data-webos-density="compact"] .DesktopShortcut{width:68px;min-height:68px;padding:4px 2px;gap:3px;font-size:10px}
+body[data-webos-density="compact"] .DesktopShortcutIcon{width:34px;height:34px;font-size:24px}
+body[data-desktop-style="webos"] .window-shell.glass{border:1px solid var(--webos-line);border-radius:8px;background:var(--webos-panel);color:var(--webos-text);box-shadow:0 10px 28px #0004;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] .window-titlebar{height:34px;min-height:34px;padding:0 9px;background:var(--webos-panel-2);border-bottom:1px solid var(--webos-line)}
+body[data-webos-density="compact"] .window-titlebar{height:30px;min-height:30px}
+body[data-desktop-style="webos"] .window-title-content{gap:7px;color:var(--webos-text);font-size:12px}
+body[data-desktop-style="webos"] .win-btn{width:23px;height:23px;border-radius:5px;background:transparent;color:var(--webos-text)}
+body[data-desktop-style="webos"] .win-btn:hover{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+body[data-desktop-style="webos"] .window-body{background:var(--webos-panel);color:var(--webos-text)}
+body[data-desktop-style="webos"][data-webos-window-style="custom"] .window-shell.glass{border-radius:8px}
+body[data-desktop-style="webos"][data-webos-window-style="custom"] .window-titlebar{background:var(--webos-panel-2)}
+body[data-desktop-style="webos"][data-webos-window-style="compact"] .window-titlebar{height:28px;min-height:28px}
+body[data-desktop-style="webos"] .LauncherInner{width:min(760px,calc(100vw - 28px));max-height:min(78dvh,760px);margin:auto;background:var(--webos-panel);color:var(--webos-text);border:1px solid var(--webos-line);border-radius:10px;box-shadow:0 18px 54px #0006;backdrop-filter:none}
+body[data-desktop-style="webos"] .LauncherFS{display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 24px;background:#070b12a8;backdrop-filter:none}
+body[data-desktop-style="webos"] .LauncherHeader{padding:12px 14px 8px}
+body[data-desktop-style="webos"] .LauncherHeader h1{font-size:17px}
+body[data-desktop-style="webos"] .LauncherSearch{min-height:38px;border-radius:6px}
+body[data-desktop-style="webos"] .LauncherFilters{gap:5px;padding:4px 12px}
+body[data-desktop-style="webos"] .LauncherFilter{border-radius:5px}
+body[data-desktop-style="webos"] .LauncherGrid{gap:var(--webos-density-gap);padding:8px 12px 14px}
+body[data-desktop-style="webos"] .AppIcon{border-radius:7px}
+body[data-desktop-style="webos"] .AppPanel{color:var(--webos-text)}
+body[data-desktop-style="webos"] .AppPanel input,body[data-desktop-style="webos"] .AppPanel textarea,body[data-desktop-style="webos"] .AppPanel select{border-radius:6px}
+body[data-webos-theme="light"] #Desktop{color:#18212b}
+body[data-webos-theme="light"] .DesktopShortcut{color:#18212b;text-shadow:none}
+body[data-webos-theme="light"] .DesktopShortcut:hover{background:#0000000b;border-color:#00000018}
+body[data-webos-theme="light"] .WebOSContextMenu{background:#f4f6f8;color:#18212b;border-color:#cbd3dc;backdrop-filter:none}
+body[data-webos-theme="light"] .WebOSContextMenuItem:hover{background:#0000000c}
+body[data-webos-theme="light"] .window-title-content{color:#18212b}
+body[data-webos-theme="light"] .window-body{color:#18212b}
+body[data-webos-theme="light"] .StatusButton,body[data-webos-theme="light"] .TaskButton{color:#344252}
+body[data-webos-theme="light"] .TaskButton.active{color:#18212b;background:color-mix(in srgb,var(--accent) 14%,white)}
+body[data-webos-theme="light"] .LauncherHeader,body[data-webos-theme="light"] .LauncherCount{color:#18212b}
+body[data-webos-theme="light"] .window-shell.glass{color:#18212b}
+body[data-webos-theme="light"] .window-shell.glass .window-body{background:#f4f6f8;color:#18212b}
+body[data-webos-theme="light"] .window-shell.glass .window-titlebar{background:#e9edf1}
+body[data-webos-theme="light"] .window-shell.glass .win-btn{color:#344252}
+.webos-refresh-settings{display:grid;gap:12px;padding:14px;border:1px solid var(--webos-line);border-radius:8px;background:color-mix(in srgb,var(--webos-panel) 92%,transparent)}
+.webos-refresh-settings h3{margin:0;font-size:14px}.webos-refresh-settings p{margin:0;color:var(--webos-muted);font-size:12px;line-height:1.5}
+.webos-refresh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.webos-refresh-field{display:grid;gap:5px;min-width:0}.webos-refresh-field label{font-size:11px;color:var(--webos-muted)}
+.webos-refresh-field select,.webos-refresh-field input{width:100%;min-width:0;min-height:34px;padding:6px 8px;border:1px solid var(--webos-line);border-radius:6px;background:var(--webos-panel-2);color:var(--webos-text);font:inherit}
+.webos-refresh-actions{display:flex;gap:8px;flex-wrap:wrap}.webos-refresh-actions button{padding:8px 11px;border:1px solid var(--webos-line);border-radius:6px;background:var(--webos-panel-2);color:var(--webos-text);cursor:pointer}
+.webos-refresh-actions button.primary{background:var(--accent);color:#fff;border-color:transparent}
+.webos-refresh-status{min-height:1.3em;color:var(--webos-muted);font-size:11px}
+@media(max-width:700px){
+ body[data-desktop-style="webos"] #taskbar{gap:4px;padding-inline:6px}
+ body[data-desktop-style="webos"] .system-brand-text{display:none}
+ body[data-desktop-style="webos"] #taskbar-right{gap:2px}
+ body[data-desktop-style="webos"] #network-status{display:none}
+ body[data-desktop-style="webos"] #taskbar-apps{margin:0 3px;gap:2px}
+ body[data-desktop-style="webos"] .TaskButton{min-width:32px;max-width:92px;padding:5px;font-size:10px}
+ body[data-desktop-style="webos"] #dock{max-width:calc(100vw - 12px);gap:4px;padding:5px}
+ body[data-desktop-style="webos"] .DockIcon{width:32px;height:32px;flex-basis:32px}
+ body[data-desktop-style="webos"] .window-shell.glass{left:4px!important;width:calc(100vw - 8px)!important;max-width:calc(100vw - 8px)!important}
+ body[data-desktop-style="webos"] .window-titlebar{padding-inline:7px}
+ .webos-refresh-grid{grid-template-columns:1fr}
+ body[data-taskbar-position="bottom"] #dock{bottom:calc(var(--webos-taskbar-size) + 8px)}
+}
+@media(prefers-reduced-motion:reduce){#taskbar,.window-shell,.LauncherInner{transition:none!important;animation:none!important}}
