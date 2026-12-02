@@ -85,3 +85,5 @@ body[data-webos-theme="light"] .window-shell.glass .win-btn{color:#344252}
  body[data-taskbar-position="bottom"] #dock{bottom:calc(var(--webos-taskbar-size) + 8px)}
 }
 @media(prefers-reduced-motion:reduce){#taskbar,.window-shell,.LauncherInner{transition:none!important;animation:none!important}}
+
+body[data-taskbar-autohide="true"] #taskbar.webos-taskbar-peek{transform:translateY(0)}

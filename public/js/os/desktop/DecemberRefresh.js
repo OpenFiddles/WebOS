@@ -83,6 +83,14 @@
       new MutationObserver(records=>{if(records.some(record=>record.addedNodes.length))requestAnimationFrame(clampWindows)}).observe(workspace,{childList:true});
       workspace.addEventListener("pointerup",()=>requestAnimationFrame(clampWindows),true);
     }
+    document.addEventListener("pointermove",event=>{
+      if(read(KEYS.auto,"false")!=="true")return;
+      const bar=document.getElementById("taskbar");if(!bar)return;
+      const rect=bar.getBoundingClientRect(),bottom=read(KEYS.taskbar,"top")==="bottom";
+      const atEdge=bottom?event.clientY>=innerHeight-8:event.clientY<=8;
+      const overBar=event.clientY>=rect.top&&event.clientY<=rect.bottom;
+      bar.classList.toggle("webos-taskbar-peek",atEdge||overBar);
+    },{passive:true});
     window.addEventListener("resize",()=>requestAnimationFrame(clampWindows));
     window.addEventListener("orientationchange",()=>setTimeout(clampWindows,100));
     window.addEventListener("webos:window-created",()=>requestAnimationFrame(clampWindows));
