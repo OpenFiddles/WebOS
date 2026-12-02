@@ -117,6 +117,19 @@
                 });
                 this.network = Object.freeze({
                     isOnline: () => navigator.onLine,
+                    resolve: async hostname => {
+                        await this.require("network.resolve", "This app wants to resolve an internet hostname using the WebOS network service.");
+                        const response = await fetch("/api/network/v1/resolve", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            credentials: "same-origin",
+                            cache: "no-store",
+                            body: JSON.stringify({ hostname: String(hostname || "") })
+                        });
+                        const result = await response.json().catch(() => ({}));
+                        if (!response.ok || !result.ok) throw new Error(result.message || "WebOS DNS resolution failed.");
+                        return result;
+                    },
                     onChange: fn => {
                         if(typeof fn!=="function") throw new TypeError("Network listener must be a function.");
                         const online=()=>fn({online:true}),offline=()=>fn({online:false});

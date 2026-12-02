@@ -112,22 +112,15 @@
         }
 
         // WebOS filesystem access is explicitly permissioned through the host API.
-        // Networking is deliberately separate and uses the browser WebSocket API directly.
+        // Unkernel networking remains independent; WebOS only supplies an optional DNS helper.
         const access = await mountModule.requestAccess(api);
         webosMount = mountModule.createMount(access);
         terminal.writeln("\r\nMounting WebOS files at /mnt/webos…");
         terminal.writeln("Connecting Debian networking through Unkernel Wisp…");
 
-        // Wisp carries TCP streams, but it does not provide real DNS answers.
-        // Resolve IPv4 names with browser fetch (DoH), then let the upstream Wisp
-        // relay carry the guest's actual TCP connections to those addresses.
-        // The resolver is a function, so the SDK's worker-spec mode cannot clone it.
-        // Run this guest inline until Unkernel exposes a serializable worker resolver.
-        const resolveIPv4 = async hostname => {
-          const name = String(hostname || "").trim().replace(/\.$/, "");
-          if (!name || name.length > 253 || !/^[a-z0-9.-]+$/i.test(name)) {
-            throw new Error("Invalid DNS hostname: " + name);
-          }
+        // Unkernel retains independent WISP networking. WebOS DNS is an optional
+        // preferred resolver; direct browser DoH remains a fallback if the host API is unavailable.
+        const resolveWithDoH = async name => {
           const resolvers = [
             "https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=A",
             "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(name) + "&type=A"
@@ -135,24 +128,38 @@
           let lastError;
           for (const endpoint of resolvers) {
             try {
-              const response = await fetch(endpoint, {
-                headers: { Accept: "application/dns-json" },
-                cache: "no-store",
-                signal: AbortSignal.timeout(7000)
-              });
+              const response = await fetch(endpoint, { headers: { Accept: "application/dns-json" }, cache: "no-store", signal: AbortSignal.timeout(7000) });
               if (!response.ok) throw new Error("DNS resolver returned HTTP " + response.status);
               const answer = await response.json();
               if (answer.Status !== 0) throw new Error("DNS lookup failed for " + name + " (status " + answer.Status + ")");
-              const ipv4 = (answer.Answer || []).find(record =>
-                record.type === 1 && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(record.data)
-              );
-              if (ipv4) return ipv4.data;
+              const record = (answer.Answer || []).find(item => item.type === 1 && /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(item.data));
+              if (record) return record.data;
               throw new Error("No IPv4 address was returned for " + name);
-            } catch (error) {
-              lastError = error;
+            } catch (error) { lastError = error; }
+          }
+          throw new Error(lastError?.message || "DNS-over-HTTPS failed.");
+        };
+        const resolveIPv4 = async hostname => {
+          const name = String(hostname || "").trim().toLowerCase().replace(/\\.$/, "");
+          if (!name || name.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
+            throw new Error("Invalid DNS hostname: " + name);
+          }
+          try {
+            const response = await fetch("/api/network/v1/resolve", {
+              method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+              cache: "no-store", body: JSON.stringify({ hostname: name }), signal: AbortSignal.timeout(7000)
+            });
+            const result = await response.json();
+            if (!response.ok || !result.ok || !Array.isArray(result.addresses) || !result.addresses.length) {
+              throw new Error(result.message || "WebOS DNS service did not return an address.");
+            }
+            return result.addresses[0];
+          } catch (apiError) {
+            try { return await resolveWithDoH(name); }
+            catch (fallbackError) {
+              throw new Error("DNS resolution failed for " + name + ". WebOS API: " + (apiError?.message || "unavailable") + "; direct resolver: " + (fallbackError?.message || "unavailable"));
             }
           }
-          throw new Error("Could not resolve " + name + ": " + (lastError?.message || "DNS-over-HTTPS failed"));
         };
         if (typeof sdk.wispBackend !== "function") {
           throw new Error("This Unkernel SDK build does not expose wispBackend().");

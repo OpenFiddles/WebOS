@@ -17,7 +17,8 @@
     "media.codecs": ["Use media codecs", "Inspect WebCodecs encoder or decoder support."],
     "storage.opfs": ["Access private app storage", "Open WebOS origin-private storage."],
     "storage.persist": ["Keep WebOS storage persistent", "Ask the browser to protect site storage from automatic eviction."],
-    "storage.app": ["Use private app storage", "Read and write this app’s separate persistent data namespace."]
+    "storage.app": ["Use private app storage", "Read and write this app’s separate persistent data namespace."],
+    "network.resolve": ["Resolve internet hostnames", "Use the WebOS network service to resolve public DNS hostnames."]
   };
   const decisions = new Map();
   const STORAGE_KEY = "webos-permission-decisions-v1";
