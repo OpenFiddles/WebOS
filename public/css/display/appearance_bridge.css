@@ -35,3 +35,13 @@ body[data-wallpaper="coral"] #Desktop{background:radial-gradient(ellipse at 18% 
 body[data-wallpaper="monochrome"] #Desktop{background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.15),transparent 42%),linear-gradient(145deg,#08090d,#343944 52%,#111318)}
 body[data-wallpaper="sunrise"] #Desktop{background:radial-gradient(ellipse at 50% 15%,rgba(255,231,159,.35),transparent 36%),radial-gradient(ellipse at 82% 78%,rgba(244,155,124,.25),transparent 40%),linear-gradient(145deg,#29243d,#8b6074 55%,#1d2c45)}
 body[data-wallpaper="prism"] #Desktop{background:radial-gradient(ellipse at 15% 20%,rgba(75,215,255,.3),transparent 32%),radial-gradient(ellipse at 80% 25%,rgba(255,90,181,.28),transparent 34%),radial-gradient(ellipse at 55% 85%,rgba(155,120,255,.32),transparent 42%),linear-gradient(135deg,#0a1427,#20234b 58%,#0d1a2d)}
+
+/* Keep the default WebOS preset authoritative after theme and wallpaper styles load. */
+body[data-desktop-style="webos"] #Desktop{background:#151d27!important}
+body[data-desktop-style="webos"] .desktop-atmosphere{display:none!important}
+body[data-desktop-style="webos"] #taskbar{background:#202a35;border-color:#3a4654;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] #dock{background:#202a35;border-color:#3a4654;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] .window-shell.glass{background:#202a35;border-color:#3a4654;backdrop-filter:none;-webkit-backdrop-filter:none}
+body[data-desktop-style="webos"] .window-titlebar{background:#293542;border-color:#3a4654}
+body[data-desktop-style="webos"] .window-body{background:#171f29}
+body[data-desktop-style="webos"] .LauncherInner{background:#202a35;border-color:#3a4654;backdrop-filter:none;-webkit-backdrop-filter:none}
