@@ -430,12 +430,20 @@ function openFiles() {
     });
     win.querySelector("#upload-file").addEventListener("click",()=>picker.click());
     picker.addEventListener("change",async()=>{
-        const files=Array.from(picker.files||[]);
-        const textPattern=/\.(txt|md|json|js|mjs|ts|html?|css|xml|svg|csv|ya?ml|toml|ini|log|py|sh|sql)$/i;
-        const accepted=files.filter(file=>file.type.startsWith("text/")||file.type==="application/json"||file.type==="image/svg+xml"||textPattern.test(file.name));
-        const skipped=files.length-accepted.length;
-        for(const file of accepted)await window.WebOSFileSystem.putText(target(clean(file.name)),await file.text());
-        if(files.length)status.textContent="Imported "+accepted.length+" text file(s)"+(skipped?" · skipped "+skipped+" unsupported binary file(s)":"");
+        const files=Array.from(picker.files||[]);let imported=0,failed=0;
+        for(const file of files){
+            try{
+                const destination=target(clean(file.name));
+                const textPattern=/\\.(txt|md|json|js|mjs|ts|html?|css|xml|svg|csv|ya?ml|toml|ini|log|py|sh|sql|wat|c|h|cpp|rs|java|kt|go|php|rb)$/i;
+                if(file.type.startsWith("text/")||["application/json","application/xml","application/javascript","image/svg+xml"].includes(file.type)||textPattern.test(file.name)){
+                    await window.WebOSFileSystem.putText(destination,await file.text());
+                }else{
+                    await window.WebOSFileSystem.putBinary(destination,file,file.type||"application/octet-stream");
+                }
+                imported++;
+            }catch(error){failed++;console.warn("WebOS import failed:",file.name,error);}
+        }
+        if(files.length)status.textContent="Imported "+imported+" file(s)"+(failed?" · "+failed+" failed":"")+" · "+(window.WebOSPlatform?.getEnvironment?.().browser||"browser")+" mode";
         picker.value="";render();
     });
     const backupPicker=win.querySelector("#files-backup-picker");win.querySelector("#files-restore-backup").addEventListener("click",()=>backupPicker.click());backupPicker.addEventListener("change",async()=>{const file=backupPicker.files?.[0];if(!file)return;try{if(!confirm("Import this filesystem backup? Existing files with matching paths will be replaced."))return;const data=JSON.parse(await file.text()),result=await window.WebOSFileSystem.importBackup(data);status.textContent="Restored "+result.imported+" filesystem entries.";render();}catch(error){status.textContent="Restore failed: "+error.message;}finally{backupPicker.value="";}});win.querySelector("#files-empty-trash").addEventListener("click",async()=>{if(!confirm("Permanently empty the Trash?"))return;try{const removed=await window.WebOSFileSystem.emptyTrash();status.textContent="Permanently removed "+removed+" item(s).";if(path==="/Trash")render();}catch(error){status.textContent="Could not empty Trash: "+error.message;}});

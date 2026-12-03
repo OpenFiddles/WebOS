@@ -1,12 +1,12 @@
 const NAME = "WebOS";
-const VERSION = "3.4.10";
+const VERSION = "3.4.11";
 const CACHE_NAME = `${NAME}-v${VERSION}`;
 
 const CORE_ASSETS = [
   "/", "/index.html", "/mobile.html", "/html/mobileHome.html",
   "/html/mobile/mobileLauncher.html", "/site.webmanifest",
   "/html/BootScreen_popcorn.html", "/html/DisplayManager_PopIT.html", "/search.html", "/opensearch.xml",
-  "/js/os/desktop/app-registry.js", "/js/os/desktop/filesystem.js", "/js/os/desktop/HostFileBridge.js",
+  "/js/os/desktop/app-registry.js", "/js/os/desktop/filesystem.js", "/js/os/desktop/HostFileBridge.js", "/js/os/desktop/PlatformCompat.js",
   "/js/os/core/InterfaceMode.js", "/js/os/core/InterfaceSettings.js",
   "/js/os/desktop/Permissions.js", "/js/os/desktop/AppStorage.js", "/js/os/desktop/Core.js", "/js/os/desktop/DeviceInfo.js", "/js/os/desktop/CloudSync.js",
   "/js/os/window/Launcher.js", "/js/os/window/WindowManager.js", "/js/os/window/SystemApps.js",
