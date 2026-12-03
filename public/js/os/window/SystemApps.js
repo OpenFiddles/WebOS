@@ -434,7 +434,7 @@ function openFiles() {
         for(const file of files){
             try{
                 const destination=target(clean(file.name));
-                const textPattern=/\\.(txt|md|json|js|mjs|ts|html?|css|xml|svg|csv|ya?ml|toml|ini|log|py|sh|sql|wat|c|h|cpp|rs|java|kt|go|php|rb)$/i;
+                const textPattern=/\.(txt|md|json|js|mjs|ts|html?|css|xml|svg|csv|ya?ml|toml|ini|log|py|sh|sql|wat|c|h|cpp|rs|java|kt|go|php|rb)$/i;
                 if(file.type.startsWith("text/")||["application/json","application/xml","application/javascript","image/svg+xml"].includes(file.type)||textPattern.test(file.name)){
                     await window.WebOSFileSystem.putText(destination,await file.text());
                 }else{
@@ -2125,7 +2125,7 @@ return appWindow;`;
     $("xip-wasm-source").value = "#include <stdint.h>\n#include <stddef.h>\n#define IMPORT(n) __attribute__((import_module(\"webos\"), import_name(n)))\nIMPORT(\"window_create\") int window_create(const char*,int);\nIMPORT(\"ui_clear\") int ui_clear(void);\nIMPORT(\"ui_text\") int ui_text(const char*,int);\nIMPORT(\"ui_button\") int ui_button(const char*,int,int);\nIMPORT(\"notify\") int notify(const char*,int,const char*,int);\n__attribute__((export_name(\"webos_event\"))) void webos_event(int id){if(id==1){const char m[]=\"Button clicked!\";ui_text(m,sizeof(m)-1);notify(\"WASM app\",8,m,sizeof(m)-1);}}\nint main(void){const char t[]=\"My WASM Window\",w[]=\"Hello from WebAssembly!\",b[]=\"Click me\";window_create(t,sizeof(t)-1);ui_clear();ui_text(w,sizeof(w)-1);ui_button(b,sizeof(b)-1,1);return 0;}\n/* Build with wasi-sdk clang -Wl,--export-memory -Wl,--export=webos_event -o app.wasm */";
     const escape = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     function colorize(source) {
-        const token = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|var|void|while|yield)\b|\b\d+(?:\.\d+)?\b)/g;
+        const token = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\.|[^"\\])*"|'(?:\.|[^'\\])*'|`(?:\.|[^`\\])*`|\b(?:async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|var|void|while|yield)\b|\b\d+(?:\.\d+)?\b)/g;
         let out="", last=0, match;
         while ((match=token.exec(source))) {
             out += escape(source.slice(last,match.index));

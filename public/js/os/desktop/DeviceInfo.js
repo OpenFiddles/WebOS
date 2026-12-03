@@ -8,7 +8,8 @@
   function snapshot(){const c=connection(),memory=performance.memory,screenInfo=window.screen||{};return{
     platform:window.WebOSPlatform?.getEnvironment?.().os||navigator.userAgentData?.platform||navigator.platform||"Unavailable",
     browserVersion:navigator.userAgentData?.brands?.map(x=>x.brand+" "+x.version).join(", ")||navigator.userAgent||"Unavailable",
-    browser:window.WebOSPlatform?.getEnvironment?.().browser||"Unavailable",engine:window.WebOSPlatform?.getEnvironment?.().engine||"Unknown",compatibility:window.WebOSPlatform?.getReport?.().capabilities||null,\n    language:navigator.language||"Unavailable",online:navigator.onLine,
+    browser:window.WebOSPlatform?.getEnvironment?.().browser||"Unavailable",engine:window.WebOSPlatform?.getEnvironment?.().engine||"Unknown",compatibility:window.WebOSPlatform?.getReport?.().capabilities||null,
+    language:navigator.language||"Unavailable",online:navigator.onLine,
     network:{type:c?.type||"Unavailable",effectiveType:c?.effectiveType||"Unavailable",downlinkMbps:Number.isFinite(c?.downlink)?c.downlink:null,rttMs:Number.isFinite(c?.rtt)?c.rtt:null,saveData:c?.saveData??null,wifiName:null,wifiSignal:null,note:"Browsers do not expose Wi-Fi SSID or signal strength to ordinary web apps."},
     battery:battery?{supported:true,level:Math.round(battery.level*100),charging:battery.charging,chargingTime:Number.isFinite(battery.chargingTime)?battery.chargingTime:null,dischargingTime:Number.isFinite(battery.dischargingTime)?battery.dischargingTime:null}:{supported:!!navigator.getBattery,level:null,charging:null},
     hardware:{logicalCores:navigator.hardwareConcurrency||null,deviceMemoryGB:navigator.deviceMemory||null,touchPoints:navigator.maxTouchPoints||0,screenWidth:screenInfo.width||null,screenHeight:screenInfo.height||null,pixelRatio:window.devicePixelRatio||1},
