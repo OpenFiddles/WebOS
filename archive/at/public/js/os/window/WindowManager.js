@@ -473,12 +473,7 @@ function updateDesktopClock() {
 }
 updateDesktopClock();
 setInterval(updateDesktopClock, 15000);
-document.querySelectorAll("[data-desktop-app]").forEach(button => {
-    button.addEventListener("click", () => {
-        if (window.WebOSAppRegistry && typeof window.WebOSAppRegistry.launch === "function") {
-            window.WebOSAppRegistry.launch(button.dataset.desktopApp);
-        }
-    });
+
 });
 
 // ---------------------------------------------------------------------------
