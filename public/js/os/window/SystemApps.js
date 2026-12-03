@@ -471,7 +471,7 @@ function openSettings() {
  <div class="setting-field"><label for="os-brand-version">Display version label</label><input id="os-brand-version" maxlength="24" placeholder="1.0"></div>
  <small>Changing the display version does not change the actual WebOS build or update channel.</small>
  <div class="setting-field"><label>Accent color presets</label><div class="webos-accent-swatches" role="group" aria-label="Accent color presets">
- <button type="button" data-accent="#53b5ff" title="Ocean" aria-label="Ocean accent" style="--swatch:#53b5ff"></button><button type="button" data-accent="#8b5cf6" title="Violet" aria-label="Violet accent" style="--swatch:#8b5cf6"></button><button type="button" data-accent="#ec4899" title="Pink" aria-label="Pink accent" style="--swatch:#ec4899"></button><button type="button" data-accent="#f97316" title="Orange" aria-label="Orange accent" style="--swatch:#f97316"></button><button type="button" data-accent="#f5b942" title="Amber" aria-label="Amber accent" style="--swatch:#f5b942"></button><button type="button" data-accent="#22c55e" title="Green" aria-label="Green accent" style="--swatch:#22c55e"></button><button type="button" data-accent="#14b8a6" title="Teal" aria-label="Teal accent" style="--swatch:#14b8a6"></button><button type="button" data-accent="#06b6d4" title="Cyan" aria-label="Cyan accent" style="--swatch:#06b6d4"></button><button type="button" data-accent="#ef4444" title="Red" aria-label="Red accent" style="--swatch:#ef4444"></button><button type="button" data-accent="#a3e635" title="Lime" aria-label="Lime accent" style="--swatch:#a3e635"></button><button type="button" data-accent="#e879f9" title="Orchid" aria-label="Orchid accent" style="--swatch:#e879f9"></button><button type="button" data-accent="#e5e7eb" title="Silver" aria-label="Silver accent" style="--swatch:#e5e7eb"></button><button type="button" data-accent="#64748b" title="Slate" aria-label="Slate accent" style="--swatch:#64748b"></button><button type="button" data-accent="#ffffff" title="White" aria-label="White accent" style="--swatch:#ffffff"></button>
+ <button type="button" data-accent="#D58B69" title="Terracotta (default)" aria-label="Terracotta default accent" style="--swatch:#D58B69"></button><button type="button" data-accent="#53b5ff" title="Ocean" aria-label="Ocean accent" style="--swatch:#53b5ff"></button><button type="button" data-accent="#8b5cf6" title="Violet" aria-label="Violet accent" style="--swatch:#8b5cf6"></button><button type="button" data-accent="#ec4899" title="Pink" aria-label="Pink accent" style="--swatch:#ec4899"></button><button type="button" data-accent="#f97316" title="Orange" aria-label="Orange accent" style="--swatch:#f97316"></button><button type="button" data-accent="#f5b942" title="Amber" aria-label="Amber accent" style="--swatch:#f5b942"></button><button type="button" data-accent="#22c55e" title="Green" aria-label="Green accent" style="--swatch:#22c55e"></button><button type="button" data-accent="#14b8a6" title="Teal" aria-label="Teal accent" style="--swatch:#14b8a6"></button><button type="button" data-accent="#06b6d4" title="Cyan" aria-label="Cyan accent" style="--swatch:#06b6d4"></button><button type="button" data-accent="#ef4444" title="Red" aria-label="Red accent" style="--swatch:#ef4444"></button><button type="button" data-accent="#a3e635" title="Lime" aria-label="Lime accent" style="--swatch:#a3e635"></button><button type="button" data-accent="#e879f9" title="Orchid" aria-label="Orchid accent" style="--swatch:#e879f9"></button><button type="button" data-accent="#e5e7eb" title="Silver" aria-label="Silver accent" style="--swatch:#e5e7eb"></button><button type="button" data-accent="#64748b" title="Slate" aria-label="Slate accent" style="--swatch:#64748b"></button><button type="button" data-accent="#ffffff" title="White" aria-label="White accent" style="--swatch:#ffffff"></button>
  </div></div>
  <div class="setting-field"><label for="os-brand-accent-hex">Custom accent (hex)</label><input id="os-brand-accent-hex" maxlength="7" placeholder="#53B5FF"></div>
 </section>
@@ -498,7 +498,7 @@ function openSettings() {
 
                 <div class="setting-field">
                     <label for="accent-choice">Accent color</label>
-                    <input id="accent-choice" type="color" value="#53b5ff">
+                    <input id="accent-choice" type="color" value="#D58B69">
                 </div>
 
                 <div class="setting-field">
@@ -945,7 +945,7 @@ function openSettings() {
     desktopStyleChoice.value = localStorage.getItem("webos-desktop-style") || "webos";
     windowStyleChoice.value = localStorage.getItem("webos-window-style") || "auto";
     motion.checked = localStorage.getItem("webos-reduced-motion") === "true";
-    accentChoice.value = localStorage.getItem("webos-accent") || "#53b5ff";
+    accentChoice.value = localStorage.getItem("webos-accent") || "#D58B69";
     animationChoice.value = localStorage.getItem("webos-motion-style") || "smooth";
     ambientChoice.value = localStorage.getItem("webos-ambient-animation") || "aurora";
     liquidGlassChoice.checked = localStorage.getItem("webos-liquid-glass") === "true";
@@ -989,7 +989,7 @@ function openSettings() {
     if(brandSubtitle)brandSubtitle.value=localStorage.getItem("webos-brand-subtitle")||"A browser-based desktop environment";
     if(brandLogo)brandLogo.value=localStorage.getItem("webos-brand-logo")||"🖥️";
     if(brandVersion)brandVersion.value=localStorage.getItem("webos-brand-version")||"";
-    if(brandHex)brandHex.value=localStorage.getItem("webos-accent")||"#53b5ff";
+    if(brandHex)brandHex.value=localStorage.getItem("webos-accent")||"#D58B69";
     const applyBrand=()=>{localStorage.setItem("webos-brand-name",(brandName?.value||"WebOS").trim().slice(0,32)||"WebOS");localStorage.setItem("webos-brand-subtitle",(brandSubtitle?.value||"").trim().slice(0,64));localStorage.setItem("webos-brand-logo",(brandLogo?.value||"🖥️").trim().slice(0,8)||"🖥️");localStorage.setItem("webos-brand-version",(brandVersion?.value||"").trim().slice(0,24));window.WebOSBranding?.apply();status.textContent="System identity saved on this device.";};
     [brandName,brandSubtitle,brandLogo,brandVersion].forEach(el=>el?.addEventListener("change",applyBrand));
     win.querySelectorAll("[data-accent]").forEach(button=>button.addEventListener("click",()=>{const value=button.dataset.accent;if(!/^#[0-9a-f]{6}$/i.test(value))return;accentChoice.value=value;if(brandHex)brandHex.value=value;localStorage.setItem("webos-accent",value);document.documentElement.style.setProperty("--accent",value);document.body.style.setProperty("--accent",value);window.WebOSAppearance?.apply();status.textContent="Accent color updated."; }));
@@ -1113,7 +1113,7 @@ function openSettings() {
         localStorage.removeItem("webos-ambient-animation"); ambientChoice.value = "aurora";
         localStorage.removeItem("webos-reduced-motion");
         choice.value = "ocean";
-        accentChoice.value = "#53b5ff";
+        accentChoice.value = "#D58B69";
         wallpaperChoice.value = "aurora";
         animationChoice.value = "smooth";
         motion.checked = false;

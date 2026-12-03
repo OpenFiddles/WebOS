@@ -1,5 +1,5 @@
 :root {
-    --accent: #53b5ff;
+    --accent: #D58B69;
     --accent-strong: color-mix(in srgb, var(--accent), #07111f 30%);
     --accent-wash: color-mix(in srgb, var(--accent) 20%, transparent);
     --surface: rgba(10, 25, 43, .76);

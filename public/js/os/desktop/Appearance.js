@@ -3,7 +3,7 @@
   const get=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch(_){return fallback}};
   function apply(){
     const theme=get("webos-theme","ocean");
-    const accent=get("webos-accent","#53b5ff");
+    const accent=get("webos-accent","#D58B69");
     const wallpaper=get("webos-wallpaper","aurora");
     const custom=get("webos-custom-wallpaper","");
     const motion=get("webos-motion-style","smooth");

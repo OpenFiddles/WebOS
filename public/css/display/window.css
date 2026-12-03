@@ -99,7 +99,7 @@
 .win-btn:hover {
     color: #ffffff;
     background: var(--accent-wash);
-    box-shadow: 0 0 6px rgba(168, 78, 0, 0.3);
+    box-shadow: 0 0 6px rgba(163, 104, 75, 0.24);
 }
 
 .win-btn:active {
@@ -109,7 +109,7 @@
 .win-btn.close:hover {
     background: var(--accent) !important;
     color: #ffffff !important;
-    box-shadow: 0 0 8px rgba(212, 0, 0, 0.4);
+    box-shadow: 0 0 8px rgba(163, 104, 75, 0.28);
 }
 
 /* Isolated Scroll Window Body Content Frame */
@@ -258,12 +258,12 @@
     font-weight: 500;
     color: #ffffff;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(168, 78, 0, 0.2);
+    box-shadow: 0 2px 8px rgba(163, 104, 75, 0.18);
 }
 
 .AppPanel button:hover {
     background: var(--accent);
-    box-shadow: 0 4px 12px rgba(212, 0, 0, 0.3);
+    box-shadow: 0 4px 12px rgba(163, 104, 75, 0.24);
 }
 
 .AppPanel button:active {
