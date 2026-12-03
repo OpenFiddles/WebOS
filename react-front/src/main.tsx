@@ -1,1 +1,1 @@
-import ReactDOM from "react-dom/client"; import { Desktop } from "./shell/Desktop"; import "./styles.css"; ReactDOM.createRoot(document.getElementById("root")!).render(<Desktop />);
+import ReactDOM from "react-dom/client"; import { Desktop } from "./shell/Desktop"; import "./styles.css"; import "./desktop-refresh.css"; ReactDOM.createRoot(document.getElementById("root")!).render(<Desktop />);
