@@ -85,5 +85,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm run build:desktop"
 }

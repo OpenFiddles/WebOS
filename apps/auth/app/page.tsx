@@ -13,6 +13,12 @@ function getSupabase(): SupabaseClient | null {
   return createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 }
 
+function getReturnTarget() {
+  const requested = new URLSearchParams(window.location.search).get("returnTo");
+  if (requested?.startsWith("/") && !requested.startsWith("//")) return requested;
+  return process.env.NEXT_PUBLIC_WEBOS_DESKTOP_URL || "https://web-os-iota.vercel.app/";
+}
+
 export default function LoginPage() {
   const supabase = useMemo(getSupabase, []);
   const [mode,setMode] = useState<Mode>("signin");
@@ -22,6 +28,12 @@ export default function LoginPage() {
   const [message,setMessage] = useState("");
   const [success,setSuccess] = useState(false);
 
+  function callbackUrl() {
+    const url = new URL("/auth/callback", window.location.origin);
+    url.searchParams.set("returnTo", getReturnTarget());
+    return url.toString();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) { setMessage("Account services are not configured here yet. You can still use the legacy offline WebOS at /static/."); return; }
@@ -29,14 +41,13 @@ export default function LoginPage() {
     try {
       const result = mode === "signin"
         ? await supabase.auth.signInWithPassword({email,password})
-        : await supabase.auth.signUp({email,password,options:{emailRedirectTo: window.location.origin + "/auth/callback"}});
+        : await supabase.auth.signUp({email,password,options:{emailRedirectTo: callbackUrl()}});
       if (result.error) throw result.error;
       if (mode === "signup" && !result.data.session) {
         setSuccess(true); setMessage("Account created. Check your email to confirm your address.");
       } else {
-        setSuccess(true); setMessage("Signed in. You can return to the WebOS desktop.");
-        const target = new URLSearchParams(window.location.search).get("returnTo");
-        if (target && target.startsWith("/") && !target.startsWith("//")) window.location.assign(target);
+        setSuccess(true); setMessage("Signed in. Opening WebOS…");
+        window.location.assign(getReturnTarget());
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Authentication failed.");
@@ -46,7 +57,7 @@ export default function LoginPage() {
   async function oauth(provider: "google"|"discord"|"github"|"gitlab") {
     if (!supabase) { setMessage("Account services are not configured here yet."); return; }
     setBusy(true); setMessage("");
-    const {error} = await supabase.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin+"/auth/callback"}});
+    const {error} = await supabase.auth.signInWithOAuth({provider,options:{redirectTo:callbackUrl()}});
     if (error) { setMessage(error.message); setBusy(false); }
   }
 
@@ -54,7 +65,7 @@ export default function LoginPage() {
     if (!supabase) { setMessage("Account services are not configured here yet."); return; }
     if (!email) { setMessage("Enter your email address first."); return; }
     setBusy(true); setMessage("");
-    const {error} = await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/auth/callback"});
+    const {error} = await supabase.auth.resetPasswordForEmail(email,{redirectTo:callbackUrl()});
     setMessage(error ? error.message : "If an account exists for that address, a reset email will be sent.");
     setBusy(false);
   }
@@ -79,7 +90,7 @@ export default function LoginPage() {
       </div>
       {message && <p className={success?"status success":"status"} role="status">{message}</p>}
       <p className="switch-mode">{mode==="signin"?"New to WebOS?":"Already have an account?"} <button type="button" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?"Create an account":"Sign in"}</button></p>
-      <a className="offline-link" href="/static/">Use legacy WebOS (HTML)</a>
+      <a className="offline-link" href="https://web-os-iota.vercel.app/static/">Use legacy WebOS (HTML)</a>
     </section>
     <footer>OpenFiddles · WebOS account services</footer>
   </main>;
