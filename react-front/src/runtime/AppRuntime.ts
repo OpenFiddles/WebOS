@@ -195,7 +195,7 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
 
   const body = document.createElement("main");
   body.className = "window-body";
-  const isUrl = typeof content === "string" && /^(https?:\\/\\/|\\.{0,2}\\/|.*\\.html(\\?.*)?$)/i.test(content.trim());
+  const isUrl = typeof content === "string" && /^(https?:\/\/|\.{0,2}\/|.*\.html(\?.*)?$)/i.test(content.trim());
   if (isUrl && typeof content === "string") {
     const frame = document.createElement("iframe");
     frame.src = content.trim();
