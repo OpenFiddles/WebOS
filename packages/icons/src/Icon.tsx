@@ -1,9 +1,10 @@
 import type { LucideProps } from "lucide-react";
+import type { ComponentType } from "react";
 import {
   AppWindowIcon, BatteryIcon, BellIcon, CalendarIcon, ChevronDownIcon, CloseIcon,
   CloudIcon, FilesIcon, FolderIcon, GlobeIcon, LinuxIcon, MonitorIcon, NetworkIcon,
   NotesIcon, PaintIcon, PowerIcon, SearchIcon, SettingsIcon, TerminalIcon, WifiIcon,
-} from "./index";
+} from "./icons";
 
 export const webOSIconNames = [
   "app-window","battery","bell","calendar","chevron-down","close","cloud","files",
@@ -18,7 +19,7 @@ const iconMap = {
   folder: FolderIcon, globe: GlobeIcon, linux: LinuxIcon, monitor: MonitorIcon,
   network: NetworkIcon, notes: NotesIcon, paint: PaintIcon, power: PowerIcon,
   search: SearchIcon, settings: SettingsIcon, terminal: TerminalIcon, wifi: WifiIcon,
-} satisfies Record<WebOSIconName, React.ComponentType<LucideProps>>;
+} satisfies Record<WebOSIconName, ComponentType<LucideProps>>;
 
 export function Icon({ name, ...props }: LucideProps & { name: WebOSIconName }) {
   const Glyph = iconMap[name];

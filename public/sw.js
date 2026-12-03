@@ -1,9 +1,9 @@
 const NAME = "WebOS";
-const VERSION = "3.4.11";
+const VERSION = "3.4.12";
 const CACHE_NAME = `${NAME}-v${VERSION}`;
 
 const CORE_ASSETS = [
-  "/", "/index.html", "/mobile.html", "/html/mobileHome.html",
+  "/", "/index.html", "/static/", "/static/index.html", "/mobile.html", "/html/mobileHome.html",
   "/html/mobile/mobileLauncher.html", "/site.webmanifest",
   "/html/BootScreen_popcorn.html", "/html/DisplayManager_PopIT.html", "/search.html", "/opensearch.xml",
   "/js/os/desktop/app-registry.js", "/js/os/desktop/filesystem.js", "/js/os/desktop/HostFileBridge.js", "/js/os/desktop/PlatformCompat.js",
@@ -72,7 +72,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || requestUrl.pathname.endsWith(".iso") || requestUrl.pathname.endsWith(".img")) return;
 
   // Always refresh navigation entry points so the desktop shell cannot mask newer app code.
-  if (request.mode === "navigate" && (requestUrl.pathname === "/" || requestUrl.pathname === "/index.html")) {
+  if (request.mode === "navigate" && (requestUrl.pathname === "/" || requestUrl.pathname === "/index.html" || requestUrl.pathname === "/desktop/" || requestUrl.pathname === "/desktop/index.html")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
