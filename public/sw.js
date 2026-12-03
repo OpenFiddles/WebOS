@@ -27,6 +27,35 @@ function broadcastStatus(type, data) {
   self.clients.matchAll().then(clients => clients.forEach(client => client.postMessage({ type, data })));
 }
 
+async function cacheDesktopBuild(cache) {
+  try {
+    const manifestResponse = await fetch("/desktop/manifest.json", { cache: "no-store" });
+    if (!manifestResponse.ok) return;
+    const manifest = await manifestResponse.json();
+    const assets = new Set(["/desktop/", "/desktop/manifest.json"]);
+    for (const entry of Object.values(manifest)) {
+      if (entry && typeof entry === "object") {
+        if (typeof entry.file === "string") assets.add("/desktop/" + entry.file);
+        for (const file of [...(entry.css || []), ...(entry.assets || [])]) {
+          if (typeof file === "string") assets.add("/desktop/" + file);
+        }
+      }
+    }
+    await Promise.all([...assets].map(async url => {
+      try {
+        const response = await fetch(url, { cache: "reload" });
+        if (response.ok) await cache.put(url, response);
+        else broadcastStatus("CACHE_ERROR", { url, error: "HTTP " + response.status });
+      } catch (error) {
+        broadcastStatus("CACHE_ERROR", { url, error: error.message });
+      }
+    }));
+  } catch (error) {
+    // The React build may not be deployed yet; the legacy HTML runtime remains available.
+    broadcastStatus("CACHE_ERROR", { url: "/desktop/manifest.json", error: error.message });
+  }
+}
+
 async function cacheCoreAssetsWithProgress() {
   const cache = await caches.open(CACHE_NAME);
   let loadedCount = 0;
@@ -46,6 +75,7 @@ async function cacheCoreAssetsWithProgress() {
       });
     }
   }));
+  await cacheDesktopBuild(cache);
   broadcastStatus("CACHE_COMPLETE", { success: true });
 }
 

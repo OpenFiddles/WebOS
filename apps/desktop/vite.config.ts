@@ -8,6 +8,7 @@ export default defineConfig({
     outDir: "../../public/desktop",
     emptyOutDir: true,
     sourcemap: true,
+    manifest: "manifest.json",
     assetsDir: "assets",
   },
   server: {
