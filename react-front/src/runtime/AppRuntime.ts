@@ -135,43 +135,85 @@ function setWindowMaximized(win: HTMLElement, maximize: boolean) {
   document.body.classList.toggle("webos-maximized-open", anyMaximized);
 }
 function createWindow(title: string, content: string | HTMLElement | null = ""): HTMLElement | null {
-  const template = document.getElementById("WindowTemplate");
-  if (!(template instanceof HTMLTemplateElement)) {
-    console.error("[WebOS Window Runtime] WindowTemplate is missing.");
+  const workspace = document.getElementById("window-workspace");
+  if (!workspace) {
+    console.error("[WebOS Window Runtime] React desktop workspace is missing.");
     return null;
   }
-  const fragment = template.content.cloneNode(true) as DocumentFragment;
-  const win = fragment.querySelector<HTMLElement>(".window-shell");
-  if (!win) {
-    console.error("[WebOS Window Runtime] .window-shell is missing from the template.");
-    return null;
-  }
-  const workspaces = (window as any).WebOSWorkspaces;
-  win.dataset.workspaceId = workspaces?.activeId?.() || "workspace-1";
+
+  const win = document.createElement("section");
+  win.className = "window-shell glass";
+  win.setAttribute("role", "dialog");
+  win.setAttribute("aria-modal", "false");
+  win.dataset.workspaceId = (window as any).WebOSWorkspaces?.activeId?.() || "workspace-1";
   win.id = "Window_" + Date.now() + "_" + windowSequence++;
-  const titleNode = win.querySelector<HTMLElement>(".window-title-text");
-  if (titleNode) titleNode.textContent = String(title || "Application");
-  const body = win.querySelector<HTMLElement>(".window-body");
-  const isUrl = typeof content === "string" && /^(https?:\/\/|\.{0,2}\/|.*\.html(\?.*)?$)/i.test(content.trim());
-  if (body) {
-    if (isUrl && typeof content === "string") {
-      const frame = document.createElement("iframe");
-      frame.src = content.trim();
-      frame.loading = "lazy";
-      frame.sandbox.add("allow-scripts", "allow-forms", "allow-downloads");
-      frame.referrerPolicy = "no-referrer";
-      frame.className = "webos-html-app-frame";
-      frame.title = String(title || "WebOS HTML application");
-      body.appendChild(frame);
-    } else if (content instanceof HTMLElement) {
-      body.appendChild(content);
-    } else {
-      body.innerHTML = content ?? "";
-    }
+
+  const resizeHandles: Array<[string, string]> = [
+    ["top", "n"], ["right", "e"], ["bottom", "s"], ["left", "w"], ["corner-se", "se"]
+  ];
+  resizeHandles.forEach(([name, direction]) => {
+    const handle = document.createElement("div");
+    handle.className = "resize-handle " + name;
+    handle.dataset.direction = direction;
+    handle.setAttribute("aria-hidden", "true");
+    win.appendChild(handle);
+  });
+
+  const titlebar = document.createElement("header");
+  titlebar.className = "window-titlebar";
+  const titleContent = document.createElement("div");
+  titleContent.className = "window-title-content";
+  const icon = document.createElement("img");
+  icon.className = "window-icon";
+  icon.src = "";
+  icon.alt = "";
+  icon.setAttribute("aria-hidden", "true");
+  const titleText = document.createElement("span");
+  titleText.className = "window-title-text";
+  titleText.textContent = String(title || "Application");
+  titleContent.append(icon, titleText);
+
+  const controls = document.createElement("nav");
+  controls.className = "window-controls";
+  controls.setAttribute("aria-label", "Window Management Actions");
+  const makeControl = (kind: string, label: string, symbol: string) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "win-btn " + kind;
+    button.setAttribute("aria-label", label);
+    button.title = label.replace(" Window", "");
+    button.textContent = symbol;
+    return button;
+  };
+  controls.append(
+    makeControl("minimize", "Minimize Window", "−"),
+    makeControl("maximize", "Maximize Window", "□"),
+    makeControl("close", "Close Window", "×")
+  );
+  titlebar.append(titleContent, controls);
+  win.appendChild(titlebar);
+
+  const body = document.createElement("main");
+  body.className = "window-body";
+  const isUrl = typeof content === "string" && /^(https?:\\/\\/|\\.{0,2}\\/|.*\\.html(\\?.*)?$)/i.test(content.trim());
+  if (isUrl && typeof content === "string") {
+    const frame = document.createElement("iframe");
+    frame.src = content.trim();
+    frame.loading = "lazy";
+    frame.sandbox.add("allow-scripts", "allow-forms", "allow-downloads");
+    frame.referrerPolicy = "no-referrer";
+    frame.className = "webos-html-app-frame";
+    frame.title = String(title || "WebOS HTML application");
+    body.appendChild(frame);
+  } else if (content instanceof HTMLElement) {
+    body.appendChild(content);
+  } else if (typeof content === "string") {
+    body.innerHTML = content;
   }
+  win.appendChild(body);
+
   win.style.left = (40 + Math.random() * 80) + "px";
   win.style.top = (80 + Math.random() * 80) + "px";
-  const workspace = document.getElementById("window-workspace") || document.body;
   workspace.appendChild(win);
   window.dispatchEvent(new CustomEvent("webos:windows-changed"));
   focusWindow(win);
