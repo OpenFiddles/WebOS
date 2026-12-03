@@ -22,6 +22,9 @@
     body.dataset.ambient=ambient;
     root.style.setProperty("--accent",accent);
     body.style.setProperty("--accent",accent);
+    // Keep installed PWA browser chrome synchronized with the active WebOS accent.
+    const pwaThemeMeta=document.querySelector('meta[name="theme-color"]');
+    if(pwaThemeMeta)pwaThemeMeta.setAttribute("content",accent);
     const desktop=document.getElementById("Desktop");
     const imageTarget=desktop||body;
     if(custom){
