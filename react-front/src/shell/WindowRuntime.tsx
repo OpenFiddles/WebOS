@@ -5,9 +5,8 @@ export function WindowRuntime(){
   const workspace=document.getElementById("window-workspace");
   if(!workspace)return;
   const focus=(win:HTMLElement)=>window.focusWindow?.(win);
-  let activePointer:number|null=null;
   let cleanupGesture:(()=>void)|null=null;
-  const finishGesture=()=>{cleanupGesture?.();cleanupGesture=null;activePointer=null;};
+  const finishGesture=()=>{cleanupGesture?.();cleanupGesture=null;};
   const onGestureStart=(event:PointerEvent)=>{
    const target=event.target as HTMLElement|null;
    const win=target?.closest<HTMLElement>(".window-shell");
@@ -22,7 +21,7 @@ export function WindowRuntime(){
    if(!isResize&&!isDrag)return;
    if(win.classList.contains("is-maximized")&&!isMobileResize)return;
    const bounds=workspace.getBoundingClientRect(),rect=win.getBoundingClientRect(),pointerId=event.pointerId;
-   activePointer=pointerId;event.preventDefault();if(isResize)event.stopPropagation();
+   event.preventDefault();if(isResize)event.stopPropagation();
    const captureTarget=(isMobileResize?grip:handle||titlebar)!;
    try{captureTarget.setPointerCapture(pointerId);}catch{}
    const clamp=(v:number,min:number,max:number)=>Math.min(Math.max(v,min),Math.max(min,max));
@@ -53,7 +52,7 @@ export function WindowRuntime(){
     };
    }
    const onMove=(e:PointerEvent)=>move(e);
-   const onFinish=(e:PointerEvent)=>{if(e.pointerId!==pointerId)return;window.removeEventListener("pointermove",onMove,true);window.removeEventListener("pointerup",onFinish,true);window.removeEventListener("pointercancel",onFinish,true);try{if(captureTarget.hasPointerCapture(pointerId))captureTarget.releasePointerCapture(pointerId);}catch{};cleanupGesture=null;activePointer=null;
+   const onFinish=(e:PointerEvent)=>{if(e.pointerId!==pointerId)return;window.removeEventListener("pointermove",onMove,true);window.removeEventListener("pointerup",onFinish,true);window.removeEventListener("pointercancel",onFinish,true);try{if(captureTarget.hasPointerCapture(pointerId))captureTarget.releasePointerCapture(pointerId);}catch{};cleanupGesture=null;
     if(isDrag&&win.isConnected&&!win.classList.contains("is-maximized")){const current=workspace.getBoundingClientRect(),edge=14;if(e.clientY<=current.top+edge)window.setWindowMaximized?.(win,true);else if(e.clientX<=current.left+edge||e.clientX>=current.right-edge){const half=Math.max(260,Math.floor((current.width-24)/2));win.style.width=Math.min(half,current.width-16)+"px";win.style.height=Math.max(150,current.height-16)+"px";win.style.left=(e.clientX<=current.left+edge?8:Math.max(8,current.width-half-8))+"px";win.style.top="8px";}}
    };
    cleanupGesture=()=>{window.removeEventListener("pointermove",onMove,true);window.removeEventListener("pointerup",onFinish,true);window.removeEventListener("pointercancel",onFinish,true);try{if(captureTarget.hasPointerCapture(pointerId))captureTarget.releasePointerCapture(pointerId);}catch{}};
