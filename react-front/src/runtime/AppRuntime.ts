@@ -170,7 +170,7 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
   const titleNode = win.querySelector<HTMLElement>(".window-title-text");
   if (titleNode) titleNode.textContent = String(title || "Application");
   const body = win.querySelector<HTMLElement>(".window-body");
-  const isUrl = typeof content === "string" && /^(https?:\\/\\/|\\.{0,2}\\/|.*\\.html(\\?.*)?$)/i.test(content.trim());
+  const isUrl = typeof content === "string" && /^(https?:\/\/|\.{0,2}\/|.*\.html(\?.*)?$)/i.test(content.trim());
   if (body) {
     if (isUrl && typeof content === "string") {
       const frame = document.createElement("iframe");
