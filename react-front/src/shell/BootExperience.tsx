@@ -106,11 +106,12 @@ export function BootExperience({onContinue}:Props){
     try{
       const token=await ensureCaptcha();
       if(window.WebOSCloud?.getCaptchaSiteKey?.()&&!token){
-        pendingAction.current=async(token:string)=>{setBusy(true);try{await action(token);}catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}finally{setBusy(false);}};
+        pendingAction.current=async(token:string)=>{setBusy(true);try{await action(token);}catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}finally{setCaptchaToken("");if(captchaId.current!==null)try{window.turnstile?.reset(captchaId.current);}catch{}setBusy(false);}};
         setBusy(false);
         return;
       }
       await action(token);
+      if(token){setCaptchaToken("");if(captchaId.current!==null)try{window.turnstile?.reset(captchaId.current);}catch{}}
     }catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}
     finally{setBusy(false);}
   },[busy,ensureCaptcha]);
@@ -126,6 +127,7 @@ export function BootExperience({onContinue}:Props){
     });
   };
   const provider=(name:string)=>runAuth(async token=>{await window.WebOSCloud!.signInWithOAuth(name,token);});
+  const continueGuest=()=>runAuth(async token=>{const result=await window.WebOSCloud!.signInAsGuest(token);if(result?.user){sessionStorage.setItem("webos-session",result.user.email||result.user.id||"webos-guest");onContinue();}});
   const reset=()=>runAuth(async token=>{await window.WebOSCloud!.resetPassword(email.trim().toLowerCase(),token);setMessage("If that account exists, a password reset email has been sent.");});
   const continueLocal=()=>{sessionStorage.setItem("webos-session","local-session");onContinue();};
 
@@ -149,6 +151,7 @@ export function BootExperience({onContinue}:Props){
     <p className="webos-auth-message" role="status" aria-live="polite">{message}</p>
     <button className="webos-auth-link" type="button" onClick={()=>{setSigningIn(!signingIn);setMessage("");setPassword("");}}> {signingIn?"Need an account? Sign up":"Already have an account? Sign in"}</button>
     <button className="webos-auth-link muted" type="button" onClick={reset} disabled={busy}>Forgot password?</button>
+    <button className="webos-auth-link muted" type="button" onClick={continueGuest} disabled={busy}>Continue as guest account</button>
     <button className="webos-auth-link muted" type="button" onClick={continueLocal}>Continue without cloud sync</button>
     <span className="webos-auth-footnote">Secure sign-in powered by your WebOS account service.</span>
   </section></main>;
