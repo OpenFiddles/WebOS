@@ -37,3 +37,11 @@
  .webos-react-desktop .webos-runtime-error{bottom:48px}
 }
 @media(max-width:380px){.webos-react-desktop #dock{max-width:calc(100vw - 8px)}}
+
+/* Keep the dock in its own lane above the taskbar; legacy dock rules cannot override this. */
+.webos-react-desktop #Desktop{position:absolute;inset:0}
+.webos-react-desktop #taskbar{position:absolute!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:10030!important}
+.webos-react-desktop #dock{position:absolute!important;left:50%!important;right:auto!important;bottom:58px!important;top:auto!important;transform:translateX(-50%);z-index:10020!important;margin:0!important}
+.webos-react-desktop #window-workspace{z-index:3!important;bottom:42px!important}
+.webos-react-desktop #Launcher{z-index:10040!important}
+@media(max-width:680px){.webos-react-desktop #dock{bottom:54px!important;max-width:calc(100vw - 12px)}.webos-react-desktop #taskbar{height:42px!important;min-height:42px!important}}

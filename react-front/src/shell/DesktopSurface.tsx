@@ -1,8 +1,9 @@
-import {useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import { WindowTaskbar } from "./WindowTaskbar";
 import { WindowRuntime } from "./WindowRuntime";
 type AppDefinition={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type DesktopSurfaceProps={runtimeReady:boolean;bootError:string};
+declare global { interface Window { closeLauncher?: () => void; openLauncher?: () => void } }
 const shortcuts:[string,string,string][]=[["files","📁","Files"],["paint","🎨","Paint"],["calendar","📅","Calendar"],["notes","📝","Notes"],["alpine","🖥️","FlairOS"],["appcreator","🧩","App Creator"]];
 const RECENT_KEY="webos-launcher-recent-v1";
 export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
@@ -11,6 +12,8 @@ export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
   const[query,setQuery]=useState("");
   const[filter,setFilter]=useState("all");
   const[recent,setRecent]=useState<string[]>([]);
+  const closeLauncher=useCallback(()=>setLauncherOpen(false),[]);
+  useEffect(()=>{window.closeLauncher=closeLauncher;return()=>{if(window.closeLauncher===closeLauncher)delete window.closeLauncher;}},[closeLauncher]);
   useEffect(()=>{
     const refresh=()=>setApps(window.WebOSAppRegistry?.all?.()||[]);
     const onAppsChanged=()=>refresh();
