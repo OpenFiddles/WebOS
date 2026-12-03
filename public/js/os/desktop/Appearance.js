@@ -3,7 +3,13 @@
   const get=(key,fallback)=>{try{return localStorage.getItem(key)||fallback}catch(_){return fallback}};
   function apply(){
     const theme=get("webos-theme","ocean");
-    const accent=get("webos-accent","#D58B69");
+    const savedAccent=get("webos-accent","");
+    // Upgrade the previous stock blue default to the new Terracotta identity,
+    // while preserving any custom accent selected by the user.
+    const accent=!savedAccent||savedAccent.toLowerCase()==="#53b5ff"?"#D58B69":savedAccent;
+    if(!savedAccent||savedAccent.toLowerCase()==="#53b5ff"){
+      try{localStorage.setItem("webos-accent",accent);}catch(_){}
+    }
     const wallpaper=get("webos-wallpaper","aurora");
     const custom=get("webos-custom-wallpaper","");
     const motion=get("webos-motion-style","smooth");
@@ -23,8 +29,16 @@
     root.style.setProperty("--accent",accent);
     body.style.setProperty("--accent",accent);
     // Keep installed PWA browser chrome synchronized with the active WebOS accent.
-    const pwaThemeMeta=document.querySelector('meta[name="theme-color"]');
-    if(pwaThemeMeta)pwaThemeMeta.setAttribute("content",accent);
+    const syncThemeMeta=doc=>{
+      try{
+        const meta=doc?.querySelector?.('meta[name="theme-color"]');
+        if(meta)meta.setAttribute("content",accent);
+      }catch(_){}
+    };
+    syncThemeMeta(document);
+    // The desktop is hosted in a same-origin iframe; browser/PWA chrome belongs
+    // to the outer document, so synchronize that document too.
+    try{if(window.top&&window.top!==window)syncThemeMeta(window.top.document);}catch(_){};
     const desktop=document.getElementById("Desktop");
     const imageTarget=desktop||body;
     if(custom){

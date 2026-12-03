@@ -40,3 +40,26 @@ body:before,body:after{display:none!important;content:none!important}
 #turnstile-container{min-width:0;min-height:65px;display:grid;place-items:center}
 @media(max-width:480px){.turnstile-dialog{padding:14px}.auth-card{border-radius:12px}}
 @media(prefers-reduced-motion:reduce){.boot-center,.popcorn-logo,.auth-card{animation:none!important}}
+
+
+/* WebOS unified Terracotta identity — bootloader, sign-in and account screens. */
+:root{
+  --webos-terracotta:#D58B69;
+  --webos-terracotta-deep:#B9795C;
+  --webos-terracotta-light:#E2A98D;
+  --webos-terracotta-wash:rgba(213,139,105,.14);
+}
+.boot-center:before{color:#D7A58E}
+.loading-fill{background:linear-gradient(90deg,#B9795C,#D58B69,#E2A98D);box-shadow:0 0 18px rgba(213,139,105,.28)}
+.skip-boot{border-color:rgba(213,139,105,.42);background:rgba(185,121,92,.18);color:#F8E6DC}
+.skip-boot:not(:disabled):hover{border-color:rgba(226,169,141,.68);background:rgba(213,139,105,.25)}
+.auth-screen{background:radial-gradient(ellipse at 16% 18%,rgba(213,139,105,.13),transparent 36%),radial-gradient(ellipse at 88% 85%,rgba(185,121,92,.10),transparent 40%),#111820}
+.auth-card{border-color:rgba(213,139,105,.27);box-shadow:0 30px 90px rgba(0,0,0,.38),inset 0 1px rgba(255,235,224,.07)}
+.auth-card:before{background:linear-gradient(90deg,transparent,rgba(226,169,141,.45),transparent)}
+.auth-form input:focus{border-color:#D58B69;box-shadow:0 0 0 3px rgba(213,139,105,.16)}
+.auth-form button[type=submit]{border-color:rgba(226,169,141,.55);background:linear-gradient(105deg,#B9795C,#D58B69);color:#241813;box-shadow:0 8px 24px rgba(185,121,92,.16)}
+.auth-form button:hover,.provider-button:hover{border-color:rgba(213,139,105,.34)}
+.auth-switch{color:#E2A98D}
+.guest-button{color:#D6B8A9}
+button:focus-visible{outline-color:#E2A98D}
+.turnstile-dialog{border-color:rgba(213,139,105,.3)}

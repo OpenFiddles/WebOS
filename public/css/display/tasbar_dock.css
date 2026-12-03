@@ -41,3 +41,27 @@ body[data-dock-position="top"]:not(.webos-maximized-open) #dock{animation:dock-t
 .xip-actions{justify-content:flex-end}.xip-actions .xip-import{position:relative;overflow:hidden}.xip-import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.xip-actions .primary{background:var(--accent,#3478f6);color:white;border-color:transparent}
 #xip-status{margin:0;font-size:11px;opacity:.8;min-height:1.4em}
 @media(max-width:620px){.xip-fields{grid-template-columns:1fr 1fr}.xip-fields .xip-description{grid-column:1/-1}.xip-studio{padding:10px}}
+
+
+/* Unified warm taskbar chrome; keep the desktop readable and dark. */
+#taskbar{
+  background:linear-gradient(105deg,rgba(185,121,92,.24),rgba(213,139,105,.13) 42%,rgba(17,24,32,.91) 100%);
+  border-bottom-color:rgba(213,139,105,.32);
+  box-shadow:0 5px 22px rgba(0,0,0,.18),inset 0 -1px rgba(226,169,141,.06);
+}
+#taskbar .TaskButton:hover,#taskbar .StatusButton:hover{
+  background:rgba(213,139,105,.13);
+}
+#taskbar .TaskButton.active{
+  background:rgba(213,139,105,.20);
+  border-color:rgba(213,139,105,.36);
+}
+#taskbar .TaskButton.active:after{background:#E2A98D}
+#open-launcher{
+  border-color:rgba(255,235,224,.3);
+  background:linear-gradient(145deg,#E2A98D,#B9795C);
+  color:#281B16;
+}
+#dock .dock-glass,.dock-glass{
+  border-color:rgba(213,139,105,.24);
+}
