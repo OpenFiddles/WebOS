@@ -58,7 +58,7 @@ export function BootExperience({onContinue}:Props){
         if(!active)return;
         const next=window.WebOSCloud?.getStatus()||{mode:"local" as const,message:"Cloud services are unavailable."};
         setCloud(next);
-        if(next.user){onContinue();return;}
+        if(next.user){sessionStorage.setItem("webos-session",next.user.email||next.user.id);onContinue();return;}
         setStage(next.mode==="local"?"local":"auth");
       }catch(error){
         if(!active)return;
@@ -113,7 +113,7 @@ export function BootExperience({onContinue}:Props){
       await action(token);
     }catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}
     finally{setBusy(false);}
-  },[busy,ensureCaptcha,captchaToken]);
+  },[busy,ensureCaptcha]);
 
   const submit=async(event:FormEvent)=>{
     event.preventDefault();
