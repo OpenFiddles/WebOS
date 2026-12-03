@@ -119,7 +119,6 @@ function createWindow(title, content) {
     // Desktop keeps freeform dragging; mobile gets its dedicated bottom-edge resize grip.
     if (document.body.dataset.webosMode !== "mobile" && typeof makeWindowDraggable === "function") makeWindowDraggable(win);
     if (typeof makeWindowResizable === "function") makeWindowResizable(win);
-    if (typeof wireWindowButtons === "function") wireWindowButtons(win);
 
     // Mount inside workspace layer instead of the unconstrained body root
     const workspace = document.getElementById("window-workspace") || document.body;
@@ -128,13 +127,7 @@ function createWindow(title, content) {
     // React owns taskbar presentation; publish the window lifecycle change.
     window.dispatchEvent(new CustomEvent("webos:windows-changed"));
 
-    // Focus tracking mechanics execution hooks
-    const titleBar = win.querySelector(".window-titlebar");
-    if (titleBar) {
-        titleBar.addEventListener("pointerdown", () => focusWindow(win));
-    }
-    win.addEventListener("pointerdown", () => focusWindow(win));
-
+    // React WindowRuntime owns focus and window-control interactions.
     focusWindow(win);
     return win;
 }

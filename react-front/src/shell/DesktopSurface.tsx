@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import { WindowTaskbar } from "./WindowTaskbar";
+import { WindowRuntime } from "./WindowRuntime";
 type AppDefinition={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type Registry={all:()=>AppDefinition[];launch:(id:string)=>unknown};
 declare global{interface Window{WebOSAppRegistry?:Registry}}
@@ -51,7 +52,7 @@ export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
     <div id="Desktop">
       <section id="desktop-icons" aria-label="Desktop shortcuts">{shortcuts.map(([app,icon,label])=><button key={app} className="DesktopShortcut" type="button" data-desktop-app={app} onClick={()=>launch(app)}><span className="DesktopShortcutIcon">{icon}</span><span>{label}</span></button>)}</section>
       <header id="taskbar" role="banner"><div id="taskbar-left"><button id="open-launcher" aria-label="Open Application Launcher" aria-haspopup="true" aria-expanded={launcherOpen} title="Launcher Menu" onClick={()=>setLauncherOpen(value=>!value)}>☰</button><span className="system-brand-text">WebOS</span></div><nav id="taskbar-apps" role="navigation" aria-label="Active Workspace Windows"><WindowTaskbar /></nav><div id="taskbar-right"><button className="StatusButton" id="network-status" title="System Connection Status">Online</button><button className="StatusButton" id="power-toggle" type="button" aria-label="Power and session menu" aria-haspopup="true" aria-expanded="false" title="Power and session">⏻</button><button className="StatusButton" id="notification-toggle" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications">♢ <span id="notification-count" hidden>0</span></button><time className="StatusButton" id="clock" title="System Calendar Time"/></div></header>
-      <main id="window-workspace" aria-label="Desktop Workspace Layer"/>
+      <main id="window-workspace" aria-label="Desktop Workspace Layer"/><WindowRuntime/>
       <nav id="dock" className="dock-glass" aria-label="Pinned Fast-Launch Applications">{apps.filter(app=>app.dock).map(app=><button key={app.id} className="DockIcon" type="button" title={app.name||app.id} aria-label={"Open "+(app.name||app.id)} onClick={()=>launch(app.id)}>{app.icon||"▣"}</button>)}</nav>
     </div>
     <section id="Launcher" className={"LauncherFS "+(launcherOpen?"active":"hidden")} role="dialog" aria-modal={launcherOpen} aria-label="Application Launcher Grid" aria-hidden={!launcherOpen} onMouseDown={event=>{if(event.target===event.currentTarget)setLauncherOpen(false);}}>
