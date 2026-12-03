@@ -1,5 +1,3 @@
-import type {ReactNode} from "react";
-
 type DesktopSurfaceProps={runtimeReady:boolean;bootError:string};
 const shortcuts:[string,string,string][]=[
   ["files","📁","Files"],
