@@ -9,6 +9,7 @@ type AppDefinition = {
 };
 type LegacyRegistry = {
   all: () => AppDefinition[];
+  launch?: (id: string, argument?: unknown) => unknown;
   isBuiltin?: (id: string) => boolean;
   register?: (definition: AppDefinition) => void;
 };
@@ -245,22 +246,13 @@ export function installAppRuntime() {
     const pending = inFlightLaunches.get(appId);
     if (pending) return pending;
 
-    let handler: unknown = definition.handler;
-    if (typeof handler === "string") handler = (window as unknown as Record<string, unknown>)[handler];
-    if (typeof handler !== "function") {
-      const error = new Error("The app handler is not loaded. Refresh WebOS and try again.");
-      showLaunchError(String(definition.name || appId), error);
+    if (typeof previous?.launch !== "function") {
+      showLaunchError(String(definition.name || appId), new Error("The application compatibility dispatcher is unavailable."));
       return null;
     }
-    if (typeof window.WebOSAppClient !== "function") {
-      showLaunchError(String(definition.name || appId), new Error("The WebOS app API is unavailable."));
-      return null;
-    }
-
     const before = new Set(document.querySelectorAll(windowSelector));
     try {
-      const api = new window.WebOSAppClient(appId);
-      const result = (handler as (api: unknown, argument?: unknown) => unknown)(api, argument);
+      const result = previous.launch(appId, argument);
       if (result && typeof (result as Promise<unknown>).then === "function") {
         const task = Promise.resolve(result)
           .then(value => tagLaunchResult(value, appId, before))
