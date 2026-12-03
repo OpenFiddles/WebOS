@@ -1,64 +1,97 @@
-import { useState } from "react";
-import {
-  AppWindowIcon, BellIcon, CalendarIcon, FilesIcon, LinuxIcon, NetworkIcon,
-  NotesIcon, PaintIcon, SearchIcon, SettingsIcon, TerminalIcon,
-} from "@webos/icons";
+import { useEffect, useRef } from "react";
+import "../styles.css";
 
-const shortcuts = [
-  { id: "files", label: "Files", Icon: FilesIcon },
-  { id: "terminal", label: "Terminal", Icon: TerminalIcon },
-  { id: "linux", label: "Unkernel Linux", Icon: LinuxIcon },
-  { id: "notes", label: "Notes", Icon: NotesIcon },
-  { id: "calendar", label: "Calendar", Icon: CalendarIcon },
-  { id: "paint", label: "Paint", Icon: PaintIcon },
-  { id: "settings", label: "Settings", Icon: SettingsIcon },
-];
-
+/**
+ * Compatibility host for the feature-preserving WebOS desktop migration.
+ *
+ * The legacy boot/auth/runtime remains authoritative while React takes over
+ * the outer desktop entry. This keeps every existing app, window, storage,
+ * permissions, and Unkernel integration working during subsystem migration.
+ */
 export function Desktop() {
-  const [openApp, setOpenApp] = useState<string | null>(null);
-  const [launcherOpen, setLauncherOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const visible = shortcuts.filter(item => item.label.toLowerCase().includes(query.toLowerCase()));
+  const frameRef = useRef<HTMLIFrameElement>(null);
 
-  return <main className="webos-desktop">
-    <header className="system-bar">
-      <button className="brand-button" onClick={() => setLauncherOpen(value => !value)} aria-expanded={launcherOpen}>
-        <AppWindowIcon size={17} /> <strong>WebOS</strong>
-      </button>
-      <div className="system-status"><NetworkIcon size={15} /><span>Platform preview</span><BellIcon size={16} /></div>
-    </header>
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
 
-    <section className="desktop-area" aria-label="WebOS desktop">
-      <div className="desktop-copy">
-        <span className="eyebrow">OPENFIDDLES · NEXT-GENERATION RUNTIME</span>
-        <h1>A literal OS<br />in the browser.</h1>
-        <p>React desktop foundation. Existing WebOS services and Unkernel integration remain separate during migration.</p>
-      </div>
-      <div className="desktop-shortcuts">
-        {shortcuts.map(({id,label,Icon}) => <button className="desktop-shortcut" key={id} onClick={() => setOpenApp(label)}>
-          <span className="shortcut-icon"><Icon size={25} /></span><span>{label}</span>
-        </button>)}
-      </div>
-    </section>
+    let active = true;
+    const queuedFiles: File[] = [];
 
-    {launcherOpen && <section className="launcher-panel" aria-label="Application launcher">
-      <div className="launcher-heading"><div><span className="eyebrow">WEBOS APPLICATIONS</span><h2>Launcher</h2></div><button className="icon-button" onClick={() => setLauncherOpen(false)} aria-label="Close launcher">×</button></div>
-      <label className="launcher-search"><SearchIcon size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search applications..." /></label>
-      <div className="launcher-grid">{visible.map(({id,label,Icon}) => <button key={id} onClick={() => {setOpenApp(label);setLauncherOpen(false);}}><Icon size={23}/><span>{label}</span></button>)}</div>
-    </section>}
+    const deliverFiles = () => {
+      if (!active || !frame.contentWindow || queuedFiles.length === 0) return;
+      try {
+        if (!frame.contentWindow.location.pathname.endsWith("/DisplayManager_PopIT.html")) return;
+        frame.contentWindow.postMessage({ type: "WEBOS_HOST_FILES", files: queuedFiles }, window.location.origin);
+        queuedFiles.length = 0;
+      } catch {
+        // The boot/auth page may still be navigating. Its next load retries delivery.
+      }
+    };
 
-    {openApp && <section className="app-window" role="dialog" aria-modal="false" aria-label={openApp}>
-      <header><strong>{openApp}</strong><button onClick={() => setOpenApp(null)} aria-label="Close window">×</button></header>
-      <div className="app-window-content">
-        <span className="window-icon"><AppWindowIcon size={30}/></span>
-        <h2>{openApp}</h2>
-        <p>This application is part of the React migration shell. Its existing WebOS implementation remains available in the legacy runtime while its React module is migrated.</p>
-      </div>
-    </section>}
+    frame.addEventListener("load", deliverFiles);
 
-    <nav className="dock" aria-label="Pinned applications">
-      {[FilesIcon,TerminalIcon,NotesIcon,SettingsIcon].map((Icon,index) => <button key={index} onClick={() => setOpenApp(["Files","Terminal","Notes","Settings"][index])} aria-label={["Files","Terminal","Notes","Settings"][index]}><Icon size={21}/></button>)}
-    </nav>
-    <footer className="desktop-footer"><span>WebOS React migration preview</span><span>With real Linux · Unkernel remains independent</span></footer>
-  </main>;
+    if ("launchQueue" in window && typeof window.launchQueue?.setConsumer === "function") {
+      window.launchQueue.setConsumer(async (params: LaunchParams) => {
+        const files: File[] = [];
+        for (const handle of params.files ?? []) {
+          try {
+            files.push(await handle.getFile());
+          } catch (error) {
+            console.warn("WebOS could not read a launched file", error);
+          }
+        }
+        if (active && files.length) {
+          queuedFiles.push(...files);
+          deliverFiles();
+        }
+      });
+    }
+
+    const share = new URLSearchParams(window.location.search);
+    if (share.has("title") || share.has("text") || share.has("url")) {
+      const content = [
+        "Title: " + (share.get("title") || ""),
+        "",
+        share.get("text") || "",
+        share.get("url") || "",
+      ].filter(Boolean).join("\n");
+      queuedFiles.push(new File([content], "Shared-content.txt", { type: "text/plain" }));
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
+    // Set the source after registering the load listener so queued file delivery
+    // cannot miss the first boot/auth navigation.
+    frame.src = "/html/BootScreen_popcorn.html";
+
+    return () => {
+      active = false;
+      frame.removeEventListener("load", deliverFiles);
+    };
+  }, []);
+
+  return (
+    <main className="webos-runtime-host" aria-label="WebOS desktop">
+      <iframe
+        ref={frameRef}
+        className="webos-runtime-frame"
+        title="WebOS boot, account gateway, and desktop"
+        allow="fullscreen"
+        allowFullScreen
+        scrolling="no"
+      />
+    </main>
+  );
+}
+
+type LaunchParams = {
+  files?: Array<{ getFile: () => Promise<File> }>;
+};
+
+declare global {
+  interface Window {
+    launchQueue?: {
+      setConsumer: (consumer: (params: LaunchParams) => void | Promise<void>) => void;
+    };
+  }
 }
