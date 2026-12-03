@@ -1,0 +1,86 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { AppWindowIcon, CloudIcon, FilesIcon, LinuxIcon } from "@webos/icons";
+
+type Mode = "signin" | "signup";
+
+function getSupabase(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+}
+
+export default function LoginPage() {
+  const supabase = useMemo(getSupabase, []);
+  const [mode,setMode] = useState<Mode>("signin");
+  const [email,setEmail] = useState("");
+  const [password,setPassword] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState("");
+  const [success,setSuccess] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setMessage("Account services are not configured here yet. You can still use the legacy offline WebOS at /static/."); return; }
+    setBusy(true); setMessage(""); setSuccess(false);
+    try {
+      const result = mode === "signin"
+        ? await supabase.auth.signInWithPassword({email,password})
+        : await supabase.auth.signUp({email,password,options:{emailRedirectTo: window.location.origin + "/auth/callback"}});
+      if (result.error) throw result.error;
+      if (mode === "signup" && !result.data.session) {
+        setSuccess(true); setMessage("Account created. Check your email to confirm your address.");
+      } else {
+        setSuccess(true); setMessage("Signed in. You can return to the WebOS desktop.");
+        const target = new URLSearchParams(window.location.search).get("returnTo");
+        if (target && target.startsWith("/") && !target.startsWith("//")) window.location.assign(target);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Authentication failed.");
+    } finally { setBusy(false); }
+  }
+
+  async function oauth(provider: "google"|"discord"|"github"|"gitlab") {
+    if (!supabase) { setMessage("Account services are not configured here yet."); return; }
+    setBusy(true); setMessage("");
+    const {error} = await supabase.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin+"/auth/callback"}});
+    if (error) { setMessage(error.message); setBusy(false); }
+  }
+
+  async function resetPassword() {
+    if (!supabase) { setMessage("Account services are not configured here yet."); return; }
+    if (!email) { setMessage("Enter your email address first."); return; }
+    setBusy(true); setMessage("");
+    const {error} = await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/auth/callback"});
+    setMessage(error ? error.message : "If an account exists for that address, a reset email will be sent.");
+    setBusy(false);
+  }
+
+  return <main className="auth-page">
+    <div className="auth-glow auth-glow-one"/><div className="auth-glow auth-glow-two"/>
+    <section className="auth-card">
+      <div className="brand-mark"><AppWindowIcon size={25}/></div>
+      <p className="eyebrow">OPENFIDDLES · WEBOS</p>
+      <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
+      <p className="subtitle">A literal OS in the browser!! <span>| With real Linux.</span></p>
+      <div className="feature-row"><span><FilesIcon size={15}/> Your workspace</span><span><LinuxIcon size={15}/> Real Linux</span><span><CloudIcon size={15}/> Cloud sync</span></div>
+      <form onSubmit={submit}>
+        <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="you@example.com"/></label>
+        <label>Password<input type="password" autoComplete={mode==="signin"?"current-password":"new-password"} minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required placeholder="At least 8 characters"/></label>
+        <button className="primary-button" type="submit" disabled={busy}>{busy?"Please wait…":mode==="signin"?"Sign in":"Create account"}</button>
+      </form>
+      <button className="text-button" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>
+      <div className="separator"><span>or continue with</span></div>
+      <div className="provider-grid">
+        {(["google","github","discord","gitlab"] as const).map(provider=><button key={provider} type="button" disabled={busy} onClick={()=>oauth(provider)}>{provider[0].toUpperCase()+provider.slice(1)}</button>)}
+      </div>
+      {message && <p className={success?"status success":"status"} role="status">{message}</p>}
+      <p className="switch-mode">{mode==="signin"?"New to WebOS?":"Already have an account?"} <button type="button" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?"Create an account":"Sign in"}</button></p>
+      <a className="offline-link" href="/static/">Use legacy WebOS (HTML)</a>
+    </section>
+    <footer>OpenFiddles · WebOS account services</footer>
+  </main>;
+}

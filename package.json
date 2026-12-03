@@ -1,38 +1,38 @@
 {
-  "name": "@openfiddles/WebOS",
-  "version": "0.6",
+  "name": "webos-platform",
+  "version": "1.0.0",
   "private": true,
-  "description": "A browser-hosted WebOS desktop environment with a lightweight Node.js server.",
-  "keywords": [
-    "os",
-    "node",
-    "html"
-  ],
-  "homepage": "https://gitlab.com/openfiddles/WebOS",
-  "bugs": {
-    "url": "https://gitlab.com/openfiddles/WebOS"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://gitlab.com/openfiddles/WebOS"
-  },
-  "license": "GPL-3.0-or-later",
-  "author": "Alyshia",
   "type": "commonjs",
-  "main": "server.js",
+  "workspaces": [
+    "apps/desktop",
+    "apps/auth",
+    "packages/icons"
+  ],
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "echo 'Forget that. Not a test'"
+    "dev:desktop": "npm run dev --workspace=@webos/desktop",
+    "build:desktop": "npm run build --workspace=@webos/desktop",
+    "dev:auth": "npm run dev --workspace=@webos/auth",
+    "build:auth": "npm run build --workspace=@webos/auth",
+    "build": "npm run build:desktop",
+    "typecheck:desktop": "npm run typecheck --workspace=@webos/desktop",
+    "typecheck:auth": "npm run typecheck --workspace=@webos/auth"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=20"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.0",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.0",
     "@vercel/analytics": "^1.3.1",
-    "@vercel/speed-insights": "^1.0.12"
-  }
+    "@vercel/speed-insights": "^1.0.12",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.2",
+    "vite": "^6.3.5"
+  },
+  "description": "WebOS monorepo: React/Vite desktop, Next.js authentication services, shared packages, and legacy static runtime."
 }
