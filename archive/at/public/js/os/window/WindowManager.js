@@ -116,9 +116,7 @@ function createWindow(title, content) {
     win.style.left = (40 + Math.random() * 80) + "px";
     win.style.top = (80 + Math.random() * 80) + "px";
 
-    // Desktop keeps freeform dragging; mobile gets its dedicated bottom-edge resize grip.
-    if (document.body.dataset.webosMode !== "mobile" && typeof makeWindowDraggable === "function") makeWindowDraggable(win);
-    if (typeof makeWindowResizable === "function") makeWindowResizable(win);
+    // React WindowRuntime delegates drag and resize interactions for every window.
 
     // Mount inside workspace layer instead of the unconstrained body root
     const workspace = document.getElementById("window-workspace") || document.body;
@@ -132,127 +130,6 @@ function createWindow(title, content) {
     return win;
 }
 
-function makeWindowDraggable(win) {
-    const titleBar = win.querySelector(".window-titlebar");
-    if (!titleBar || titleBar.dataset.dragBound === "true") return;
-    titleBar.dataset.dragBound = "true";
-    titleBar.addEventListener("pointerdown", (event) => {
-        if (event.button !== 0 || event.target.closest(".window-controls,button,input,select,textarea,a") || win.classList.contains("is-maximized")) return;
-        const workspace = document.getElementById("window-workspace") || win.parentElement;
-        if (!workspace) return;
-        const bounds = workspace.getBoundingClientRect();
-        const rect = win.getBoundingClientRect();
-        const offsetX = event.clientX - rect.left, offsetY = event.clientY - rect.top;
-        const pointerId = event.pointerId;
-        event.preventDefault();
-        try { titleBar.setPointerCapture(pointerId); } catch (_) {}
-        const clamp = (value,min,max) => Math.min(Math.max(value,min),Math.max(min,max));
-        const move = moveEvent => {
-            if (!win.isConnected || win.classList.contains("is-maximized")) return;
-            const current = workspace.getBoundingClientRect();
-            const width = Math.min(win.getBoundingClientRect().width, Math.max(1,current.width-16));
-            const height = Math.min(win.getBoundingClientRect().height, Math.max(1,current.height-16));
-            const left = clamp(moveEvent.clientX-current.left-offsetX,8,current.width-width-8);
-            const top = clamp(moveEvent.clientY-current.top-offsetY,8,current.height-height-8);
-            win.style.left=left+"px";win.style.top=top+"px";
-        };
-        const finish = finishEvent => {
-            titleBar.removeEventListener("pointermove",move);
-            titleBar.removeEventListener("pointerup",finish);
-            titleBar.removeEventListener("pointercancel",finish);
-            try { if(titleBar.hasPointerCapture(pointerId))titleBar.releasePointerCapture(pointerId); } catch (_) {}
-            if(!finishEvent||!win.isConnected||win.classList.contains("is-maximized"))return;
-            const current=workspace.getBoundingClientRect(),edge=14;
-            if(finishEvent.clientY<=current.top+edge){setWindowMaximized(win,true);return;}
-            if(finishEvent.clientX<=current.left+edge||finishEvent.clientX>=current.right-edge){
-                const half=Math.max(260,Math.floor((current.width-24)/2));
-                win.style.width=Math.min(half,current.width-16)+"px";
-                win.style.height=Math.max(150,current.height-16)+"px";
-                win.style.left=(finishEvent.clientX<=current.left+edge?8:Math.max(8,current.width-half-8))+"px";
-                win.style.top="8px";
-            }
-        };
-        titleBar.addEventListener("pointermove",move);
-        titleBar.addEventListener("pointerup",finish);
-        titleBar.addEventListener("pointercancel",finish);
-    });
-}
-
-function makeWindowResizable(win) {
-    if (document.body.dataset.webosMode === "mobile") {
-        const grip = win.querySelector(".mobile-window-resize-grip");
-        if (!grip || grip.dataset.resizeBound === "true") return;
-        grip.dataset.resizeBound = "true";
-        grip.addEventListener("pointerdown", event => {
-            if (event.button !== 0 || event.isPrimary === false) return;
-            const startY = event.clientY, startHeight = win.getBoundingClientRect().height;
-            const viewportHeight = window.visualViewport?.height || window.innerHeight;
-            const maxHeight = Math.max(320, viewportHeight - 8);
-            const minHeight = Math.min(Math.max(320, viewportHeight * 0.52), maxHeight);
-            const pointerId = event.pointerId;
-            event.preventDefault(); event.stopPropagation();
-            try { grip.setPointerCapture(pointerId); } catch (_) {}
-            const move = moveEvent => {
-                if (moveEvent.pointerId !== pointerId || !win.isConnected) return;
-                const nextHeight = Math.max(minHeight, Math.min(maxHeight, startHeight + startY - moveEvent.clientY));
-                win.style.setProperty("height", Math.round(nextHeight) + "px", "important");
-                win.classList.toggle("mobile-window-expanded", nextHeight >= maxHeight - 24);
-            };
-            const finish = finishEvent => {
-                if (finishEvent && finishEvent.pointerId !== pointerId) return;
-                window.removeEventListener("pointermove", move, true);
-                window.removeEventListener("pointerup", finish, true);
-                window.removeEventListener("pointercancel", finish, true);
-                try { if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId); } catch (_) {}
-            };
-            window.addEventListener("pointermove", move, true);
-            window.addEventListener("pointerup", finish, true);
-            window.addEventListener("pointercancel", finish, true);
-        });
-        return;
-    }
-    const handles=win.querySelectorAll(".resize-handle");
-    handles.forEach(handle=>{
-        if(handle.dataset.resizeBound==="true")return;
-        handle.dataset.resizeBound="true";
-        handle.addEventListener("pointerdown",event=>{
-            if(win.classList.contains("is-maximized")||event.button!==0||event.isPrimary===false)return;
-            const workspace=document.getElementById("window-workspace")||win.parentElement;
-            if(!workspace)return;
-            const bounds=workspace.getBoundingClientRect(),rect=win.getBoundingClientRect();
-            const direction=handle.getAttribute("data-direction")||"se",pointerId=event.pointerId;
-            const startLeft=rect.left-bounds.left,startTop=rect.top-bounds.top,startWidth=rect.width,startHeight=rect.height;
-            const minWidth=Math.min(260,Math.max(120,bounds.width-16)),minHeight=Math.min(150,Math.max(100,bounds.height-16));
-            event.preventDefault();event.stopPropagation();
-            try{handle.setPointerCapture(pointerId);}catch(_){}
-            const resize=moveEvent=>{
-                if(moveEvent.pointerId!==pointerId||!win.isConnected||win.classList.contains("is-maximized"))return;
-                const current=workspace.getBoundingClientRect(),dx=moveEvent.clientX-event.clientX,dy=moveEvent.clientY-event.clientY;
-                let left=startLeft,top=startTop,width=startWidth,height=startHeight;
-                if(direction.includes("e"))width=Math.min(Math.max(minWidth,startWidth+dx),Math.max(minWidth,current.width-startLeft-8));
-                if(direction.includes("s"))height=Math.min(Math.max(minHeight,startHeight+dy),Math.max(minHeight,current.height-startTop-8));
-                if(direction.includes("w")){left=Math.min(Math.max(8,startLeft+dx),startLeft+startWidth-minWidth);width=startWidth-(left-startLeft);}
-                if(direction.includes("n")){top=Math.min(Math.max(8,startTop+dy),startTop+startHeight-minHeight);height=startHeight-(top-startTop);}
-                left=Math.max(8,Math.min(left,current.width-Math.min(width,current.width-16)-8));
-                top=Math.max(8,Math.min(top,current.height-Math.min(height,current.height-16)-8));
-                width=Math.min(width,Math.max(minWidth,current.width-left-8));
-                height=Math.min(height,Math.max(minHeight,current.height-top-8));
-                win.style.left=left+"px";win.style.top=top+"px";win.style.width=width+"px";win.style.height=height+"px";
-            };
-            const finish=finishEvent=>{
-                if(finishEvent&&finishEvent.pointerId!==pointerId)return;
-                window.removeEventListener("pointermove",resize,true);
-                window.removeEventListener("pointerup",finish,true);
-                window.removeEventListener("pointercancel",finish,true);
-                try{if(handle.hasPointerCapture(pointerId))handle.releasePointerCapture(pointerId);}catch(_){}
-            };
-            // Capture on window as a fallback for browsers that retarget captured pointer events.
-            window.addEventListener("pointermove",resize,true);
-            window.addEventListener("pointerup",finish,true);
-            window.addEventListener("pointercancel",finish,true);
-        });
-    });
-}
 function wireWindowButtons(win) {
     const closeBtn = win.querySelector(".close");
     const minimizeBtn = win.querySelector(".minimize");
