@@ -109,21 +109,22 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       if (disposed || runId !== generation) return;
       const Terminal = xtermModule.Terminal;
       const FitAddon = fitModule.FitAddon;
-      terminal = new Terminal({
+      const term = new Terminal({
         cursorBlink: true, convertEol: true, scrollback: 5000,
         fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace',
         fontSize: 14, lineHeight: 1.2,
         theme: { background: "#171a1c", foreground: "#e6e6e6", cursor: "#f2f2f2", selectionBackground: "#46515d", green: "#35d07f", brightGreen: "#55e69b" }
       });
+      terminal = term;
       fitAddon = new FitAddon();
-      terminal.loadAddon(fitAddon);
-      terminal.open(terminalHost);
-      terminal.writeln("Unkernel · Debian GNU/Linux 13");
-      terminal.writeln("Preparing WebAssembly runtime…");
+      term.loadAddon(fitAddon);
+      term.open(terminalHost);
+      term.writeln("Unkernel · Debian GNU/Linux 13");
+      term.writeln("Preparing WebAssembly runtime…");
       fit();
       resizeObserver = new ResizeObserver(fit);
       resizeObserver.observe(terminalHost);
-      terminal.focus();
+      term.focus();
       if (typeof sdk.checkSupport === "function") {
         const support = await sdk.checkSupport();
         if (!support.ok) throw new Error((support.problems || ["Required WebAssembly features are unavailable."]).join("\n"));
@@ -132,8 +133,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       const servers = String(config.wispServers || DEFAULT_WISP).split(/[\r\n,]+/).map(value => value.trim()).filter(Boolean);
       if (config.network && !servers.length) throw new Error("Enter at least one Wisp server in Unkernel Settings.");
       const network = !config.network ? undefined : { kind: "net", backend: { kind: "wisp", servers } };
-      terminal.writeln("Wisp: " + (config.network ? servers.join(", ") : "disabled"));
-      terminal.writeln("Starting Debian guest…");
+      term.writeln("Wisp: " + (config.network ? servers.join(", ") : "disabled"));
+      term.writeln("Starting Debian guest…");
       const created = await sdk.createKernel({
         worker: config.worker !== false,
         cpus: Math.max(1, Math.min(16, Number(config.cpus) || 1)),
@@ -148,8 +149,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         return;
       }
       vm = created;
-      created.onOutput(bytes => { if (!disposed && runId === generation) terminal?.write(bytes); });
-      terminal.onData(data => { if (vm === created && !shuttingDown) { try { created.write(data); } catch (error) { say("[Input error: " + String(error) + "]"); } } });
+      created.onOutput(bytes => { if (!disposed && runId === generation) term.write(bytes); });
+      term.onData(data => { if (vm === created && !shuttingDown) { try { created.write(data); } catch (error) { say("[Input error: " + String(error) + "]"); } } });
       setState("Running · Debian 13", true);
       say("[Debian guest started]");
       created.exited.then(result => {
@@ -161,7 +162,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         if (!disposed) { setState("Guest error"); say("[Guest error: " + (error instanceof Error ? error.message : String(error)) + "]"); }
       });
       fit();
-      terminal.focus();
+      term.focus();
     } catch (error) {
       if (!disposed && runId === generation) {
         const message = error instanceof Error ? error.message : String(error);
