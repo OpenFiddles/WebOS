@@ -94,7 +94,7 @@ export function BootExperience({onContinue}:Props){
     if(!siteKey)return;
     captchaId.current=window.turnstile.render(captchaHost.current,{
       sitekey:siteKey,theme:"auto",
-      callback:(token:string)=>{setCaptchaToken(token);setCaptchaError("");const action=pendingAction.current;pendingAction.current=null;if(action)void action(token);},
+      callback:(token:string)=>{setCaptchaToken(token);setCaptchaError("");setCaptchaVisible(false);const action=pendingAction.current;pendingAction.current=null;if(action)void action(token);},
       "expired-callback":()=>{setCaptchaToken("");setCaptchaError("Verification expired. Please complete it again.");},
       "error-callback":()=>{setCaptchaToken("");setCaptchaError("Verification could not be completed. Please retry.");}
     });
@@ -111,7 +111,7 @@ export function BootExperience({onContinue}:Props){
         return;
       }
       await action(token);
-      if(token){setCaptchaToken("");if(captchaId.current!==null)try{window.turnstile?.reset(captchaId.current);}catch{}}
+      if(token){setCaptchaToken("");setCaptchaVisible(false);if(captchaId.current!==null)try{window.turnstile?.reset(captchaId.current);}catch{}}
     }catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}
     finally{setBusy(false);}
   },[busy,ensureCaptcha]);
@@ -147,7 +147,7 @@ export function BootExperience({onContinue}:Props){
     <div className="webos-auth-providers">
       <button type="button" onClick={()=>provider("google")} disabled={busy}>Google</button><button type="button" onClick={()=>provider("discord")} disabled={busy}>Discord</button><button type="button" onClick={()=>provider("github")} disabled={busy}>GitHub</button><button type="button" onClick={()=>provider("gitlab")} disabled={busy}>GitLab</button>
     </div>
-    {captchaVisible&&<div className="webos-captcha-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setCaptchaVisible(false);pendingAction.current=null;setBusy(false);}}}><section className="webos-captcha-dialog" role="dialog" aria-modal="true" aria-labelledby="webos-captcha-title"><header><div><h2 id="webos-captcha-title">Security verification</h2><p>Complete the check below to continue.</p></div><button type="button" className="webos-captcha-close" aria-label="Close verification" onClick={()=>{setCaptchaVisible(false);pendingAction.current=null;setBusy(false);}}>×</button></header><div className="webos-captcha-challenge"><div ref={captchaHost}/>{captchaError&&<p role="alert">{captchaError}</p>}</div><span className="webos-captcha-caption">Protected by Cloudflare Turnstile</span></section></div>}
+    {captchaVisible&&<div className="webos-captcha-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setCaptchaVisible(false);pendingAction.current=null;if(captchaId.current!==null){try{window.turnstile?.remove?.(captchaId.current);}catch{}captchaId.current=null;}setCaptchaReady(false);setCaptchaToken("");setBusy(false);}}}><section className="webos-captcha-dialog" role="dialog" aria-modal="true" aria-labelledby="webos-captcha-title"><header><div><h2 id="webos-captcha-title">Security verification</h2><p>Complete the check below to continue.</p></div><button type="button" className="webos-captcha-close" aria-label="Close verification" onClick={()=>{setCaptchaVisible(false);pendingAction.current=null;if(captchaId.current!==null){try{window.turnstile?.remove?.(captchaId.current);}catch{}captchaId.current=null;}setCaptchaReady(false);setCaptchaToken("");setBusy(false);}}>×</button></header><div className="webos-captcha-challenge"><div ref={captchaHost}/>{captchaError&&<p role="alert">{captchaError}</p>}</div><span className="webos-captcha-caption">Protected by Cloudflare Turnstile</span></section></div>}
     <p className="webos-auth-message" role="status" aria-live="polite">{message}</p>
     <button className="webos-auth-link" type="button" onClick={()=>{setSigningIn(!signingIn);setMessage("");setPassword("");}}> {signingIn?"Need an account? Sign up":"Already have an account? Sign in"}</button>
     <button className="webos-auth-link muted" type="button" onClick={reset} disabled={busy}>Forgot password?</button>
