@@ -44,3 +44,22 @@
 .webos-captcha-challenge{display:grid;justify-content:center;min-height:68px;padding:14px 8px;border:1px solid #394653;border-radius:10px;background:#151d26}
 .webos-captcha-challenge p{margin:8px 0 0;color:#ffb8ad;font-size:11px;text-align:center}
 .webos-captcha-caption{display:block;margin-top:13px;color:#82909f;text-align:center;font-size:10px}
+
+/* React desktop runtime: independent launcher scrolling and live window taskbar. */
+.LauncherFS{align-items:stretch;justify-items:center;min-height:0}
+.LauncherInner{width:min(100%,820px);height:min(100%,calc(100dvh - 32px));max-height:calc(100dvh - 32px);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.LauncherHeader,.search-wrapper,.LauncherFilters,.LauncherCount{flex:0 0 auto}
+.LauncherGrid{flex:1 1 auto;min-height:0;max-height:calc(100dvh - 300px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:2px 8px 18px 2px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+.LauncherGrid::-webkit-scrollbar{width:8px}.LauncherGrid::-webkit-scrollbar-thumb{border-radius:99px;background:color-mix(in srgb,var(--accent) 70%,transparent)}
+.LauncherCount{color:var(--muted,#9aa9b9);font-size:11px;margin:0 0 12px}
+#taskbar-apps{display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none}
+#taskbar-apps::-webkit-scrollbar{display:none}
+.react-task-button{position:relative;display:flex;align-items:center;gap:8px;max-width:180px;min-width:42px;height:34px;padding:0 11px;border:1px solid transparent;border-radius:11px;background:rgba(255,255,255,.045);color:inherit;font:600 11px system-ui;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.react-task-button:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.12)}
+.react-task-button.active{background:color-mix(in srgb,var(--accent) 20%,rgba(255,255,255,.08));border-color:color-mix(in srgb,var(--accent) 48%,transparent)}
+.react-task-button.minimized{opacity:.58}
+.react-task-indicator{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-wash)}
+.react-task-button.minimized .react-task-indicator{background:#778397;box-shadow:none}
+.react-task-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskbar-empty-state{padding:0 10px;color:rgba(255,255,255,.35);font:10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:520px){.LauncherFS{padding:10px}.LauncherInner{height:calc(100dvh - 20px);max-height:calc(100dvh - 20px);width:100%}.LauncherGrid{max-height:none}.react-task-button{max-width:118px;padding:0 8px}}

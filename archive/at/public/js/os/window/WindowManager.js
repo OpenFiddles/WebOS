@@ -33,9 +33,7 @@ function focusWindow(win) {
         document.body.dataset.appOpen = "true";
         win.dispatchEvent(new CustomEvent("webos:window-activate"));
     }
-    document.querySelectorAll(".TaskButton").forEach(button => {
-        button.classList.toggle("active", button.dataset.windowId === win.id && !win.classList.contains("is-minimized"));
-    });
+    window.dispatchEvent(new CustomEvent("webos:windows-changed"));
 }
 function setWindowMaximized(win, maximize) {
     if (!win) return;
@@ -127,29 +125,8 @@ function createWindow(title, content) {
     const workspace = document.getElementById("window-workspace") || document.body;
     workspace.appendChild(win);
 
-    // Generate responsive task tray navigation items
-    const taskButton = document.createElement("button");
-    taskButton.className = "TaskButton";
-    taskButton.type = "button";
-    taskButton.dataset.windowId = win.id;
-    taskButton.dataset.workspaceId = win.dataset.workspaceId;
-    taskButton.textContent = title;
-    taskButton.title = title;
-    taskButton.addEventListener("click", () => {
-        if (win.classList.contains("is-minimized")) {
-            win.classList.remove("is-minimized");
-            win.inert = false;
-            win.removeAttribute("inert");
-            win.setAttribute("aria-hidden", "false");
-            win.style.removeProperty("pointer-events");
-        }
-        document.body.classList.toggle("webos-maximized-open", !!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
-        win.classList.remove("is-closing");
-        focusWindow(win);
-    });
-
-    const taskbarApps = document.getElementById("taskbar-apps");
-    if (taskbarApps) taskbarApps.appendChild(taskButton);
+    // React owns taskbar presentation; publish the window lifecycle change.
+    window.dispatchEvent(new CustomEvent("webos:windows-changed"));
 
     // Focus tracking mechanics execution hooks
     const titleBar = win.querySelector(".window-titlebar");
@@ -294,13 +271,12 @@ function wireWindowButtons(win) {
             if (win.classList.contains("is-closing")) return;
             win.dispatchEvent(new CustomEvent("webos:window-close"));
             win.classList.add("is-closing");
-            document.querySelector(`.TaskButton[data-window-id="${win.id}"]`)?.classList.remove("active");
+            window.dispatchEvent(new CustomEvent("webos:windows-changed"));
 
             window.setTimeout(() => {
                 win.remove();
                 document.body.classList.toggle("webos-maximized-open", !!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
-                document.querySelector(`.TaskButton[data-window-id="${win.id}"]`)?.remove();
-                const remaining = Array.from(document.querySelectorAll("[id^='Window_']"))
+                    const remaining = Array.from(document.querySelectorAll("[id^='Window_']"))
                     .filter((item) => !item.classList.contains("is-minimized") && !item.classList.contains("is-closing"))
                     .sort((a, b) => (parseInt(b.style.zIndex) || 0) - (parseInt(a.style.zIndex) || 0));
                 if (remaining.length) focusWindow(remaining[0]);
@@ -317,7 +293,7 @@ function wireWindowButtons(win) {
             win.inert = true;
             win.setAttribute("aria-hidden", "true");
             document.body.classList.toggle("webos-maximized-open", !!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
-            document.querySelector(`.TaskButton[data-window-id="${win.id}"]`)?.classList.remove("active");
+            window.dispatchEvent(new CustomEvent("webos:windows-changed"));
             const remaining = Array.from(document.querySelectorAll("#window-workspace > .window-shell"))
                 .filter(item => item !== win && !item.classList.contains("is-minimized") && !item.classList.contains("is-closing"))
                 .sort((a, b) => (parseInt(b.style.zIndex) || 0) - (parseInt(a.style.zIndex) || 0));
@@ -331,6 +307,7 @@ function wireWindowButtons(win) {
             event.stopPropagation();
             setWindowMaximized(win, !win.classList.contains("is-maximized"));
             focusWindow(win);
+            window.dispatchEvent(new CustomEvent("webos:windows-changed"));
         });
     }
 }
