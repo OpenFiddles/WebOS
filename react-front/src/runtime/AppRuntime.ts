@@ -33,6 +33,71 @@ const appDefinitions = new Map<string, AppDefinition>();
 const inFlightLaunches = new Map<string, Promise<unknown>>();
 let windowSequence = 0;
 const builtInIds = new Set<string>();
+const WINDOW_STATE_KEY = "webos-window-state-v1";
+type SavedWindowState = { appId: string; left: string; top: string; width: string; height: string; maximized: boolean; minimized: boolean; z: number };
+let restoringWindows = false;
+let saveWindowTimer: ReturnType<typeof setTimeout> | undefined;
+function readSavedWindows(): SavedWindowState[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(WINDOW_STATE_KEY) || "[]");
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is SavedWindowState => !!item && typeof item.appId === "string" && appDefinitions.has(item.appId));
+  } catch { return []; }
+}
+function saveWindowState() {
+  if (restoringWindows) return;
+  if (saveWindowTimer) clearTimeout(saveWindowTimer);
+  saveWindowTimer = window.setTimeout(() => {
+    const windows = [...document.querySelectorAll<HTMLElement>(windowSelector)]
+      .filter(win => !!win.dataset.webosAppId && !win.classList.contains("is-closing"))
+      .map(win => ({
+        appId: win.dataset.webosAppId!,
+        left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height,
+        maximized: win.classList.contains("is-maximized"),
+        minimized: win.classList.contains("is-minimized"),
+        z: Number.parseInt(win.style.zIndex || "0", 10) || 0
+      }));
+    try { localStorage.setItem(WINDOW_STATE_KEY, JSON.stringify(windows.slice(-24))); } catch { /* Storage may be unavailable or full. */ }
+  }, 90);
+}
+function restoreSavedWindows() {
+  const saved = readSavedWindows();
+  if (!saved.length) return;
+  restoringWindows = true;
+  const restored: Array<{ win: HTMLElement; state: SavedWindowState }> = [];
+  try {
+    saved.sort((a, b) => a.z - b.z).forEach(state => {
+      const win = launchSavedApp(state.appId);
+      if (!win) return;
+      if (state.left) win.style.left = state.left;
+      if (state.top) win.style.top = state.top;
+      if (state.width) win.style.width = state.width;
+      if (state.height) win.style.height = state.height;
+      if (state.maximized) setWindowMaximized(win, true);
+      restored.push({ win, state });
+    });
+    restored.forEach(({ win, state }) => {
+      if (state.minimized) {
+        win.classList.add("is-minimized");
+        win.inert = true;
+        win.setAttribute("aria-hidden", "true");
+      }
+    });
+    const active = restored.filter(item => !item.state.minimized).at(-1)?.win;
+    if (active) focusWindow(active);
+  } finally {
+    restoringWindows = false;
+    saveWindowState();
+  }
+}
+function launchSavedApp(id: string): HTMLElement | null {
+  const definition = appDefinitions.get(id);
+  if (!definition) return null;
+  const result = createNativeAppWindow(definition);
+  if (result) result.dataset.webosAppId = id;
+  return result;
+}
+
 
 function publishApps() {
   window.dispatchEvent(new CustomEvent("webos:apps-changed", {
@@ -212,8 +277,11 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
   }
   win.appendChild(body);
 
-  win.style.left = (40 + Math.random() * 80) + "px";
-  win.style.top = (80 + Math.random() * 80) + "px";
+  const offset = (windowSequence % 7) * 28;
+  const viewportWidth = Math.max(320, window.innerWidth);
+  const viewportHeight = Math.max(240, window.innerHeight);
+  win.style.left = Math.max(8, Math.min(48 + offset, viewportWidth - 320)) + "px";
+  win.style.top = Math.max(8, Math.min(48 + offset, viewportHeight - 220)) + "px";
   workspace.appendChild(win);
   window.dispatchEvent(new CustomEvent("webos:windows-changed"));
   focusWindow(win);
@@ -358,6 +426,7 @@ export function installAppRuntime() {
     try {
       const result=createNativeAppWindow(definition,argument);
       if (!result) throw new Error("The native window manager could not create an application window.");
+      result.dataset.webosAppId = appId;
       window.dispatchEvent(new CustomEvent("webos:windows-changed"));
       return result;
     } catch(error) { showLaunchError(String(definition.name||appId),error);return null; }
@@ -384,4 +453,7 @@ export function installAppRuntime() {
   window.setWindowMaximized=setWindowMaximized;
   window.WebOSAppRegistry=Object.freeze({all,register,launch,render,unregister,isBuiltin,exportManifest,downloadManifest,validateManifest});
   publishApps();
+  window.addEventListener("webos:windows-changed", saveWindowState);
+  window.addEventListener("beforeunload", saveWindowState);
+  restoreSavedWindows();
 }

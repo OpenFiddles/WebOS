@@ -21,6 +21,13 @@ export function WindowTaskbar(){
  const activate=(id:string)=>{
   const win=document.getElementById(id);
   if(!win)return;
+  if(!win.classList.contains("is-minimized") && !win.classList.contains("is-closing") && win === document.querySelector("#window-workspace > .window-shell:not(.is-minimized):not(.is-closing):last-of-type")) {
+    win.classList.add("is-minimized");
+    win.inert=true;
+    win.setAttribute("aria-hidden","true");
+    window.dispatchEvent(new CustomEvent("webos:windows-changed"));
+    return;
+  }
   win.classList.remove("is-minimized","is-closing");
   win.inert=false;
   win.removeAttribute("inert");
