@@ -7,12 +7,6 @@ type AppDefinition = {
   handler?: string | ((api: unknown, argument?: unknown) => unknown);
   [key: string]: unknown;
 };
-type LegacyRegistry = {
-  all: () => AppDefinition[];
-  launch?: (id: string, argument?: unknown) => unknown;
-  isBuiltin?: (id: string) => boolean;
-  register?: (definition: AppDefinition) => void;
-};
 type AppRegistry = {
   all: () => AppDefinition[];
   register: (definition: AppDefinition) => void;
@@ -54,19 +48,6 @@ function focusExisting(win: HTMLElement) {
 }
 function windowsForApp(id: string) {
   return [...document.querySelectorAll<HTMLElement>(windowSelector)].filter(win => win.dataset.webosAppId === id && !win.classList.contains("is-closing"));
-}
-function findNewWindow(before: Set<Element>) {
-  return [...document.querySelectorAll<HTMLElement>(windowSelector)].find(win => !before.has(win)) || null;
-}
-function tagLaunchResult(result: unknown, id: string, before: Set<Element>) {
-  const direct = result instanceof HTMLElement && result.matches(".window-shell") ? result : null;
-  const win = direct || findNewWindow(before);
-  if (win) {
-    win.dataset.webosAppId = id;
-    window.dispatchEvent(new CustomEvent("webos:windows-changed"));
-    return win;
-  }
-  return result;
 }
 function showLaunchError(title: string, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
@@ -229,7 +210,7 @@ const nativeApps: AppDefinition[] = [
   nativeApp("wasm","WASM Lab","WebAssembly development tools","🧩"),
   nativeApp("appmanager","App Manager","Manage installed applications","🗂️")
 ];
-function createNativeAppWindow(app: AppDefinition, argument?: unknown): HTMLElement | null {
+function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | null {
   const name = String(app.name || app.id);
   const root = panel(name, String(app.description || "WebOS application"));
   const status = document.createElement("p");
