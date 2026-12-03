@@ -1,158 +1,371 @@
-import {useCallback,useEffect,useRef,useState} from "react";
-import type {FormEvent} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import type { CloudAuthResult, CloudStatus } from "../auth/types";
 
-type CloudUser={id:string;email?:string;is_anonymous?:boolean};
-type CloudStatus={mode:"starting"|"ready"|"local";message?:string;user?:CloudUser|null};
-type CloudApi={
-  ready:Promise<unknown>;
-  getStatus:()=>CloudStatus;
-  getCaptchaSiteKey:()=>string;
-  signIn:(email:string,password:string,token?:string|null)=>Promise<any>;
-  signUp:(email:string,password:string,name:string,token?:string|null)=>Promise<any>;
-  signInAsGuest:(token?:string|null)=>Promise<any>;
-  signInWithOAuth:(provider:string,token?:string|null)=>Promise<any>;
-  resetPassword:(email:string,token?:string|null)=>Promise<any>;
-};
-declare global {
-  interface Window {
-    WebOSCloud?:CloudApi;
-    turnstile?:{
-      render:(element:HTMLElement,options:Record<string,any>)=>string|number;
-      reset:(id:string|number)=>void;
-      remove?:(id:string|number)=>void;
-    };
-  }
+type Props = { onContinue: () => void };
+type AuthMode = "signin" | "signup";
+type OAuthProvider = "google" | "discord" | "github" | "gitlab";
+
+const providers: Array<{ id: OAuthProvider; label: string; mark: string }> = [
+  { id: "google", label: "Google", mark: "G" },
+  { id: "discord", label: "Discord", mark: "D" },
+  { id: "github", label: "GitHub", mark: "⌘" },
+  { id: "gitlab", label: "GitLab", mark: "◆" },
+];
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
-type Props={onContinue:()=>void};
-export function BootExperience({onContinue}:Props){
-  const [cloud,setCloud]=useState<CloudStatus>({mode:"starting",message:"Initializing WebOS services…"});
-  const [stage,setStage]=useState<"boot"|"auth"|"local">("boot");
-  const [signingIn,setSigningIn]=useState(true);
-  const [email,setEmail]=useState("");
-  const [password,setPassword]=useState("");
-  const [message,setMessage]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [captchaVisible,setCaptchaVisible]=useState(false);
-  const [captchaReady,setCaptchaReady]=useState(false);
-  const [captchaToken,setCaptchaToken]=useState("");
-  const [captchaError,setCaptchaError]=useState("");
-  const captchaHost=useRef<HTMLDivElement>(null);
-  const captchaId=useRef<string|number|null>(null);
-  const pendingAction=useRef<((token:string)=>Promise<void>)|null>(null);
 
-  useEffect(()=>{
-    let active=true;
-    const update=()=>{const next=window.WebOSCloud?.getStatus();if(next&&active)setCloud(next);};
-    window.addEventListener("webos:cloud-state",update);
-    const boot=async()=>{
-      try{
-        if(!window.WebOSCloud){
-          await new Promise<void>((resolve,reject)=>{
-            const existing=document.querySelector<HTMLScriptElement>('script[data-webos-cloud]');
-            if(existing){existing.addEventListener("load",()=>resolve(),{once:true});existing.addEventListener("error",()=>reject(new Error("Cloud services could not load.")),{once:true});return;}
-            const script=document.createElement("script");script.src="/js/os/desktop/CloudSync.js";script.async=true;script.dataset.webosCloud="true";
-            script.onload=()=>resolve();script.onerror=()=>reject(new Error("Cloud services could not load."));document.head.appendChild(script);
+function continueWithResult(result: CloudAuthResult, onContinue: () => void): boolean {
+  if (!result.user) return false;
+  sessionStorage.setItem("webos-session", result.user.email || result.user.id || "webos-account");
+  onContinue();
+  return true;
+}
+
+export function BootExperience({ onContinue }: Props) {
+  const [cloud, setCloud] = useState<CloudStatus>({ mode: "starting", message: "Initializing WebOS services…" });
+  const [stage, setStage] = useState<"boot" | "auth" | "local">("boot");
+  const [mode, setMode] = useState<AuthMode>("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [captchaVisible, setCaptchaVisible] = useState(false);
+  const [captchaReady, setCaptchaReady] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
+  const captchaHost = useRef<HTMLDivElement>(null);
+  const captchaId = useRef<string | number | null>(null);
+  const pendingAction = useRef<((token: string) => Promise<void>) | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const update = () => {
+      const next = window.WebOSCloud?.getStatus();
+      if (next && active) setCloud(next);
+    };
+    window.addEventListener("webos:cloud-state", update);
+
+    const boot = async () => {
+      try {
+        if (!window.WebOSCloud) {
+          await new Promise<void>((resolve, reject) => {
+            const existing = document.querySelector<HTMLScriptElement>('script[data-webos-cloud]');
+            if (existing) {
+              existing.addEventListener("load", () => resolve(), { once: true });
+              existing.addEventListener("error", () => reject(new Error("Cloud services could not load.")), { once: true });
+              return;
+            }
+            const script = document.createElement("script");
+            script.src = "/js/os/desktop/CloudSync.js";
+            script.async = true;
+            script.dataset.webosCloud = "true";
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error("Cloud services could not load."));
+            document.head.appendChild(script);
           });
         }
         await window.WebOSCloud?.ready;
-        if(!active)return;
-        const next=window.WebOSCloud?.getStatus()||{mode:"local" as const,message:"Cloud services are unavailable."};
+        if (!active) return;
+        const next = window.WebOSCloud?.getStatus() || { mode: "local" as const, message: "Cloud services are unavailable." };
         setCloud(next);
-        if(next.user){sessionStorage.setItem("webos-session",next.user.email||next.user.id);onContinue();return;}
-        setStage(next.mode==="local"?"local":"auth");
-      }catch(error){
-        if(!active)return;
-        setCloud({mode:"local",message:error instanceof Error?error.message:"Cloud services are unavailable."});
+        if (next.user) {
+          sessionStorage.setItem("webos-session", next.user.email || next.user.id);
+          onContinue();
+          return;
+        }
+        setStage(next.mode === "local" ? "local" : "auth");
+      } catch (error) {
+        if (!active) return;
+        setCloud({ mode: "local", message: getErrorMessage(error) });
         setStage("local");
       }
     };
-    void boot();
-    return()=>{active=false;window.removeEventListener("webos:cloud-state",update);};
-  },[onContinue]);
 
-  const ensureCaptcha=useCallback(async()=>{
-    const siteKey=window.WebOSCloud?.getCaptchaSiteKey?.();
-    if(!siteKey)return "";
-    if(captchaToken)return captchaToken;
+    void boot();
+    return () => {
+      active = false;
+      window.removeEventListener("webos:cloud-state", update);
+    };
+  }, [onContinue]);
+
+  const ensureCaptcha = useCallback(async (): Promise<string> => {
+    const siteKey = window.WebOSCloud?.getCaptchaSiteKey();
+    if (!siteKey) return "";
+    if (captchaToken) return captchaToken;
+
     setCaptchaVisible(true);
     setCaptchaError("");
-    if(!window.turnstile){
-      await new Promise<void>((resolve,reject)=>{
-        const existing=document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
-        if(existing){existing.addEventListener("load",()=>resolve(),{once:true});existing.addEventListener("error",()=>reject(new Error("Security verification could not load.")),{once:true});return;}
-        const script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;script.defer=true;script.dataset.webosTurnstile="true";
-        script.onload=()=>resolve();script.onerror=()=>reject(new Error("Security verification could not load."));document.head.appendChild(script);
+    if (!window.turnstile) {
+      await new Promise<void>((resolve, reject) => {
+        const existing = document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
+        if (existing) {
+          existing.addEventListener("load", () => resolve(), { once: true });
+          existing.addEventListener("error", () => reject(new Error("Security verification could not load.")), { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.dataset.webosTurnstile = "true";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Security verification could not load."));
+        document.head.appendChild(script);
       });
     }
     setCaptchaReady(true);
     return "";
-  },[captchaToken]);
+  }, [captchaToken]);
 
-  useEffect(()=>{
-    if(!captchaVisible||!captchaReady||!captchaHost.current||!window.turnstile||captchaId.current!==null)return;
-    const siteKey=window.WebOSCloud?.getCaptchaSiteKey?.();
-    if(!siteKey)return;
-    captchaId.current=window.turnstile.render(captchaHost.current,{
-      sitekey:siteKey,theme:"auto",
-      callback:(token:string)=>{setCaptchaToken(token);setCaptchaError("");setCaptchaVisible(false);const action=pendingAction.current;pendingAction.current=null;if(action)void action(token);},
-      "expired-callback":()=>{setCaptchaToken("");setCaptchaError("Verification expired. Please complete it again.");},
-      "error-callback":()=>{setCaptchaToken("");setCaptchaError("Verification could not be completed. Please retry.");}
+  useEffect(() => {
+    if (!captchaVisible || !captchaReady || !captchaHost.current || !window.turnstile || captchaId.current !== null) return;
+    const siteKey = window.WebOSCloud?.getCaptchaSiteKey();
+    if (!siteKey) return;
+
+    captchaId.current = window.turnstile.render(captchaHost.current, {
+      sitekey: siteKey,
+      theme: "auto",
+      callback: (token) => {
+        setCaptchaToken(token);
+        setCaptchaError("");
+        setCaptchaVisible(false);
+        const action = pendingAction.current;
+        pendingAction.current = null;
+        if (action) void action(token);
+      },
+      "expired-callback": () => {
+        setCaptchaToken("");
+        setCaptchaError("Verification expired. Please complete it again.");
+      },
+      "error-callback": () => {
+        setCaptchaToken("");
+        setCaptchaError("Verification could not be completed. Please retry.");
+      },
     });
-  },[captchaVisible,captchaReady]);
+  }, [captchaVisible, captchaReady]);
 
-  const runAuth=useCallback(async(action:(token:string)=>Promise<void>)=>{
-    if(busy)return;
-    setBusy(true);setMessage("");
-    try{
-      const token=await ensureCaptcha();
-      if(window.WebOSCloud?.getCaptchaSiteKey?.()&&!token){
-        pendingAction.current=async(token:string)=>{setBusy(true);try{await action(token);}catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}finally{setCaptchaToken("");if(captchaId.current!==null)try{window.turnstile?.reset(captchaId.current);}catch{}setBusy(false);}};
+  const runAuth = useCallback(async (action: (token: string) => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const token = await ensureCaptcha();
+      if (window.WebOSCloud?.getCaptchaSiteKey() && !token) {
+        pendingAction.current = async (verifiedToken) => {
+          setBusy(true);
+          try {
+            await action(verifiedToken);
+          } catch (error) {
+            setMessage(getErrorMessage(error));
+          } finally {
+            setCaptchaToken("");
+            if (captchaId.current !== null) {
+              try { window.turnstile?.reset(captchaId.current); } catch { /* Turnstile may already be closed. */ }
+            }
+            setBusy(false);
+          }
+        };
         setBusy(false);
         return;
       }
       await action(token);
-      if(token){setCaptchaToken("");setCaptchaVisible(false);if(captchaId.current!==null)try{window.turnstile?.reset(captchaId.current);}catch{}}
-    }catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}
-    finally{setBusy(false);}
-  },[busy,ensureCaptcha]);
+      if (token) {
+        setCaptchaToken("");
+        setCaptchaVisible(false);
+        if (captchaId.current !== null) {
+          try { window.turnstile?.reset(captchaId.current); } catch { /* Turnstile may already be closed. */ }
+        }
+      }
+    } catch (error) {
+      setMessage(getErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, ensureCaptcha]);
 
-  const submit=async(event:FormEvent)=>{
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await runAuth(async token=>{
-      const result=signingIn
-        ?await window.WebOSCloud!.signIn(email.trim().toLowerCase(),password,token)
-        :await window.WebOSCloud!.signUp(email.trim().toLowerCase(),password,"",token);
-      if(result?.session&&result?.user){sessionStorage.setItem("webos-session",result.user.email||result.user.id);onContinue();}
-      else setMessage("Account created. Check your email to confirm it, then return here to sign in.");
+    await runAuth(async (token) => {
+      const cloudApi = window.WebOSCloud;
+      if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+      const result = mode === "signin"
+        ? await cloudApi.signIn(email.trim().toLowerCase(), password, token)
+        : await cloudApi.signUp(email.trim().toLowerCase(), password, name.trim(), token);
+      if (!continueWithResult(result, onContinue)) {
+        setMessage("Your account was created. Check your email to confirm it, then return here to sign in.");
+        setMode("signin");
+        setPassword("");
+      }
     });
   };
-  const provider=(name:string)=>runAuth(async token=>{await window.WebOSCloud!.signInWithOAuth(name,token);});
-  const continueGuest=()=>runAuth(async token=>{const result=await window.WebOSCloud!.signInAsGuest(token);if(result?.user){sessionStorage.setItem("webos-session",result.user.email||result.user.id||"webos-guest");onContinue();}});
-  const reset=()=>runAuth(async token=>{await window.WebOSCloud!.resetPassword(email.trim().toLowerCase(),token);setMessage("If that account exists, a password reset email has been sent.");});
-  const continueLocal=()=>{sessionStorage.setItem("webos-session","local-session");onContinue();};
 
-  useEffect(()=>()=>{if(captchaId.current!==null)try{window.turnstile?.remove?.(captchaId.current);}catch{}},[]);
-  if(stage==="boot")return <main className="webos-boot-screen" aria-live="polite"><div className="webos-boot-mark">WebOS</div><div className="webos-boot-track"><span/></div><p>{cloud.message||"Starting your WebOS environment…"}</p><span className="webos-boot-version">PERSONAL WEB ENVIRONMENT</span></main>;
-  if(stage==="local")return <main className="webos-auth-screen"><section className="webos-auth-card"><div className="webos-auth-brand">WebOS</div><h1>Welcome to WebOS</h1><p className="webos-auth-copy">Your desktop is ready. Cloud accounts are currently unavailable, but local apps and files can still work on this device.</p><p className="webos-auth-notice">{cloud.message||"Cloud services are unavailable."}</p><button className="webos-auth-primary" type="button" onClick={continueLocal}>Continue in local mode</button><span className="webos-auth-footnote">Your local data stays on this device.</span></section></main>;
-  return <main className="webos-auth-screen"><section className="webos-auth-card" aria-labelledby="webos-auth-title">
-    <div className="webos-auth-brand">WebOS</div><div className="webos-auth-eyebrow">YOUR PERSONAL WEB ENVIRONMENT</div>
-    <h1 id="webos-auth-title">{signingIn?"Welcome back":"Create your account"}</h1>
-    <p className="webos-auth-copy">{signingIn?"Sign in to continue to your WebOS desktop.":"Create an account to sync your WebOS settings and files."}</p>
-    <form className="webos-auth-form" onSubmit={submit}>
-      <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label>
-      <label>Password<input type="password" minLength={8} autoComplete={signingIn?"current-password":"new-password"} required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy}/></label>
-      <button className="webos-auth-primary" type="submit" disabled={busy}>{busy?"Please wait…":signingIn?"Sign in":"Create account"}</button>
-    </form>
-    <div className="webos-auth-divider"><span>OR CONTINUE WITH</span></div>
-    <div className="webos-auth-providers">
-      <button type="button" onClick={()=>provider("google")} disabled={busy}>Google</button><button type="button" onClick={()=>provider("discord")} disabled={busy}>Discord</button><button type="button" onClick={()=>provider("github")} disabled={busy}>GitHub</button><button type="button" onClick={()=>provider("gitlab")} disabled={busy}>GitLab</button>
-    </div>
-    {captchaVisible&&<div className="webos-captcha-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget){setCaptchaVisible(false);pendingAction.current=null;if(captchaId.current!==null){try{window.turnstile?.remove?.(captchaId.current);}catch{}captchaId.current=null;}setCaptchaReady(false);setCaptchaToken("");setBusy(false);}}}><section className="webos-captcha-dialog" role="dialog" aria-modal="true" aria-labelledby="webos-captcha-title"><header><div><h2 id="webos-captcha-title">Security verification</h2><p>Complete the check below to continue.</p></div><button type="button" className="webos-captcha-close" aria-label="Close verification" onClick={()=>{setCaptchaVisible(false);pendingAction.current=null;if(captchaId.current!==null){try{window.turnstile?.remove?.(captchaId.current);}catch{}captchaId.current=null;}setCaptchaReady(false);setCaptchaToken("");setBusy(false);}}>×</button></header><div className="webos-captcha-challenge"><div ref={captchaHost}/>{captchaError&&<p role="alert">{captchaError}</p>}</div><span className="webos-captcha-caption">Protected by Cloudflare Turnstile</span></section></div>}
-    <p className="webos-auth-message" role="status" aria-live="polite">{message}</p>
-    <button className="webos-auth-link" type="button" onClick={()=>{setSigningIn(!signingIn);setMessage("");setPassword("");}}> {signingIn?"Need an account? Sign up":"Already have an account? Sign in"}</button>
-    <button className="webos-auth-link muted" type="button" onClick={reset} disabled={busy}>Forgot password?</button>
-    <button className="webos-auth-link muted" type="button" onClick={continueGuest} disabled={busy}>Continue as guest account</button>
-    <button className="webos-auth-link muted" type="button" onClick={continueLocal}>Continue without cloud sync</button>
-    <span className="webos-auth-footnote">Secure sign-in powered by your WebOS account service.</span>
-  </section></main>;
+  const signInWithProvider = (provider: OAuthProvider) => runAuth(async (token) => {
+    const cloudApi = window.WebOSCloud;
+    if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+    await cloudApi.signInWithOAuth(provider, token);
+  });
+
+  const continueAsGuest = () => runAuth(async (token) => {
+    const cloudApi = window.WebOSCloud;
+    if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+    const result = await cloudApi.signInAsGuest(token);
+    if (!continueWithResult(result, onContinue)) throw new Error("WebOS could not start a guest session.");
+  });
+
+  const resetPassword = () => runAuth(async (token) => {
+    const cloudApi = window.WebOSCloud;
+    if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+    if (!email.trim()) throw new Error("Enter your email address first.");
+    await cloudApi.resetPassword(email.trim().toLowerCase(), token);
+    setMessage("If an account exists for that address, a password reset email will be sent.");
+  });
+
+  const continueLocal = () => {
+    sessionStorage.setItem("webos-session", "local-session");
+    onContinue();
+  };
+
+  const closeCaptcha = () => {
+    setCaptchaVisible(false);
+    pendingAction.current = null;
+    if (captchaId.current !== null) {
+      try { window.turnstile?.remove?.(captchaId.current); } catch { /* Widget may already be removed. */ }
+      captchaId.current = null;
+    }
+    setCaptchaReady(false);
+    setCaptchaToken("");
+    setBusy(false);
+  };
+
+  useEffect(() => () => {
+    if (captchaId.current !== null) {
+      try { window.turnstile?.remove?.(captchaId.current); } catch { /* Widget may already be removed. */ }
+    }
+  }, []);
+
+  if (stage === "boot") {
+    return (
+      <main className="webos-boot-screen" aria-live="polite">
+        <div className="webos-boot-mark">WebOS</div>
+        <div className="webos-boot-track"><span /></div>
+        <p>{cloud.message || "Starting your WebOS environment…"}</p>
+        <span className="webos-boot-version">PERSONAL WEB ENVIRONMENT</span>
+      </main>
+    );
+  }
+
+  if (stage === "local") {
+    return (
+      <main className="webos-auth-screen webos-auth-screen-local">
+        <section className="webos-auth-card webos-auth-local-card">
+          <div className="webos-auth-brand">WebOS<span className="webos-auth-brand-dot">.</span></div>
+          <div className="webos-auth-eyebrow">LOCAL SESSION</div>
+          <h1>Your desktop is ready.</h1>
+          <p className="webos-auth-copy">Cloud accounts are unavailable right now. You can still use WebOS locally on this device.</p>
+          <div className="webos-auth-local-status"><span />{cloud.message || "Cloud services are unavailable."}</div>
+          <button className="webos-auth-primary" type="button" onClick={continueLocal}>Continue in local mode <span aria-hidden="true">→</span></button>
+          <p className="webos-auth-footnote">Your local files and preferences stay on this device.</p>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="webos-auth-screen webos-auth-screen-new">
+      <section className="webos-auth-layout" aria-label="WebOS account sign in">
+        <aside className="webos-auth-intro">
+          <div className="webos-auth-wordmark">WebOS<span>.</span></div>
+          <div className="webos-auth-intro-content">
+            <div className="webos-auth-kicker"><span /> YOUR SPACE. YOUR SYSTEM.</div>
+            <h1>A whole<br /><em>desktop</em><br />starts here.</h1>
+            <p>Your workspace, apps, and files — brought together in one place.</p>
+          </div>
+          <div className="webos-auth-feature">
+            <div className="webos-auth-feature-icon" aria-hidden="true"><span /><span /><span /></div>
+            <div><strong>One environment.</strong><small>Built around the way you work.</small></div>
+          </div>
+          <div className="webos-auth-intro-footer"><span>WEBOS PLATFORM</span><span>PERSONAL EDITION</span></div>
+          <div className="webos-auth-orbit webos-auth-orbit-one" aria-hidden="true" />
+          <div className="webos-auth-orbit webos-auth-orbit-two" aria-hidden="true" />
+        </aside>
+
+        <div className="webos-auth-panel">
+          <div className="webos-auth-mobile-brand">WebOS<span>.</span></div>
+          <div className="webos-auth-panel-top"><span>ACCOUNT ACCESS</span><span className="webos-auth-secure"><i /> SECURE CONNECTION</span></div>
+          <div className="webos-auth-heading">
+            <div className="webos-auth-step">01 <span>/ 01</span></div>
+            <h2>{mode === "signin" ? "Welcome back." : "Create your account."}</h2>
+            <p>{mode === "signin" ? "Sign in to pick up where you left off." : "Set up your WebOS account to get started."}</p>
+          </div>
+
+          <form className="webos-auth-form-new" onSubmit={submit}>
+            {mode === "signup" && (
+              <label className="webos-auth-field">
+                <span>DISPLAY NAME <small>OPTIONAL</small></span>
+                <input type="text" autoComplete="nickname" maxLength={48} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder="How should WebOS address you?" />
+              </label>
+            )}
+            <label className="webos-auth-field">
+              <span>EMAIL ADDRESS</span>
+              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} placeholder="you@example.com" />
+            </label>
+            <label className="webos-auth-field">
+              <span>PASSWORD</span>
+              <div className="webos-auth-password-wrap">
+                <input type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} placeholder={mode === "signin" ? "Enter your password" : "At least 8 characters"} />
+                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? "HIDE" : "SHOW"}</button>
+              </div>
+            </label>
+            {mode === "signin" && <button className="webos-auth-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
+            <button className="webos-auth-primary webos-auth-submit" type="submit" disabled={busy}>
+              {busy ? "PLEASE WAIT…" : mode === "signin" ? "SIGN IN TO WEBOS" : "CREATE ACCOUNT"}
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <div className="webos-auth-switch">
+            {mode === "signin" ? "New to WebOS?" : "Already have an account?"}
+            <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); setPassword(""); setShowPassword(false); }} disabled={busy}>
+              {mode === "signin" ? "Create an account" : "Sign in instead"}
+            </button>
+          </div>
+
+          <div className="webos-auth-or"><span>OR CONTINUE WITH</span></div>
+          <div className="webos-auth-providers-new">
+            {providers.map((provider) => (
+              <button key={provider.id} type="button" onClick={() => signInWithProvider(provider.id)} disabled={busy}>
+                <span className={`webos-auth-provider-mark provider-${provider.id}`} aria-hidden="true">{provider.mark}</span>
+                {provider.label}
+              </button>
+            ))}
+          </div>
+
+          <p className={`webos-auth-message-new${message ? " has-message" : ""}`} role="status" aria-live="polite">{message}</p>
+          <div className="webos-auth-bottom-actions">
+            <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <span aria-hidden="true">↗</span></button>
+            <button type="button" onClick={continueLocal}>Use local mode</button>
+          </div>
+          <p className="webos-auth-legal">By continuing, you agree to use WebOS in accordance with its applicable terms.</p>
+        </div>
+      </section>
+
+      {captchaVisible && (
+        <div className="webos-captcha-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCaptcha(); }}>
+          <section className="webos-captcha-dialog" role="dialog" aria-modal="true" aria-labelledby="webos-captcha-title">
+            <header>
+              <div><h2 id="webos-captcha-title">Security verification</h2><p>Complete the check below to continue.</p></div>
+              <button type="button" className="webos-captcha-close" aria-label="Close verification" onClick={closeCaptcha}>×</button>
+            </header>
+            <div className="webos-captcha-challenge"><div ref={captchaHost} />{captchaError && <p role="alert">{captchaError}</p>}</div>
+            <span className="webos-captcha-caption">Protected by Cloudflare Turnstile</span>
+          </section>
+        </div>
+      )}
+    </main>
+  );
 }
