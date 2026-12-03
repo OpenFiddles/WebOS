@@ -474,8 +474,6 @@ function updateDesktopClock() {
 updateDesktopClock();
 setInterval(updateDesktopClock, 15000);
 
-});
-
 // ---------------------------------------------------------------------------
 // DESKTOP QUALITY-OF-LIFE: context menu and global keyboard shortcuts
 // ---------------------------------------------------------------------------
