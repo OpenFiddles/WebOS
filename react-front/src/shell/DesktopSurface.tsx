@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from "react";
 import { WindowTaskbar } from "./WindowTaskbar";
 import { WindowRuntime } from "./WindowRuntime";
 type AppDefinition={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
-type Registry={all:()=>AppDefinition[];launch:(id:string)=>unknown};
+type Registry={all:()=>AppDefinition[];launch:(id:string)=>unknown;render:()=>void};
 declare global{interface Window{WebOSAppRegistry?:Registry}}
 type DesktopSurfaceProps={runtimeReady:boolean;bootError:string};
 const shortcuts:[string,string,string][]=[["files","📁","Files"],["paint","🎨","Paint"],["calendar","📅","Calendar"],["notes","📝","Notes"],["alpine","🖥️","FlairOS"],["appcreator","🧩","App Creator"]];
