@@ -130,6 +130,13 @@ function createWindow(title, content) {
     return win;
 }
 
+// Explicitly publish the window runtime bridge for React and the app registry.
+// Classic-script globals are not a reliable cross-runtime contract when the
+// loader or bundling strategy changes.
+window.createWindow = createWindow;
+window.focusWindow = focusWindow;
+window.setWindowMaximized = setWindowMaximized;
+
 function wireWindowButtons(win) {
     const closeBtn = win.querySelector(".close");
     const minimizeBtn = win.querySelector(".minimize");
