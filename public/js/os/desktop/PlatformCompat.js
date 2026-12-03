@@ -7,7 +7,7 @@ const os=/CrOS/i.test(ua)?"ChromeOS":/Windows/i.test(ua)?"Windows":ios?"iOS/iPad
 const ff=/Firefox|FxiOS/i.test(ua),edge=/Edg\//i.test(ua),opera=/OPR\//i.test(ua),chromium=/Chrome|Chromium|CriOS/i.test(ua)||/Chrom(e|ium)/i.test(brand);
 const safari=/Safari/i.test(ua)&&!chromium&&!edge&&!opera&&!ff;
 const browser=edge?"Microsoft Edge":opera?"Opera":ff?"Firefox":safari?"Safari":chromium?"Chromium browser":"Other browser";
-const engine=ff?"Gecko":chromium?"Blink":safari?"WebKit":"Unknown",secure=isSecureContext===true;
+const engine=ff?"Gecko":chromium?"Blink":safari?"WebKit":"Unknown",secure=window.isSecureContext===true;
 const cap=(ok,note="")=>({available:!!ok,status:ok?"available":"fallback",note});
 function environment(){return{os,browser,engine,secureContext:secure,installed:matchMedia?.("(display-mode: standalone)")?.matches||n.standalone===true};}
 function capabilities(){return{
