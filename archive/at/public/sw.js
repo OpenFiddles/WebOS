@@ -1,11 +1,11 @@
 const NAME = "WebOS";
-const VERSION = "3.4.13";
+const VERSION = "3.4.14";
 const CACHE_NAME = `${NAME}-v${VERSION}`;
 
 const CORE_ASSETS = [
   "/", "/index.html", "/static/", "/static/index.html", "/mobile.html", "/html/mobileHome.html",
   "/html/mobile/mobileLauncher.html", "/site.webmanifest",
-  "/html/BootScreen_popcorn.html", "/html/DisplayManager_PopIT.html", "/search.html", "/opensearch.xml",
+  "/search.html", "/opensearch.xml",
   "/js/os/desktop/app-registry.js", "/js/os/desktop/filesystem.js", "/js/os/desktop/HostFileBridge.js", "/js/os/desktop/PlatformCompat.js",
   "/js/os/core/InterfaceMode.js", "/js/os/core/InterfaceSettings.js",
   "/js/os/desktop/Permissions.js", "/js/os/desktop/AppStorage.js", "/js/os/desktop/Core.js", "/js/os/desktop/DeviceInfo.js", "/js/os/desktop/CloudSync.js",
@@ -20,7 +20,7 @@ const CORE_ASSETS = [
   "/css/display/launcher.css", "/css/display/window.css", "/css/display/unkernel.css", "/css/display/markdown_note.css", "/css/display/desktop.css",
   "/css/display/desktop_refresh.css", "/css/display/root.css", "/css/display/utility.css", "/css/display/motion_system.css",
   "/css/display/liquid_glass.css", "/css/display/animation_studio.css", "/css/display/core_system.css",
-  "/html/Launcher_Popo.html", "/html/apps/emulator_debian/index.html", "/css/universal_css_native_stuff.css", "/js/app.js"
+  "/html/apps/emulator_debian/index.html", "/css/universal_css_native_stuff.css", "/js/app.js"
 ];
 
 function broadcastStatus(type, data) {
@@ -51,7 +51,7 @@ async function cacheDesktopBuild(cache) {
       }
     }));
   } catch (error) {
-    // The React build may not be deployed yet; the legacy HTML runtime remains available.
+    // The React build may not be deployed yet; retry caching on the next service-worker update.
     broadcastStatus("CACHE_ERROR", { url: "/desktop/manifest.json", error: error.message });
   }
 }
