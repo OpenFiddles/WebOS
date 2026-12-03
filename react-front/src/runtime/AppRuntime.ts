@@ -36,7 +36,7 @@ const builtInIds = new Set<string>();
 const WINDOW_STATE_KEY = "webos-window-state-v1";
 type SavedWindowState = { appId: string; left: string; top: string; width: string; height: string; maximized: boolean; minimized: boolean; z: number };
 let restoringWindows = false;
-let saveWindowTimer: ReturnType<typeof setTimeout> | undefined;
+let saveWindowTimer: number | undefined;
 function readSavedWindows(): SavedWindowState[] {
   try {
     const value = JSON.parse(localStorage.getItem(WINDOW_STATE_KEY) || "[]");
