@@ -84,7 +84,7 @@ function manifestFromApps() {
     apps: [...appDefinitions.values()].map(app => ({
       id: app.id, name: app.name || app.id, description: app.description || "",
       icon: app.icon || "▣", dock: !!app.dock, version: String(app.version || "1.0.0"),
-      runtimeType: app.runtimeType || "js", entry: app.entry || "",
+      runtimeType: app.runtimeType || "typescript", entry: app.entry || "",
       permissions: Array.isArray(app.permissions) ? app.permissions : []
     }))
   };
@@ -197,109 +197,168 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
   return win;
 }
 
+function panel(title: string, description: string): HTMLElement {
+  const root = document.createElement("section");
+  root.className = "webos-native-app";
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  const intro = document.createElement("p");
+  intro.textContent = description;
+  root.append(heading, intro);
+  return root;
+}
+function nativeApp(id: string, name: string, description: string, icon: string, dock = false): AppDefinition {
+  return { id, name, description, icon, dock, builtin: true };
+}
+const nativeApps: AppDefinition[] = [
+  nativeApp("files","File Explorer","Browse your WebOS files","📁",true),
+  nativeApp("notes","Notes","Write and organize notes","📝"),
+  nativeApp("settings","Settings","Configure your WebOS environment","⚙️",true),
+  nativeApp("calendar","Calendar","Dates and events","📅",true),
+  nativeApp("calculator","Calculator","Everyday calculations","🧮"),
+  nativeApp("about","About WebOS","System information","ℹ️"),
+  nativeApp("monitor","System Monitor","Inspect runtime status","📊"),
+  nativeApp("taskmanager","Task Manager","Manage open application windows","📋"),
+  nativeApp("hardware","Hardware Manager","Browser-supported hardware capabilities","🔌"),
+  nativeApp("storage","Storage Manager","Inspect browser storage","💾"),
+  nativeApp("network","Network Manager","Inspect network connectivity","🌐"),
+  nativeApp("workspaces","Workspace Manager","Manage virtual desktops","▦"),
+  nativeApp("paint","Paint","Create simple drawings","🎨"),
+  nativeApp("appcreator","App Creator","Create WebOS applications","🛠️"),
+  nativeApp("unkernel","Unkernel Linux","Linux environment integration","🐧"),
+  nativeApp("wasm","WASM Lab","WebAssembly development tools","🧩"),
+  nativeApp("appmanager","App Manager","Manage installed applications","🗂️")
+];
+function createNativeAppWindow(app: AppDefinition, argument?: unknown): HTMLElement | null {
+  const name = String(app.name || app.id);
+  const root = panel(name, String(app.description || "WebOS application"));
+  const status = document.createElement("p");
+  status.className = "webos-native-app-status";
+  status.textContent = "Running in the native TypeScript application runtime.";
+  root.append(status);
+  if (app.id === "files") {
+    const list = document.createElement("div");
+    list.className = "webos-native-file-list";
+    const locations = ["Home","Documents","Downloads","Pictures","Music","Videos","Linux"];
+    locations.forEach(location => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "webos-native-file-location";
+      item.textContent = "📁  " + location;
+      item.addEventListener("click", () => { status.textContent = location + " · Filesystem provider is being connected."; });
+      list.append(item);
+    });
+    root.append(list);
+  } else if (app.id === "notes") {
+    const editor = document.createElement("textarea");
+    editor.className = "webos-native-notes-editor";
+    editor.setAttribute("aria-label","Note contents");
+    editor.placeholder = "Start writing…";
+    editor.value = localStorage.getItem("webos-native-notes") || "";
+    const save = document.createElement("button");
+    save.type = "button"; save.textContent = "Save note";
+    save.addEventListener("click", () => { localStorage.setItem("webos-native-notes",editor.value); status.textContent = "Saved on this device."; });
+    root.append(editor,save);
+  } else if (app.id === "calculator") {
+    const display = document.createElement("input");
+    display.type = "text"; display.inputMode = "decimal"; display.placeholder = "Enter a calculation";
+    const result = document.createElement("output");
+    const calculate = document.createElement("button");
+    calculate.type = "button"; calculate.textContent = "Calculate";
+    calculate.addEventListener("click", () => {
+      const expression = display.value.trim();
+      if (!/^[\d\s()+\-*/%.]+$/.test(expression)) { result.textContent = "Use numbers and basic arithmetic operators."; return; }
+      try { const value = Function('"use strict";return (' + expression + ')')(); result.textContent = Number.isFinite(value) ? String(value) : "Invalid result"; }
+      catch { result.textContent = "Invalid calculation"; }
+    });
+    root.append(display,calculate,result);
+  } else if (app.id === "settings") {
+    const theme = document.createElement("select");
+    theme.setAttribute("aria-label","Appearance theme");
+    ["ocean","dark","light"].forEach(value => { const option=document.createElement("option");option.value=value;option.textContent=value[0].toUpperCase()+value.slice(1);theme.append(option); });
+    theme.value = localStorage.getItem("webos-theme") || "ocean";
+    theme.addEventListener("change",()=>{document.body.dataset.theme=theme.value;localStorage.setItem("webos-theme",theme.value);});
+    root.append(theme);
+  } else if (app.id === "about") {
+    const details = document.createElement("pre");
+    details.textContent = ["WebOS","React + TypeScript platform","Runtime: native","Rendering: React","Build: Vite"].join("\n");
+    root.append(details);
+  } else if (app.id === "taskmanager" || app.id === "monitor") {
+    const refresh = document.createElement("button"); refresh.type="button"; refresh.textContent="Refresh";
+    const list = document.createElement("div");
+    const render = () => {
+      list.replaceChildren();
+      document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell").forEach(win => {
+        const row=document.createElement("p");row.textContent=(win.querySelector(".window-title-text")?.textContent||"Window")+" · "+(win.classList.contains("is-minimized")?"Minimized":"Running");list.append(row);
+      });
+    };
+    refresh.addEventListener("click",render);root.append(refresh,list);render();
+  } else if (app.id === "calendar") {
+    const date = document.createElement("input"); date.type="date"; date.value=new Date().toISOString().slice(0,10);root.append(date);
+  } else {
+    const info=document.createElement("p");
+    info.textContent=app.id==="unkernel"?"The Linux integration is being rebuilt as a native WebOS service.": "This application now opens through the TypeScript runtime. Its full feature implementation is the next migration step.";
+    root.append(info);
+  }
+  const win = createWindow(name,root);
+  if (win) win.dataset.webosAppId = app.id;
+  return win;
+}
+
 export function installAppRuntime() {
-  const previous = window.WebOSAppRegistry as unknown as LegacyRegistry | undefined;
-  const initialApps = previous?.all?.() || [];
-  initialApps.forEach(app => {
-    if (app && typeof app.id === "string" && app.id.trim()) {
-      appDefinitions.set(app.id, Object.freeze({ ...app }));
-      if (app.builtin || previous?.isBuiltin?.(app.id)) builtInIds.add(app.id);
-    }
-  });
-
   const register = (definition: AppDefinition) => {
-    if (!definition || typeof definition !== "object" || typeof definition.id !== "string" || !definition.id.trim()) {
-      throw new TypeError("App registration requires a non-empty id.");
-    }
-    const id = definition.id.trim();
-    appDefinitions.set(id, Object.freeze({ ...definition, id }));
+    if (!definition || typeof definition.id !== "string" || !definition.id.trim()) throw new TypeError("App registration requires a valid id.");
+    const id=definition.id.trim();
+    appDefinitions.set(id,Object.freeze({...definition,id}));
+    if (definition.builtin) builtInIds.add(id);
     publishApps();
   };
-  const all = () => [...appDefinitions.values()].map(app => ({ ...app, builtin: builtInIds.has(app.id) }));
+  nativeApps.forEach(app => {
+    if (!appDefinitions.has(app.id)) { appDefinitions.set(app.id,Object.freeze(app)); builtInIds.add(app.id); }
+  });
+  const all = () => [...appDefinitions.values()].map(app => ({...app,builtin:builtInIds.has(app.id)}));
   const render = () => publishApps();
-  const isBuiltin = (id: string) => builtInIds.has(String(id));
-  const unregister = (id: string) => {
-    const appId = String(id);
+  const isBuiltin = (id:string) => builtInIds.has(String(id));
+  const unregister = (id:string) => {
+    const appId=String(id);
     if (isBuiltin(appId) || !appDefinitions.has(appId)) return false;
-    windowsForApp(appId).forEach(win => win.querySelector<HTMLButtonElement>(".win-btn.close, .close")?.click());
-    appDefinitions.delete(appId);
-    publishApps();
-    return true;
+    windowsForApp(appId).forEach(win=>win.querySelector<HTMLButtonElement>(".win-btn.close")?.click());
+    appDefinitions.delete(appId);publishApps();return true;
   };
-  const launch = (id: string, argument?: unknown): unknown => {
-    const appId = String(id);
-    const definition = appDefinitions.get(appId);
-    if (!definition) {
-      console.warn("[WebOS App Runtime] Unknown app:", appId);
-      return null;
-    }
-    const existing = windowsForApp(appId).find(win => !win.classList.contains("is-minimized"));
-    if (existing) {
-      focusExisting(existing);
-      return existing;
-    }
-    const minimized = windowsForApp(appId).find(win => win.classList.contains("is-minimized"));
-    if (minimized) {
-      focusExisting(minimized);
-      return minimized;
-    }
-    const pending = inFlightLaunches.get(appId);
+  const launch = (id:string,argument?:unknown):unknown => {
+    const appId=String(id),definition=appDefinitions.get(appId);
+    if (!definition) { console.warn("[WebOS] Unknown application:",appId); return null; }
+    const existing=windowsForApp(appId)[0];
+    if (existing) { focusExisting(existing); return existing; }
+    const pending=inFlightLaunches.get(appId);
     if (pending) return pending;
-
-    if (typeof previous?.launch !== "function") {
-      showLaunchError(String(definition.name || appId), new Error("The application compatibility dispatcher is unavailable."));
-      return null;
-    }
-    const before = new Set(document.querySelectorAll(windowSelector));
     try {
-      const result = previous.launch(appId, argument);
-      if (result && typeof (result as Promise<unknown>).then === "function") {
-        const task = Promise.resolve(result)
-          .then(value => tagLaunchResult(value, appId, before))
-          .catch(error => { showLaunchError(String(definition.name || appId), error); return null; })
-          .finally(() => inFlightLaunches.delete(appId));
-        inFlightLaunches.set(appId, task);
-        return task;
-      }
-      return tagLaunchResult(result, appId, before);
-    } catch (error) {
-      showLaunchError(String(definition.name || appId), error);
-      return null;
-    }
+      const result=createNativeAppWindow(definition,argument);
+      if (!result) throw new Error("The native window manager could not create an application window.");
+      window.dispatchEvent(new CustomEvent("webos:windows-changed"));
+      return result;
+    } catch(error) { showLaunchError(String(definition.name||appId),error);return null; }
   };
-  const exportManifest = () => manifestFromApps();
-  const downloadManifest = () => {
-    const data = exportManifest();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "webos-app-registry.json";
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
-    return data;
+  const exportManifest=()=>manifestFromApps();
+  const downloadManifest=()=>{
+    const data=exportManifest(),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})),anchor=document.createElement("a");
+    anchor.href=url;anchor.download="webos-app-registry.json";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1200);return data;
   };
-  const validateManifest = (data: any): AppDefinition[] => {
-    if (!data || data.format !== "webos-app-registry-manifest" || data.version !== 1 || !Array.isArray(data.apps)) {
-      throw new TypeError("Unsupported WebOS app registry manifest.");
-    }
-    if (data.apps.length > 500) throw new RangeError("Manifest contains too many app records.");
-    const ids = new Set<string>();
-    return data.apps.map((app: any) => {
-      const id = String(app?.id || "").trim();
-      if (!/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(id) || ids.has(id)) throw new TypeError("Invalid or duplicate app ID: " + id);
+  const validateManifest=(data:unknown):AppDefinition[]=>{
+    if(!data||typeof data!=="object"||!("format" in data)||data.format!=="webos-app-registry-manifest"||!("version" in data)||data.version!==1||!("apps" in data)||!Array.isArray(data.apps))throw new TypeError("Unsupported WebOS app registry manifest.");
+    if(data.apps.length>500)throw new RangeError("Manifest contains too many app records.");
+    const ids=new Set<string>();
+    return data.apps.map((value:unknown)=>{
+      if(!value||typeof value!=="object")throw new TypeError("Invalid app record.");
+      const app=value as Record<string,unknown>,id=String(app.id||"").trim();
+      if(!/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(id)||ids.has(id))throw new TypeError("Invalid or duplicate app ID: "+id);
       ids.add(id);
-      return {
-        id, name: String(app.name || id).slice(0, 80), description: String(app.description || "").slice(0, 500),
-        icon: String(app.icon || "▣").slice(0, 8), dock: !!app.dock, version: String(app.version || "1.0.0"),
-        runtimeType: String(app.runtimeType || "js"), entry: String(app.entry || ""),
-        permissions: Array.isArray(app.permissions) ? app.permissions.map((value: unknown) => String(value).slice(0, 80)).slice(0, 32) : []
-      };
+      return {id,name:String(app.name||id).slice(0,80),description:String(app.description||"").slice(0,500),icon:String(app.icon||"▣").slice(0,8),dock:!!app.dock,version:String(app.version||"1.0.0"),builtin:false};
     });
   };
-
-  window.createWindow = createWindow;
-  window.focusWindow = focusWindow;
-  window.setWindowMaximized = setWindowMaximized;
-  window.WebOSAppRegistry = Object.freeze({ all, register, launch, render, unregister, isBuiltin, exportManifest, downloadManifest, validateManifest });
+  window.createWindow=createWindow;
+  window.focusWindow=focusWindow;
+  window.setWindowMaximized=setWindowMaximized;
+  window.WebOSAppRegistry=Object.freeze({all,register,launch,render,unregister,isBuiltin,exportManifest,downloadManifest,validateManifest});
   publishApps();
 }
