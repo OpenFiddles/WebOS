@@ -1,3 +1,4 @@
+import { launchUnkernel } from "./UnkernelApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -340,6 +341,7 @@ const nativeApps: AppDefinition[] = [
   nativeApp("appmanager","App Manager","Manage installed applications","🗂️")
 ];
 function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | null {
+  if (app.id === "unkernel") return launchUnkernel(createWindow);
   const name = String(app.name || app.id);
   const root = panel(name, String(app.description || "WebOS application"));
   const status = document.createElement("p");
