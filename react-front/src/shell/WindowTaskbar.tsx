@@ -26,6 +26,11 @@ export function WindowTaskbar(){
     win.classList.add("is-minimized");
     win.inert=true;
     win.setAttribute("aria-hidden","true");
+    document.body.classList.toggle("webos-maximized-open",!!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
+    const remaining=Array.from(document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell"))
+      .filter(item=>item!==win&&!item.classList.contains("is-minimized")&&!item.classList.contains("is-closing"))
+      .sort((a,b)=>(Number.parseInt(b.style.zIndex||"0",10)||0)-(Number.parseInt(a.style.zIndex||"0",10)||0));
+    if(remaining.length)window.focusWindow?.(remaining[0]);
     window.dispatchEvent(new CustomEvent("webos:windows-changed"));
     return;
   }
