@@ -28,6 +28,14 @@ app.use("/api", (req, res, next) => {
 });
 
 app.use(express.json({ limit: "1mb" }));
+
+// Keep /desktop/ on the same proven iframe host as /. The React migration
+// preview is not yet feature-complete and must not replace the working runtime.
+// Serve the canonical host before express.static can pick up public/desktop/.
+app.get(["/desktop", "/desktop/"], (_req, res) => {
+  res.sendFile(path.join(publicDirectory, "index.html"));
+});
+
 app.use(express.static(publicDirectory));
 
 // Public marketing pages live under /page; keep / serving the WebOS desktop.
