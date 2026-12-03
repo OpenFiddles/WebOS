@@ -286,41 +286,9 @@
     }
 
     function render() {
-        const grid = document.querySelector(".LauncherGrid") || document.getElementById("launcher-grid");
-        const dock = document.getElementById("dock");
-        if (grid) grid.replaceChildren();
-        if (dock) dock.replaceChildren();
-        if (!grid && !dock) return;
-
-        all().forEach(definition => {
-            if (grid) {
-                const launcherButton = document.createElement("button");
-                launcherButton.className = "AppIcon";
-                launcherButton.type = "button";
-                launcherButton.dataset.app = definition.id;
-                launcherButton.dataset.search = [definition.name, definition.description, definition.id].join(" ").toLowerCase();
-                launcherButton.setAttribute("aria-label", definition.name + ": " + (definition.description || "Open application"));
-                const iconNode = document.createElement("strong");
-                iconNode.textContent = definition.icon || "▣";
-                const nameNode = document.createElement("span");
-                nameNode.textContent = definition.name || definition.id;
-                const descriptionNode = document.createElement("small");
-                descriptionNode.textContent = definition.description || "";
-                launcherButton.append(iconNode, nameNode, descriptionNode);
-                launcherButton.addEventListener("click", () => launch(definition.id));
-                grid.appendChild(launcherButton);
-            }
-            if (dock && definition.dock) {
-                const dockButton = document.createElement("button");
-                dockButton.className = "DockIcon";
-                dockButton.type = "button";
-                dockButton.title = definition.name || definition.id;
-                dockButton.setAttribute("aria-label", "Open " + (definition.name || definition.id));
-                dockButton.textContent = definition.icon || "▣";
-                dockButton.addEventListener("click", () => launch(definition.id));
-                dock.appendChild(dockButton);
-            }
-        });
+        // React owns launcher and dock presentation. The registry publishes
+        // metadata changes instead of mutating React-managed DOM.
+        window.dispatchEvent(new CustomEvent("webos:apps-changed", { detail: { apps: all() } }));
     }
 
 
