@@ -46,7 +46,7 @@
     // Scenario A: If we are on the DisplayManager workspace but not logged in, intercept instantly
     if (!userSession && !bootContainer && !authScreen) {
         console.warn("[WebOS Security] Unauthorized access attempts. Redirecting to auth gate...");
-        window.location.href = "BootScreen_popcorn.html"; 
+        window.location.href = "/"; 
         return; 
     }
 
@@ -364,7 +364,7 @@
                 <pre style="background:#001122;padding:20px;color:#ffcccc;overflow:auto;max-height:50vh;">${kernelException.stack || kernelException}</pre>
                 <div style="margin-top:20px;">
                     <button onclick="sessionStorage.clear(); location.reload();" style="background:#ffaa00;color:#000;border:none;padding:10px 20px;cursor:pointer;font-weight:bold;margin-right:10px;">Clear Session & Retry</button>
-                    <button onclick="window.location.href='BootScreen_popcorn.html'" style="background:#ff6666;color:#000;border:none;padding:10px 20px;cursor:pointer;font-weight:bold;">Return to Login</button>
+                    <button onclick="window.location.href='/'" style="background:#ff6666;color:#000;border:none;padding:10px 20px;cursor:pointer;font-weight:bold;">Return to Login</button>
                 </div>
             </div>
         `;

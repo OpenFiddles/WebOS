@@ -5,7 +5,6 @@ User-agent: *
 # Allow crawling of the primary public landing vectors
 Allow: /
 Allow: /index.html
-Allow: /BootScreen_popcorn.html
 Allow: /DisplayManager_PopIT.html
 
 # Prevent search engine indexing of backend core engines, raw disk images, and system packages
