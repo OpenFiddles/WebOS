@@ -33,6 +33,25 @@ const appDefinitions = new Map<string, AppDefinition>();
 const inFlightLaunches = new Map<string, Promise<unknown>>();
 let windowSequence = 0;
 const builtInIds = new Set<string>();
+
+const DESKTOP_PREFS_KEY = "webos-desktop-preferences-v1";
+type DesktopPreferences = { theme: string; density: "compact" | "comfortable"; taskbarPosition: "bottom" | "top"; dockVisible: boolean };
+function readDesktopPreferences(): DesktopPreferences {
+  const defaults: DesktopPreferences = { theme: "ocean", density: "compact", taskbarPosition: "bottom", dockVisible: true };
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(DESKTOP_PREFS_KEY) || "{}") }; }
+  catch { return defaults; }
+}
+function applyDesktopPreferences(prefs = readDesktopPreferences()) {
+  document.body.dataset.theme = prefs.theme;
+  document.body.dataset.webosDensity = prefs.density;
+  document.body.dataset.webosTaskbarPosition = prefs.taskbarPosition;
+  document.body.classList.toggle("webos-hide-dock", !prefs.dockVisible);
+}
+function updateDesktopPreferences(patch: Partial<DesktopPreferences>) {
+  const next = { ...readDesktopPreferences(), ...patch };
+  try { localStorage.setItem(DESKTOP_PREFS_KEY, JSON.stringify(next)); } catch { /* Preferences remain active for this session. */ }
+  applyDesktopPreferences(next);
+}
 const WINDOW_STATE_KEY = "webos-window-state-v1";
 type SavedWindowState = { appId: string; left: string; top: string; width: string; height: string; maximized: boolean; minimized: boolean; z: number };
 let restoringWindows = false;
@@ -364,12 +383,25 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     });
     root.append(display,calculate,result);
   } else if (app.id === "settings") {
-    const theme = document.createElement("select");
-    theme.setAttribute("aria-label","Appearance theme");
-    ["ocean","dark","light"].forEach(value => { const option=document.createElement("option");option.value=value;option.textContent=value[0].toUpperCase()+value.slice(1);theme.append(option); });
-    theme.value = localStorage.getItem("webos-theme") || "ocean";
-    theme.addEventListener("change",()=>{document.body.dataset.theme=theme.value;localStorage.setItem("webos-theme",theme.value);});
-    root.append(theme);
+    const prefs = readDesktopPreferences();
+    const addSetting = (title: string, control: HTMLElement) => {
+      const label = document.createElement("label");
+      label.className = "webos-setting-row";
+      const text = document.createElement("span"); text.textContent = title;
+      label.append(text, control); root.append(label);
+    };
+    const makeSelect = (label: string, values: string[], current: string, update: (value: string) => void) => {
+      const select = document.createElement("select"); select.setAttribute("aria-label", label);
+      values.forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value[0].toUpperCase() + value.slice(1); select.append(option); });
+      select.value = current; select.addEventListener("change", () => update(select.value)); return select;
+    };
+    addSetting("Appearance", makeSelect("Appearance theme", ["ocean","dark","light"], prefs.theme, value => updateDesktopPreferences({theme:value})));
+    addSetting("Desktop density", makeSelect("Desktop density", ["compact","comfortable"], prefs.density, value => updateDesktopPreferences({density:value as DesktopPreferences["density"]})));
+    addSetting("Taskbar position", makeSelect("Taskbar position", ["bottom","top"], prefs.taskbarPosition, value => updateDesktopPreferences({taskbarPosition:value as DesktopPreferences["taskbarPosition"]})));
+    const dock = document.createElement("input"); dock.type = "checkbox"; dock.checked = prefs.dockVisible; dock.setAttribute("aria-label","Show application dock");
+    dock.addEventListener("change", () => updateDesktopPreferences({dockVisible:dock.checked}));
+    addSetting("Show application dock", dock);
+    status.textContent = "Desktop preferences save automatically on this device.";
   } else if (app.id === "about") {
     const details = document.createElement("pre");
     details.textContent = ["WebOS","React + TypeScript platform","Runtime: native","Rendering: React","Build: Vite"].join("\n");
@@ -448,6 +480,7 @@ export function installAppRuntime() {
       return {id,name:String(app.name||id).slice(0,80),description:String(app.description||"").slice(0,500),icon:String(app.icon||"▣").slice(0,8),dock:!!app.dock,version:String(app.version||"1.0.0"),builtin:false};
     });
   };
+  applyDesktopPreferences();
   window.createWindow=createWindow;
   window.focusWindow=focusWindow;
   window.setWindowMaximized=setWindowMaximized;

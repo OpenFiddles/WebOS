@@ -45,3 +45,20 @@
 .webos-react-desktop #window-workspace{z-index:3!important;bottom:42px!important}
 .webos-react-desktop #Launcher{z-index:10040!important}
 @media(max-width:680px){.webos-react-desktop #dock{bottom:54px!important;max-width:calc(100vw - 12px)}.webos-react-desktop #taskbar{height:42px!important;min-height:42px!important}}
+
+/* User-configurable desktop preferences. */
+.webos-setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:10px 0;padding:10px 12px;border:1px solid #ffffff18;border-radius:9px;background:#ffffff08;color:inherit;font-size:13px}
+.webos-setting-row select{min-width:128px;padding:7px 9px;border:1px solid #ffffff24;border-radius:7px;background:#172330;color:#edf2f7}
+body.webos-hide-dock .webos-react-desktop #dock{display:none!important}
+body[data-webos-taskbar-position="top"] .webos-react-desktop #taskbar{top:0!important;bottom:auto!important;border-top:0;border-bottom:1px solid var(--webos-line)}
+body[data-webos-taskbar-position="top"] .webos-react-desktop #window-workspace{top:42px!important;bottom:0!important}
+body[data-webos-taskbar-position="top"] .webos-react-desktop #desktop-icons{top:58px}
+body[data-webos-taskbar-position="top"] .webos-react-desktop .window-shell.is-maximized{top:50px!important;bottom:8px!important}
+body[data-webos-density="comfortable"] .webos-react-desktop #taskbar{height:50px!important;min-height:50px!important}
+body[data-webos-density="comfortable"] .webos-react-desktop #window-workspace{bottom:50px!important}
+body[data-webos-taskbar-position="top"][data-webos-density="comfortable"] .webos-react-desktop #window-workspace{top:50px!important;bottom:0!important}
+@media(max-width:680px){
+ body[data-webos-density="comfortable"] .webos-react-desktop #taskbar{height:46px!important;min-height:46px!important}
+ body[data-webos-density="comfortable"] .webos-react-desktop #window-workspace{bottom:46px!important}
+ body[data-webos-taskbar-position="top"][data-webos-density="comfortable"] .webos-react-desktop #window-workspace{top:46px!important;bottom:0!important}
+}
