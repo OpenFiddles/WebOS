@@ -76,7 +76,7 @@
     if(!email||!password)throw new Error("Enter an email and password.");
     if(password.length<8)throw new Error("Use a password with at least 8 characters.");
     const token=requireCaptchaToken(captchaToken);
-    const options={data:displayName?{display_name:displayName}:{},emailRedirectTo:window.location.origin+"/html/BootScreen_popcorn.html",...(token?{captchaToken:token}:{})};
+    const options={data:displayName?{display_name:displayName}:{},emailRedirectTo:window.location.origin+"/",...(token?{captchaToken:token}:{})};
     const {data,error}=await requireClient().auth.signUp({email,password,options});if(error)throw error;
     if(data.session)setState({mode:"ready",user:data.user,message:"Account created and signed in."});
     else setState({mode:"ready",user:null,message:"Account created. Check your email to confirm the address, then sign in."});
@@ -92,7 +92,7 @@
     if(!["google","gitlab","github","discord"].includes(provider))throw new Error("That authentication provider is not supported.");
     await verifyTurnstile(captchaToken);
     const auth=requireClient().auth;
-    const redirectTo=window.location.origin+"/html/BootScreen_popcorn.html?webos_linked="+encodeURIComponent(provider);
+    const redirectTo=window.location.origin+"/?webos_linked="+encodeURIComponent(provider);
     const options={redirectTo,skipBrowserRedirect:true};
     const result=await auth.signInWithOAuth({provider,options}); 
     const {data,error}=result;
@@ -108,7 +108,7 @@
   }
   async function linkIdentity(provider){
     if(!["google","gitlab","github","discord"].includes(provider))throw new Error("That account provider is not supported.");
-    const {data,error}=await requireClient().auth.linkIdentity({provider,options:{redirectTo:window.location.origin+"/html/BootScreen_popcorn.html?webos_linked="+encodeURIComponent(provider),skipBrowserRedirect:true}});
+    const {data,error}=await requireClient().auth.linkIdentity({provider,options:{redirectTo:window.location.origin+"/?webos_linked="+encodeURIComponent(provider),skipBrowserRedirect:true}});
     if(error)throw error;
     if(!data?.url)throw new Error("Supabase did not return an account-link URL.");
     window.top.location.assign(data.url);
@@ -139,7 +139,7 @@
   async function resetPassword(email,captchaToken){
     if(!email)throw new Error("Enter your account email first.");
     const token=requireCaptchaToken(captchaToken);
-    const {data,error}=await requireClient().auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/html/BootScreen_popcorn.html",...(token?{captchaToken:token}:{})});
+    const {data,error}=await requireClient().auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/",...(token?{captchaToken:token}:{})});
     if(error)throw error;return data;
   }
   async function signOut(){const {error}=await requireClient().auth.signOut();if(error)throw error;setState({mode:"ready",user:null,message:"Signed out. Local WebOS data remains on this device."});}

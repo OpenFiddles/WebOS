@@ -32,7 +32,7 @@
     section.querySelector("#webos-interface-restart").addEventListener("click", () => {
       if (!save()) return;
       status.textContent = "Restarting WebOS with the saved interface preference…";
-      window.location.href = "BootScreen_popcorn.html";
+      window.location.href = "/";
     });
     const state = window.WebOSInterfaceMode.resolve();
     status.textContent = "Detected: " + state.formFactor + " · Active layout: " + state.layout + ".";
