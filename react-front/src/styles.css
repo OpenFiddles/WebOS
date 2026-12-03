@@ -63,3 +63,133 @@
 .react-task-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .taskbar-empty-state{padding:0 10px;color:rgba(255,255,255,.35);font:10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
 @media(max-width:520px){.LauncherFS{padding:10px}.LauncherInner{height:calc(100dvh - 20px);max-height:calc(100dvh - 20px);width:100%}.LauncherGrid{max-height:none}.react-task-button{max-width:118px;padding:0 8px}}
+
+
+/* WebOS desktop refresh — December 2026 */
+.webos-react-desktop #Desktop{
+ background:
+  radial-gradient(ellipse at 16% 14%,rgba(213,139,105,.13),transparent 36%),
+  radial-gradient(ellipse at 84% 78%,rgba(75,113,157,.16),transparent 42%),
+  linear-gradient(145deg,#101923 0%,#151f2b 52%,#101722 100%)!important;
+ color:#e8edf3;
+}
+.webos-react-desktop #desktop-icons{
+ position:absolute;z-index:2;top:52px;left:14px;right:14px;bottom:82px;
+ display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,76px);
+ grid-auto-columns:78px;align-content:start;justify-content:start;gap:5px;
+ overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;
+ pointer-events:auto;
+}
+.webos-react-desktop .DesktopShortcut{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ width:74px;min-height:72px;padding:5px 3px;border:1px solid transparent;border-radius:9px;
+ background:transparent;color:#edf2f8;text-align:center;text-shadow:0 1px 4px #0009;
+ font:500 10px/1.25 Inter,system-ui,sans-serif;cursor:pointer;
+ transition:background .14s,border-color .14s,transform .14s;
+}
+.webos-react-desktop .DesktopShortcut:hover,.webos-react-desktop .DesktopShortcut:focus-visible{
+ background:#ffffff12;border-color:#ffffff20;outline:none;
+}
+.webos-react-desktop .DesktopShortcut:active{transform:scale(.96)}
+.webos-react-desktop .DesktopShortcutIcon{
+ display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+ background:linear-gradient(145deg,#ffffff20,#ffffff08);
+ border:1px solid #ffffff18;box-shadow:0 5px 14px #0003;
+ font-size:23px;line-height:1;
+}
+.webos-react-desktop #taskbar{
+ position:absolute;z-index:9000;top:0;left:0;right:0;
+ display:flex;align-items:center;gap:10px;height:42px;min-height:42px;
+ padding:0 12px;background:rgba(22,31,43,.94);color:#edf2f8;
+ border:0;border-bottom:1px solid rgba(207,220,238,.13);
+ box-shadow:0 5px 22px #0002;backdrop-filter:blur(18px) saturate(130%);
+}
+.webos-react-desktop #taskbar-left{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.webos-react-desktop #open-launcher{
+ display:grid;place-items:center;width:29px;height:29px;border:1px solid #ffffff26;
+ border-radius:8px;background:linear-gradient(145deg,#e6ad91,#b9795c);
+ color:#241914;font-size:17px;cursor:pointer;
+}
+.webos-react-desktop .system-brand-text{font-size:12px;font-weight:700;letter-spacing:.02em}
+.webos-react-desktop #taskbar-apps{display:flex;align-items:center;gap:5px;flex:1 1 auto;overflow-x:auto}
+.webos-react-desktop #taskbar-right{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.webos-react-desktop .StatusButton{
+ display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:4px 8px;
+ border:1px solid transparent;border-radius:7px;background:transparent;color:#c9d4e1;
+ font:500 11px system-ui;white-space:nowrap;
+}
+.webos-react-desktop .StatusButton:hover{background:#ffffff0d;border-color:#ffffff12}
+.webos-react-desktop #clock{font-variant-numeric:tabular-nums}
+.webos-react-desktop #dock{
+ position:absolute;z-index:8500;left:50%;bottom:max(14px,env(safe-area-inset-bottom));
+ transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;
+ max-width:calc(100vw - 28px);padding:8px 10px;overflow-x:auto;overflow-y:hidden;
+ border:1px solid rgba(220,231,246,.16);border-radius:14px;
+ background:rgba(24,34,47,.91);box-shadow:0 12px 34px #0005;
+ backdrop-filter:blur(20px) saturate(140%);scrollbar-width:none;
+}
+.webos-react-desktop #dock::-webkit-scrollbar{display:none}
+.webos-react-desktop #dock .DockIcon{
+ display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
+ border:1px solid #ffffff14;border-radius:10px;background:#ffffff0b;color:#fff;
+ font-size:21px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s;
+}
+.webos-react-desktop #dock .DockIcon:hover{transform:translateY(-4px);background:#ffffff18;border-color:#ffffff30}
+.webos-react-desktop #window-workspace{z-index:3;top:42px;bottom:0}
+.webos-react-desktop .window-shell.glass{
+ overflow:hidden;border:1px solid rgba(203,218,238,.2);border-radius:11px;
+ background:#1c2836;color:#e8edf3;box-shadow:0 18px 48px #0006;
+}
+.webos-react-desktop .window-titlebar{
+ min-height:36px;height:36px;padding:0 10px;background:#263647;
+ border-bottom:1px solid rgba(203,218,238,.13);
+}
+.webos-react-desktop .window-title-content{font-size:12px;font-weight:650}
+.webos-react-desktop .window-body{background:#172330;color:#e8edf3}
+.webos-react-desktop .win-btn{width:25px;height:25px;border-radius:7px;background:#ffffff0b;color:#dce6f2}
+.webos-react-desktop .win-btn.close:hover{background:#b94e54!important;color:#fff!important}
+.webos-react-desktop .LauncherFS{
+ display:flex;align-items:flex-start;justify-content:center;padding:64px 14px 24px;
+ background:rgba(4,8,14,.66);backdrop-filter:blur(12px);
+}
+.webos-react-desktop .LauncherInner{
+ width:min(780px,calc(100vw - 28px));height:min(720px,calc(100dvh - 88px));
+ max-height:calc(100dvh - 88px);padding:18px;border:1px solid #ffffff20;
+ border-radius:15px;background:rgba(25,36,50,.98);box-shadow:0 24px 70px #0008;
+}
+.webos-react-desktop .LauncherHeader{margin-bottom:12px}
+.webos-react-desktop .LauncherHeader h1{font-size:20px;letter-spacing:-.035em}
+.webos-react-desktop .LauncherSearch{min-height:42px;margin-bottom:12px;border-radius:9px;background:#101a26}
+.webos-react-desktop .LauncherFilters{margin-bottom:7px}
+.webos-react-desktop .LauncherFilter{padding:7px 12px;border-radius:7px}
+.webos-react-desktop .LauncherGrid{max-height:none;gap:8px;padding:4px 5px 14px 2px}
+.webos-react-desktop .AppIcon{min-height:104px;border-radius:10px;background:#ffffff08;border-color:#ffffff13;box-shadow:none}
+.webos-react-desktop .AppIcon strong{width:42px;height:42px;border-radius:11px;font-size:22px}
+.webos-react-desktop .AppIcon span{font-size:12px}
+.webos-react-desktop .AppIcon small{font-size:10px}
+.webos-react-desktop .AppIcon:hover,.webos-react-desktop .AppIcon:focus-visible{background:#ffffff12;border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 20px #0003}
+.webos-react-desktop :is(button,input,select,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:680px){
+ .webos-react-desktop #desktop-icons{top:48px;left:7px;right:7px;bottom:76px;grid-auto-rows:68px;grid-template-rows:repeat(auto-fill,68px);grid-auto-columns:68px;gap:3px}
+ .webos-react-desktop .DesktopShortcut{width:65px;min-height:65px;font-size:9px}
+ .webos-react-desktop .DesktopShortcutIcon{width:34px;height:34px;font-size:21px}
+ .webos-react-desktop #taskbar{height:42px;min-height:42px;padding-inline:7px;gap:5px}
+ .webos-react-desktop #taskbar-left .system-brand-text,.webos-react-desktop #network-status{display:none}
+ .webos-react-desktop #taskbar-apps{margin:0 2px;gap:3px}
+ .webos-react-desktop #taskbar-right{gap:1px}
+ .webos-react-desktop .StatusButton{padding:4px 5px;font-size:10px}
+ .webos-react-desktop #dock{bottom:max(8px,env(safe-area-inset-bottom));gap:5px;padding:6px 7px;border-radius:12px}
+ .webos-react-desktop #dock .DockIcon{width:36px;height:36px;flex-basis:36px;border-radius:9px;font-size:18px}
+ .webos-react-desktop #window-workspace{top:42px;bottom:0}
+ .webos-react-desktop .LauncherFS{padding:48px 8px 8px}
+ .webos-react-desktop .LauncherInner{width:100%;height:calc(100dvh - 56px);max-height:calc(100dvh - 56px);padding:13px;border-radius:12px}
+ .webos-react-desktop .LauncherGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){
+ .webos-react-desktop .react-task-button{max-width:78px}
+ .webos-react-desktop #clock{display:none}
+ .webos-react-desktop #dock{max-width:calc(100vw - 12px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .webos-react-desktop *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
