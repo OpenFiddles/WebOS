@@ -18,7 +18,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 function continueWithResult(result: CloudAuthResult, onContinue: () => void): boolean {
-  if (!result.user) return false;
+  if (!result.user || !result.session) return false;
   sessionStorage.setItem("webos-session", result.user.email || result.user.id || "webos-account");
   onContinue();
   return true;
@@ -196,7 +196,9 @@ export function BootExperience({ onContinue }: Props) {
       const result = mode === "signin"
         ? await cloudApi.signIn(email.trim().toLowerCase(), password, token)
         : await cloudApi.signUp(email.trim().toLowerCase(), password, name.trim(), token);
-      if (!continueWithResult(result, onContinue)) {
+      if (mode === "signin") {
+        if (!continueWithResult(result, onContinue)) throw new Error("Sign-in did not return an active session. Please try again.");
+      } else if (!continueWithResult(result, onContinue)) {
         setMessage("Your account was created. Check your email to confirm it, then return here to sign in.");
         setMode("signin");
         setPassword("");
@@ -214,7 +216,7 @@ export function BootExperience({ onContinue }: Props) {
     const cloudApi = window.WebOSCloud;
     if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
     const result = await cloudApi.signInAsGuest(token);
-    if (!continueWithResult(result, onContinue)) throw new Error("WebOS could not start a guest session.");
+    if (!continueWithResult(result, onContinue)) throw new Error("WebOS could not start an active guest session.");
   });
 
   const resetPassword = () => runAuth(async (token) => {
