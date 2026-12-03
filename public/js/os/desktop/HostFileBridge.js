@@ -34,23 +34,6 @@
     if (event.source !== window.parent || event.data?.type !== "WEBOS_HOST_FILES") return;
     importFiles(event.data.files).catch(error=>status(error.message));
   });
-  const makeButton=(label,title,onClick)=>{
-    const b=document.createElement("button");b.type="button";b.textContent=label;b.title=title;
-    Object.assign(b.style,{position:"fixed",right:"16px",bottom: "16px",zIndex:"99990",border:"1px solid #ffffff45",borderRadius:"12px",padding:"10px 14px",background:"rgba(22,34,52,.92)",color:"#fff",font:"600 13px system-ui",cursor:"pointer",backdropFilter:"blur(16px)"});
-    b.addEventListener("click",onClick);document.body.append(b);return b;
-  };
-  const fileInput=document.createElement("input");fileInput.type="file";fileInput.multiple=true;fileInput.hidden=true;fileInput.accept="*/*";
-  const folderInput=document.createElement("input");folderInput.type="file";folderInput.multiple=true;folderInput.hidden=true;folderInput.setAttribute("webkitdirectory","");folderInput.setAttribute("directory","");
-  fileInput.addEventListener("change",()=>importFiles(fileInput.files).catch(e=>status(e.message)).finally(()=>fileInput.value=""));
-  folderInput.addEventListener("change",()=>importFiles(folderInput.files).catch(e=>status(e.message)).finally(()=>folderInput.value=""));
-  document.addEventListener("DOMContentLoaded",()=>{
-    document.body.append(fileInput,folderInput);
-    makeButton("＋ Import", "Import files or folders from this device",()=>{
-      const choice=document.createElement("div");Object.assign(choice.style,{position:"fixed",right:"16px",bottom:"62px",zIndex:"99991",display:"flex",gap:"8px",padding:"8px",borderRadius:"12px",background:"#152235",boxShadow:"0 8px 28px #0008"});
-      const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",()=>{choice.remove();fn();});choice.append(b);};
-      add("Choose files",()=>fileInput.click());add("Choose folder",()=>folderInput.click());document.body.append(choice);setTimeout(()=>choice.remove(),10000);
-    });
-  });
   let dragDepth=0,overlay;
   const show=()=>{if(!overlay){overlay=document.createElement("div");overlay.textContent="Drop files or folders into WebOS";Object.assign(overlay.style,{position:"fixed",inset:"12px",zIndex:"999999",display:"grid",placeItems:"center",border:"3px dashed #ffb26e",borderRadius:"24px",background:"#101722dd",color:"#fff",font:"600 22px system-ui",pointerEvents:"none"});document.body.append(overlay);}};
   const hide=()=>{dragDepth=0;overlay?.remove();overlay=null;};

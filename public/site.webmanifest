@@ -32,7 +32,16 @@
         "image/jpeg": [".jpg", ".jpeg"],
         "image/webp": [".webp"],
         "image/svg+xml": [".svg"],
-        "application/zip": [".zip"]
+        "application/zip": [".zip"],
+        "text/html": [".html", ".htm"],
+        "text/css": [".css"],
+        "text/javascript": [".js", ".mjs"],
+        "application/wasm": [".wasm"],
+        "application/xml": [".xml"],
+        "text/xml": [".xsl", ".xslt"],
+        "text/markdown": [".markdown"],
+        "text/x-python": [".py"],
+        "text/x-shellscript": [".sh"]
       }
     }
   ],
