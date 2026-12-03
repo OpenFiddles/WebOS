@@ -26,7 +26,6 @@ function run(command, args) {
 const requiredFiles = [
   "server.js",
   "public/index.html",
-  "public/html/BootScreen_popcorn.html",
   "public/js/os/desktop/CloudSync.js"
 ];
 
@@ -40,7 +39,7 @@ if (!server.includes("/api/cloud/config") || !cloudSync.includes("/api/cloud/con
   fail("The existing same-domain Supabase configuration route was not found.");
 }
 
-console.log("[WebOS build] Existing HTML boot/login and Supabase integration verified.");
+console.log("[WebOS build] React startup and existing Supabase integration verified.");
 run(npm, ["run", "build:desktop"]);
 
 const manifestPath = path.join(root, "public/desktop/manifest.json");
@@ -56,6 +55,6 @@ if (!Object.keys(manifest).length) fail("The desktop build manifest is empty.");
 
 console.log("\n[WebOS build] Production assets are ready:");
 console.log("  - Existing WebOS Node.js server and /api routes");
-console.log("  - Existing HTML/CSS/JS boot, login, and Supabase flow");
+console.log("  - React-owned startup and login with existing Supabase flow");
 console.log("  - React/Vite desktop at /desktop/");
 console.log("[WebOS build] Vercel will package server.js with public/** using vercel.json.");

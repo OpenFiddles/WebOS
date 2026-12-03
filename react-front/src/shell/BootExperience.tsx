@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
+import type {FormEvent} from "react";
 
 type CloudUser={id:string;email?:string;is_anonymous?:boolean};
 type CloudStatus={mode:"starting"|"ready"|"local";message?:string;user?:CloudUser|null};
@@ -32,12 +33,12 @@ export function BootExperience({onContinue}:Props){
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const [captchaVisible,setCaptchaVisible]=useState(false);
+  const [captchaReady,setCaptchaReady]=useState(false);
   const [captchaToken,setCaptchaToken]=useState("");
   const [captchaError,setCaptchaError]=useState("");
   const captchaHost=useRef<HTMLDivElement>(null);
   const captchaId=useRef<string|number|null>(null);
-  const pendingAction=useRef<(()=>Promise<void>)|null>(null);
-  const started=useRef(false);
+  const pendingAction=useRef<((token:string)=>Promise<void>)|null>(null);
 
   useEffect(()=>{
     let active=true;
@@ -83,16 +84,21 @@ export function BootExperience({onContinue}:Props){
         script.onload=()=>resolve();script.onerror=()=>reject(new Error("Security verification could not load."));document.head.appendChild(script);
       });
     }
-    if(captchaId.current===null&&captchaHost.current&&window.turnstile){
-      captchaId.current=window.turnstile.render(captchaHost.current,{
-        sitekey:siteKey,theme:"auto",
-        callback:(token:string)=>{setCaptchaToken(token);setCaptchaError("");const action=pendingAction.current;pendingAction.current=null;if(action)void action();},
-        "expired-callback":()=>{setCaptchaToken("");setCaptchaError("Verification expired. Please complete it again.");},
-        "error-callback":()=>{setCaptchaToken("");setCaptchaError("Verification could not be completed. Please retry.");}
-      });
-    }
+    setCaptchaReady(true);
     return "";
   },[captchaToken]);
+
+  useEffect(()=>{
+    if(!captchaVisible||!captchaReady||!captchaHost.current||!window.turnstile||captchaId.current!==null)return;
+    const siteKey=window.WebOSCloud?.getCaptchaSiteKey?.();
+    if(!siteKey)return;
+    captchaId.current=window.turnstile.render(captchaHost.current,{
+      sitekey:siteKey,theme:"auto",
+      callback:(token:string)=>{setCaptchaToken(token);setCaptchaError("");const action=pendingAction.current;pendingAction.current=null;if(action)void action(token);},
+      "expired-callback":()=>{setCaptchaToken("");setCaptchaError("Verification expired. Please complete it again.");},
+      "error-callback":()=>{setCaptchaToken("");setCaptchaError("Verification could not be completed. Please retry.");}
+    });
+  },[captchaVisible,captchaReady]);
 
   const runAuth=useCallback(async(action:(token:string)=>Promise<void>)=>{
     if(busy)return;
@@ -100,7 +106,7 @@ export function BootExperience({onContinue}:Props){
     try{
       const token=await ensureCaptcha();
       if(window.WebOSCloud?.getCaptchaSiteKey?.()&&!token){
-        pendingAction.current=async()=>{setBusy(true);try{await action(captchaToken||"");}catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}finally{setBusy(false);}};
+        pendingAction.current=async(token:string)=>{setBusy(true);try{await action(token);}catch(error){setMessage(error instanceof Error?error.message:"Authentication failed.");}finally{setBusy(false);}};
         setBusy(false);
         return;
       }
@@ -109,7 +115,7 @@ export function BootExperience({onContinue}:Props){
     finally{setBusy(false);}
   },[busy,ensureCaptcha,captchaToken]);
 
-  const submit=async(event:React.FormEvent)=>{
+  const submit=async(event:FormEvent)=>{
     event.preventDefault();
     await runAuth(async token=>{
       const result=signingIn
