@@ -1,0 +1,1 @@
+module.exports=(_req,res)=>res.status(200).json({ok:true,version:1,services:{dns:true,ipv4:true,diagnostics:true,tcpRelay:false,persistentTunnel:false},integrations:{webosApi:true,unkernelOptional:true,upstreamWispIndependent:true},limits:{dnsRecordTypes:["A"],maxHostnameLength:253,requestRatePerMinute:60}});

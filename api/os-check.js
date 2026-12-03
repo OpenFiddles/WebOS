@@ -1,0 +1,1 @@
+module.exports=(_req,res)=>{const configured=Boolean(process.env.SUPABASE_URL&&(process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY));res.status(200).json({status:configured?"Cloud configuration present":"Local mode",configured})};

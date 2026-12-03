@@ -1,0 +1,1 @@
+module.exports=(_req,res)=>res.status(200).json({ok:true,version:1,access:"approved-webos-origin",unkernelRequiresWebOSApi:false,unkernelMayUseIndependentNetworking:true,allowedOperations:["public-ipv4-dns-resolution","connectivity-diagnostics"],prohibitedOperations:["arbitrary-proxy","arbitrary-tcp-relay","persistent-tunnel"]});

@@ -1,0 +1,1 @@
+module.exports=(_req,res)=>{res.setHeader("Cache-Control","no-store");res.status(200).json({workerUrl:process.env.MEDIA_WORKER_URL||""})};
