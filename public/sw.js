@@ -1,5 +1,5 @@
 const NAME = "WebOS";
-const VERSION = "3.4.12";
+const VERSION = "3.4.13";
 const CACHE_NAME = `${NAME}-v${VERSION}`;
 
 const CORE_ASSETS = [

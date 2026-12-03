@@ -15,7 +15,9 @@
     "build:desktop": "npm run build --workspace=@webos/desktop",
     "dev:auth": "npm run dev --workspace=@webos/auth",
     "build:auth": "npm run build --workspace=@webos/auth",
-    "build": "npm run build:desktop",
+    "build:vercel": "node scripts/build-vercel.mjs",
+    "vercel-build": "npm run build:vercel",
+    "build": "npm run build:vercel",
     "typecheck:desktop": "npm run typecheck --workspace=@webos/desktop",
     "typecheck:auth": "npm run typecheck --workspace=@webos/auth"
   },
@@ -34,5 +36,5 @@
     "typescript": "^5.9.2",
     "vite": "^6.3.5"
   },
-  "description": "WebOS monorepo: React/Vite desktop, Next.js authentication services, shared packages, and legacy static runtime."
+  "description": "WebOS monorepo: React/Vite desktop, existing Supabase-backed login, shared packages, and legacy static runtime."
 }
