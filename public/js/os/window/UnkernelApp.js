@@ -175,14 +175,25 @@
           throw new Error("This Unkernel SDK build does not expose wispBackend().");
         }
         const config = readConfig();
-        const configuredWisp = String(config.wispServers || UPSTREAM_WISP).split(/[\\n,]+/).map(x => x.trim()).filter(Boolean);
-        const wispServers = configuredWisp.length ? configuredWisp : (sdk.DEFAULT_WISP_SERVERS || UPSTREAM_WISP);
-        const wispNet = config.network ? sdk.wispBackend(wispServers, { lookup: resolveIPv4 }) : undefined;
-        // fetchRoutes is the upstream-supported page-side HTTP mirror bridge.
-        // HTTPS traffic and all non-routed TCP connections still use WISP.
-        const net = !config.network ? undefined : (typeof sdk.fetchRoutes === "function" ? sdk.fetchRoutes(wispNet, DEBIAN_HTTP_ROUTES) : wispNet);
-        terminal.writeln(config.network ? "WISP relay: " + (Array.isArray(wispServers) ? wispServers.join(", ") : wispServers) : "Guest networking disabled by Settings.");
-        terminal.writeln("Debian HTTP mirrors: " + (typeof sdk.fetchRoutes === "function" ? "page-routed over HTTPS" : "using WISP (fetchRoutes unavailable)"));
+        // Split only on actual line breaks or commas. Do not split on the
+        // letter "n" or backslashes; that corrupts hostnames such as "unkernel".
+        const configuredWisp = String(config.wispServers || UPSTREAM_WISP)
+          .split(/[\r\n,]+/).map(x => x.trim()).filter(Boolean);
+        const wispServers = configuredWisp.length ? configuredWisp : [UPSTREAM_WISP];
+        const useWorker = config.worker !== false;
+        // Worker kernels require a structured, cloneable network spec. A live
+        // NetBackend (or the page-side fetchRoutes wrapper) cannot cross workers.
+        // The worker constructs its own WISP backend from this specification.
+        const workerNetSpec = { kind: "net", backend: { kind: "wisp", servers: wispServers } };
+        const pageWispNet = !useWorker && config.network
+          ? sdk.wispBackend(wispServers, { lookup: resolveIPv4 })
+          : undefined;
+        const pageNet = !useWorker && config.network
+          ? (typeof sdk.fetchRoutes === "function" ? sdk.fetchRoutes(pageWispNet, DEBIAN_HTTP_ROUTES) : pageWispNet)
+          : undefined;
+        const net = !config.network ? undefined : (useWorker ? workerNetSpec : pageNet);
+        terminal.writeln(config.network ? "WISP relay: " + wispServers.join(", ") : "Guest networking disabled by Settings.");
+        terminal.writeln("Debian HTTP mirrors: " + (!config.network ? "networking disabled" : useWorker ? "routed through the worker WISP backend" : typeof sdk.fetchRoutes === "function" ? "page-routed over HTTPS" : "using WISP"));
 
         terminal.writeln("Downloading kernel and attaching Debian 13…");
         window.WebOSUnkernelRuntime = {
@@ -206,7 +217,7 @@
           getState: () => ({ running: !!vm, cpus: config.cpus, memoryMiB: config.memoryMiB, wispServers: configuredWisp.join(",") })
         };
         vm = await sdk.createKernel({
-          worker: config.worker !== false,
+          worker: useWorker,
           cpus: Math.max(1, Math.min(16, Number(config.cpus) || 1)),
           distro: DEBIAN_IMAGE,
           memoryMiB: Math.max(128, Math.min(4096, Number(config.memoryMiB) || 768)),
