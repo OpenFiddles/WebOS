@@ -14,7 +14,7 @@ type WasmApi = {
   getModule:(id:string)=>Promise<ModuleRecord|null>;
   uninstallApp:(id:string)=>Promise<void>;
 };
-declare global { interface Window { WebOSWASM?:WasmApi; WebOSAppRegistry?:{launch:(id:string)=>unknown}; WabtModule?:any; } }
+declare global { interface Window { WebOSWASM?:WasmApi; WabtModule?:any; } }
 
 const STARTER = `// Your handler receives the WebOS app API and launch argument.
 const panel = document.createElement("section");
