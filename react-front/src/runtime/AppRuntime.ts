@@ -52,11 +52,6 @@ function applyDesktopPreferences(prefs = readDesktopPreferences()) {
   document.body.dataset.webosTaskbarPosition = prefs.taskbarPosition;
   document.body.classList.toggle("webos-hide-dock", !prefs.dockVisible);
 }
-function updateDesktopPreferences(patch: Partial<DesktopPreferences>) {
-  const next = { ...readDesktopPreferences(), ...patch };
-  try { localStorage.setItem(DESKTOP_PREFS_KEY, JSON.stringify(next)); } catch { /* Preferences remain active for this session. */ }
-  applyDesktopPreferences(next);
-}
 const WINDOW_STATE_KEY = "webos-window-state-v1";
 type SavedWindowState = { appId: string; left: string; top: string; width: string; height: string; maximized: boolean; minimized: boolean; z: number };
 let restoringWindows = false;
