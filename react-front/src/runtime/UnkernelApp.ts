@@ -210,7 +210,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       }
       vm = created;
       created.onOutput(bytes => { if (!disposed && runId === generation) terminal?.write(bytes); });
-      term.onData(data => {
+      term.onData((data: string) => {
         if (vm === created && !shuttingDown) {
           try { created.write(data); } catch (error) { say("[Input error: " + (error instanceof Error ? error.message : String(error)) + "]"); }
         }
