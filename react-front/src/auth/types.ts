@@ -37,7 +37,7 @@ export type TurnstileRenderOptions = {
   theme: "auto" | "light" | "dark";
   callback: (token: string) => void;
   "expired-callback": () => void;
-  "error-callback": () => void;
+  "error-callback": (errorCode?: string) => void;
 };
 
 declare global {
