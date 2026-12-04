@@ -2,6 +2,7 @@ import { launchUnkernel } from "./UnkernelApp";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { FilesApp } from "../files/FilesApp";
+import { SettingsApp } from "../settings/SettingsApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -357,6 +358,18 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     }
     return win;
   }
+  if (app.id === "settings") {
+    const mount = document.createElement("div");
+    mount.className = "webos-settings-mount";
+    const win = createWindow("Settings", mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(SettingsApp));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
   const name = String(app.name || app.id);
   const root = panel(name, String(app.description || "WebOS application"));
   const status = document.createElement("p");
@@ -400,25 +413,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     });
     root.append(display,calculate,result);
   } else if (app.id === "settings") {
-    const prefs = readDesktopPreferences();
-    const addSetting = (title: string, control: HTMLElement) => {
-      const label = document.createElement("label");
-      label.className = "webos-setting-row";
-      const text = document.createElement("span"); text.textContent = title;
-      label.append(text, control); root.append(label);
-    };
-    const makeSelect = (label: string, values: string[], current: string, update: (value: string) => void) => {
-      const select = document.createElement("select"); select.setAttribute("aria-label", label);
-      values.forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value[0].toUpperCase() + value.slice(1); select.append(option); });
-      select.value = current; select.addEventListener("change", () => update(select.value)); return select;
-    };
-    addSetting("Appearance", makeSelect("Appearance theme", ["ocean","dark","light"], prefs.theme, value => updateDesktopPreferences({theme:value})));
-    addSetting("Desktop density", makeSelect("Desktop density", ["compact","comfortable"], prefs.density, value => updateDesktopPreferences({density:value as DesktopPreferences["density"]})));
-    addSetting("Taskbar position", makeSelect("Taskbar position", ["bottom","top"], prefs.taskbarPosition, value => updateDesktopPreferences({taskbarPosition:value as DesktopPreferences["taskbarPosition"]})));
-    const dock = document.createElement("input"); dock.type = "checkbox"; dock.checked = prefs.dockVisible; dock.setAttribute("aria-label","Show application dock");
-    dock.addEventListener("change", () => updateDesktopPreferences({dockVisible:dock.checked}));
-    addSetting("Show application dock", dock);
-    status.textContent = "Desktop preferences save automatically on this device.";
+    status.textContent = "Settings are provided by the React settings application."; 
   } else if (app.id === "about") {
     const details = document.createElement("pre");
     details.textContent = ["WebOS","React + TypeScript platform","Runtime: native","Rendering: React","Build: Vite"].join("\n");
