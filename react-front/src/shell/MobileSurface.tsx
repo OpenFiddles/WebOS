@@ -1,4 +1,5 @@
 import "./mobile-surface.css";
+import { WindowRuntime } from "./WindowRuntime";
 import {useCallback,useEffect,useMemo,useState} from "react";
 type App={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type RunningWindow={id:string;title:string;minimized:boolean;active:boolean};
@@ -47,5 +48,6 @@ export function MobileSurface({runtimeReady,bootError}:{runtimeReady:boolean;boo
   <section className={"mobile-overlay mobile-control-center "+(quickOpen?"open":"")} aria-hidden={!quickOpen} inert={!quickOpen}><header><h2>Quick settings</h2><button type="button" onClick={()=>setQuickOpen(false)} aria-label="Close quick settings">×</button></header><div className="mobile-device-grid"><article><small>Connection</small><strong>{snapshot.online?"Online":"Offline"}</strong></article><article><small>Battery</small><strong>{snapshot.battery}</strong></article><article><small>Site storage</small><strong>{snapshot.storage}</strong></article><article><small>Display</small><strong>{snapshot.display}</strong></article><article><small>Install state</small><strong>{snapshot.install}</strong></article></div><div className="mobile-running-head"><strong>Running apps</strong><span>{windows.length} open</span><button type="button" onClick={()=>void refreshWindows()}>Refresh</button>{windows.length>0&&<button type="button" onClick={closeAll}>Close all</button>}</div><div className="mobile-running-list">{windows.map(win=><div className="mobile-running-row" key={win.id}><button type="button" onClick={()=>focus(win.id)} aria-current={win.active}><strong>{win.title}</strong><small>{win.minimized?"Minimized":win.active?"Active":"Running"}</small></button><button type="button" className="mobile-running-close" onClick={()=>close(win.id)} aria-label={"Close "+win.title}>×</button></div>)}{!windows.length&&<p className="mobile-empty">No apps are running.</p>}</div><button type="button" className="mobile-refresh" onClick={()=>void refreshDevice()}>Refresh device status</button></section>
   {bootError&&<div className="mobile-error" role="alert">{bootError}</div>}
   {!runtimeReady&&<div className="mobile-runtime-status" role="status">Starting WebOS services…</div>}
+  <WindowRuntime/>
  </div>;
 }
