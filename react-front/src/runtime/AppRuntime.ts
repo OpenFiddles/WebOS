@@ -5,6 +5,7 @@ import { FilesApp } from "../files/FilesApp";
 import { SettingsApp } from "../settings/SettingsApp";
 import { NotesApp } from "../notes/NotesApp";
 import { CalendarApp } from "../calendar/CalendarApp";
+import { AppCreatorApp } from "../appcreator/AppCreatorApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -362,6 +363,18 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     if (win) {
       const root = createRoot(mount);
       root.render(createElement(app.id === "notes" ? NotesApp : CalendarApp));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
+  if (app.id === "appcreator") {
+    const mount = document.createElement("div");
+    mount.className = "webos-appcreator-mount";
+    const win = createWindow("App Creator", mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(AppCreatorApp));
       const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
       observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
     }
