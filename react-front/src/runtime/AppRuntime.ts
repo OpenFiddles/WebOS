@@ -1,4 +1,7 @@
 import { launchUnkernel } from "./UnkernelApp";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { FilesApp } from "../files/FilesApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -342,6 +345,18 @@ const nativeApps: AppDefinition[] = [
 ];
 function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | null {
   if (app.id === "unkernel") return launchUnkernel(createWindow);
+  if (app.id === "files") {
+    const mount = document.createElement("div");
+    mount.className = "webos-files-mount";
+    const win = createWindow("File Explorer", mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(FilesApp));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
   const name = String(app.name || app.id);
   const root = panel(name, String(app.description || "WebOS application"));
   const status = document.createElement("p");
