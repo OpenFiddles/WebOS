@@ -4,7 +4,6 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 type App={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type RunningWindow={id:string;title:string;minimized:boolean;active:boolean};
 type DeviceSnapshot={online:boolean;battery:string;storage:string;display:string;install:string};
-declare global{interface Window{WebOSAppRegistry?:{all:()=>App[];launch:(id:string)=>unknown};focusWindow?:(win:HTMLElement)=>void}}
 const FALLBACK_APPS:App[]=[];
 const IMPLEMENTED_APP_IDS=new Set(["files","notes","settings","calendar","chapple","calculator","about","monitor","taskmanager","appcreator","unkernel"]);
 function getWindows():RunningWindow[]{
