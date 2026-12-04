@@ -3,6 +3,8 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { FilesApp } from "../files/FilesApp";
 import { SettingsApp } from "../settings/SettingsApp";
+import { NotesApp } from "../notes/NotesApp";
+import { CalendarApp } from "../calendar/CalendarApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -348,6 +350,18 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     if (win) {
       const root = createRoot(mount);
       root.render(createElement(FilesApp));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
+  if (app.id === "notes" || app.id === "calendar") {
+    const mount = document.createElement("div");
+    mount.className = app.id === "notes" ? "webos-notes-mount" : "webos-calendar-mount";
+    const win = createWindow(app.id === "notes" ? "Notes" : "Calendar", mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(app.id === "notes" ? NotesApp : CalendarApp));
       const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
       observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
     }
