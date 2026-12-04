@@ -99,7 +99,7 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
       await WebOSFS.writeText(path, text, mimeType || "text/plain");
     } catch (error) {
       if (error instanceof Error && error.message !== "Binary content" && !(error instanceof TypeError)) throw error;
-      await WebOSFS.writeBinary(path, new Blob([data], { type: mimeType || "application/octet-stream" }), mimeType || "application/octet-stream");
+      await WebOSFS.writeBinary(path, new Blob([data.slice().buffer as ArrayBuffer], { type: mimeType || "application/octet-stream" }), mimeType || "application/octet-stream");
     }
   }
   async function open(path: string): Promise<FileHandle> {

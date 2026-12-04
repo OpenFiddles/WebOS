@@ -157,21 +157,22 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       if (disposed || runId !== generation) return;
       const Terminal = xtermModule.Terminal;
       const FitAddon = fitModule.FitAddon;
-      terminal = new Terminal({
+      const term = new Terminal({
         cursorBlink: true, convertEol: true, scrollback: 5000,
         fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace',
         fontSize: 14, lineHeight: 1.2,
         theme: { background: "#171a1c", foreground: "#e6e6e6", cursor: "#f2f2f2", selectionBackground: "#46515d", green: "#35d07f", brightGreen: "#55e69b" }
       });
+      terminal = term;
       fitAddon = new FitAddon();
-      terminal.loadAddon(fitAddon);
-      terminal.open(terminalHost);
-      terminal.writeln("Unkernel · Debian GNU/Linux 13");
-      terminal.writeln("Preparing WebAssembly runtime…");
+      term.loadAddon(fitAddon);
+      term.open(terminalHost);
+      term.writeln("Unkernel · Debian GNU/Linux 13");
+      term.writeln("Preparing WebAssembly runtime…");
       fit();
       resizeObserver = new ResizeObserver(fit);
       resizeObserver.observe(terminalHost);
-      terminal.focus();
+      term.focus();
       if (typeof sdk.checkSupport === "function") {
         const support = await sdk.checkSupport();
         if (!support.ok) throw new Error((support.problems || ["Required WebAssembly features are unavailable."]).join("\n"));
@@ -209,7 +210,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       }
       vm = created;
       created.onOutput(bytes => { if (!disposed && runId === generation) terminal?.write(bytes); });
-      terminal.onData(data => {
+      term.onData(data => {
         if (vm === created && !shuttingDown) {
           try { created.write(data); } catch (error) { say("[Input error: " + (error instanceof Error ? error.message : String(error)) + "]"); }
         }
@@ -249,7 +250,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         if (!disposed) { setState("Guest error"); say("[Guest error: " + (error instanceof Error ? error.message : String(error)) + "]"); }
       });
       fit();
-      terminal.focus();
+      term.focus();
     } catch (error) {
       if (!disposed && runId === generation) {
         const message = error instanceof Error ? error.message : String(error);
