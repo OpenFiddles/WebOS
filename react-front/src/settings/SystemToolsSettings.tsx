@@ -2,8 +2,6 @@ import {useEffect,useState} from "react";
 import {exportBackup,importBackup,usage} from "../files/FilesystemService";
 import "./SystemToolsSettings.css";
 type AppItem={id:string;name?:string;description?:string;icon?:string;builtin?:boolean;};
-type Registry={all?:()=>AppItem[];launch?:(id:string)=>unknown;isBuiltin?:(id:string)=>boolean;};
-declare global{interface Window{WebOSAppRegistry?:Registry;}}
 const KEYS=["webos-theme","webos-ui-theme","webos-accent","webos-wallpaper","webos-custom-wallpaper","webos-motion-style","webos-reduced-motion","webos-ambient-animation","webos-liquid-glass","webos-desktop-style","webos-window-style","webos-custom-window-style","webos-density","webos-taskbar-position","webos-taskbar-autohide","webos-launcher-mode","webos-dock-visible","webos.interface-mode.v1","webos-ui-scale","webos-high-contrast","webos-always-fullscreen","webos-brand-name","webos-brand-subtitle","webos-brand-logo","webos-brand-version","webos-custom-css","webos-settings-advanced-v1","webos-unkernel-settings","webos-debug-mode","webos-notify-errors","webos-notify-updates"];
 const fmt=(n:number)=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":n<1073741824?(n/1048576).toFixed(1)+" MB":(n/1073741824).toFixed(2)+" GB";
 function download(data:unknown){const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="webos-full-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
