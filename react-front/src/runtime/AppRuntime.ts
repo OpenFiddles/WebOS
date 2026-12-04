@@ -273,6 +273,10 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
     button.textContent = symbol;
     return button;
   };
+  if (document.body.dataset.webosMode === "mobile") {
+    controls.append(makeControl("mobile-switcher", "Open app switcher", "▦"));
+    controls.append(makeControl("mobile-home", "Return to home", "⌂"));
+  }
   controls.append(
     makeControl("minimize", "Minimize Window", "−"),
     makeControl("maximize", "Maximize Window", "□"),

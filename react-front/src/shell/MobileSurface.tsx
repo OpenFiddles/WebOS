@@ -1,16 +1,18 @@
+import "./mobile-surface.css";
 import {useCallback,useEffect,useMemo,useState} from "react";
 type App={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type RunningWindow={id:string;title:string;minimized:boolean;active:boolean};
 type DeviceSnapshot={online:boolean;battery:string;storage:string;display:string;install:string};
 declare global{interface Window{WebOSAppRegistry?:{all:()=>App[];launch:(id:string)=>unknown};focusWindow?:(win:HTMLElement)=>void}}
 const FALLBACK_APPS:App[]=[];
+const IMPLEMENTED_APP_IDS=new Set(["files","notes","settings","calendar","chapple","calculator","about","monitor","taskmanager","appcreator","unkernel"]);
 function getWindows():RunningWindow[]{
  return [...document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")].filter(w=>!w.classList.contains("is-closing")).map(w=>({id:w.dataset.webosAppId||w.id,title:w.querySelector(".window-title-text")?.textContent||"Application",minimized:w.classList.contains("is-minimized"),active:w.classList.contains("is-mobile-active")}));
 }
 function formatBytes(value:number){if(!Number.isFinite(value))return "Unavailable";const units=["B","KB","MB","GB","TB"];let n=value,i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return n.toFixed(i>1?1:0)+" "+units[i];}
 export function MobileSurface({runtimeReady,bootError}:{runtimeReady:boolean;bootError:string}){
  const[apps,setApps]=useState<App[]>(FALLBACK_APPS),[query,setQuery]=useState(""),[drawerOpen,setDrawerOpen]=useState(false),[quickOpen,setQuickOpen]=useState(false),[windows,setWindows]=useState<RunningWindow[]>([]),[snapshot,setSnapshot]=useState<DeviceSnapshot>({online:navigator.onLine,battery:"Checking…",storage:"Checking…",display:"Checking…",install:"Browser mode"}),[clock,setClock]=useState(()=>new Date());
- const refreshApps=useCallback(()=>setApps(window.WebOSAppRegistry?.all?.()||[]),[]);
+ const refreshApps=useCallback(()=>setApps((window.WebOSAppRegistry?.all?.()||[]).filter(app=>IMPLEMENTED_APP_IDS.has(app.id))),[]);
  const refreshWindows=useCallback(()=>setWindows(getWindows()),[]);
  const refreshDevice=useCallback(async()=>{
   const online=navigator.onLine;
