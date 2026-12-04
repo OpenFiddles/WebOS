@@ -157,7 +157,7 @@ export function SettingsApp() {
         <div className="ws-actions"><button onClick={saveProfile}>Export settings</button><button className="ws-secondary" onClick={()=>picker.current?.click()}>Import settings</button><button className="ws-danger" onClick={reset}>Reset all settings</button><input ref={picker} hidden type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)void importProfile(f);e.currentTarget.value="";}}/></div>
       </section>}
       {tab==="advanced"&&<section><h1>Advanced</h1><p className="ws-intro">Window design, notifications, privacy, and developer controls.</p><AdvancedSettings /></section>}
-      {tab==="management"&&<section><h1>Management</h1><p className="ws-intro">Backups, apps, device capabilities, browser permissions, storage, and update controls.</p><SystemToolsSettings /></section>
+      {tab==="management"&&<section><h1>Management</h1><p className="ws-intro">Backups, apps, device capabilities, browser permissions, storage, and update controls.</p><SystemToolsSettings /></section>}
       <p className="ws-status" role="status" aria-live="polite">{status}</p>
     </main>
   </div>;
