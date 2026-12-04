@@ -17,6 +17,63 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
+// Share one loader across auth actions and recover from a script tag whose load
+// event fired before this component attached its listeners (common on fast reloads).
+let turnstileLoadPromise: Promise<void> | null = null;
+
+function loadTurnstile(): Promise<void> {
+  if (window.turnstile) return Promise.resolve();
+  if (turnstileLoadPromise) return turnstileLoadPromise;
+
+  turnstileLoadPromise = new Promise<void>((resolve, reject) => {
+    let script = document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
+    if (script && (script.dataset.webosTurnstileLoaded === "true" ||
+      (script as HTMLScriptElement & { readyState?: string }).readyState === "complete")) {
+      script.remove();
+      script = null;
+    }
+
+    const target = script || document.createElement("script");
+    let settled = false;
+    const timeout = window.setTimeout(() => finish(new Error("Security verification took too long to load. Check that challenges.cloudflare.com is allowed, then retry.")), 15000);
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      target.removeEventListener("load", onLoad);
+      target.removeEventListener("error", onError);
+    };
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (error) reject(error);
+      else resolve();
+    };
+    const onLoad = () => {
+      target.dataset.webosTurnstileLoaded = "true";
+      if (window.turnstile) finish();
+      else finish(new Error("Cloudflare loaded without its verification API. Disable content blockers for this site and retry."));
+    };
+    const onError = () => finish(new Error("Security verification could not load. Check that challenges.cloudflare.com is not blocked, then retry."));
+    target.addEventListener("load", onLoad, { once: true });
+    target.addEventListener("error", onError, { once: true });
+
+    if (!script) {
+      target.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      target.async = true;
+      target.defer = true;
+      target.dataset.webosTurnstile = "true";
+      document.head.appendChild(target);
+    }
+  }).catch((error: unknown) => {
+    turnstileLoadPromise = null;
+    const stale = document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
+    if (stale && !window.turnstile) stale.remove();
+    throw error;
+  });
+
+  return turnstileLoadPromise;
+}
+
 function continueWithResult(result: CloudAuthResult, onContinue: () => void): boolean {
   if (!result.user || !result.session) return false;
   sessionStorage.setItem("webos-session", result.user.email || result.user.id || "webos-account");
@@ -100,24 +157,7 @@ export function BootExperience({ onContinue }: Props) {
 
     setCaptchaVisible(true);
     setCaptchaError("");
-    if (!window.turnstile) {
-      await new Promise<void>((resolve, reject) => {
-        const existing = document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
-        if (existing) {
-          existing.addEventListener("load", () => resolve(), { once: true });
-          existing.addEventListener("error", () => reject(new Error("Security verification could not load.")), { once: true });
-          return;
-        }
-        const script = document.createElement("script");
-        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        script.async = true;
-        script.defer = true;
-        script.dataset.webosTurnstile = "true";
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Security verification could not load."));
-        document.head.appendChild(script);
-      });
-    }
+    await loadTurnstile();
     setCaptchaReady(true);
     return "";
   }, [captchaToken]);
@@ -142,9 +182,11 @@ export function BootExperience({ onContinue }: Props) {
         setCaptchaToken("");
         setCaptchaError("Verification expired. Please complete it again.");
       },
-      "error-callback": () => {
+      "error-callback": (errorCode) => {
         setCaptchaToken("");
-        setCaptchaError("Verification could not be completed. Please retry.");
+        setCaptchaError(errorCode
+          ? `Verification failed (Cloudflare error ${errorCode}). Check network/content blockers and retry.`
+          : "Verification could not be completed. Check your connection and retry.");
       },
     });
   }, [captchaVisible, captchaReady]);
@@ -363,7 +405,23 @@ export function BootExperience({ onContinue }: Props) {
               <div><h2 id="webos-captcha-title">Security verification</h2><p>Complete the check below to continue.</p></div>
               <button type="button" className="webos-captcha-close" aria-label="Close verification" onClick={closeCaptcha}>×</button>
             </header>
-            <div className="webos-captcha-challenge"><div ref={captchaHost} />{captchaError && <p role="alert">{captchaError}</p>}</div>
+            <div className="webos-captcha-challenge">
+              <div ref={captchaHost} />
+              {captchaError && (
+                <div role="alert">
+                  <p>{captchaError}</p>
+                  <button type="button" onClick={() => {
+                    setCaptchaError("");
+                    if (captchaId.current !== null) {
+                      try { window.turnstile?.reset(captchaId.current); } catch { /* Widget may have expired. */ }
+                    } else {
+                      setCaptchaReady(false);
+                      void loadTurnstile().then(() => setCaptchaReady(true)).catch((error) => setCaptchaError(getErrorMessage(error)));
+                    }
+                  }}>Retry verification</button>
+                </div>
+              )}
+            </div>
             <span className="webos-captcha-caption">Protected by Cloudflare Turnstile</span>
           </section>
         </div>
