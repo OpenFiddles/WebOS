@@ -1,2 +1,14 @@
 default:
-  image: node:latest
+  image: node:22
+
+stages:
+  - verify
+
+react-front-build:
+  stage: verify
+  script:
+    - cd react-front
+    - npm install --no-audit --no-fund
+    - npm run build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
