@@ -173,6 +173,11 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       resizeObserver = new ResizeObserver(fit);
       resizeObserver.observe(terminalHost);
       term.focus();
+      const wasmRuntime = WebAssembly as typeof WebAssembly & { Suspending?: new (callback: (...args: unknown[]) => unknown) => unknown; promising?: (callback: (...args: unknown[]) => unknown) => (...args: unknown[]) => unknown };
+      const hasJSPI = typeof wasmRuntime.Suspending === "function" && typeof wasmRuntime.promising === "function";
+      if (!hasJSPI) {
+        throw new Error("This browser runtime does not provide WebAssembly JSPI (WebAssembly.Suspending and WebAssembly.promising). Update Safari/iPadOS to a JSPI-capable release, or use Chrome 137+ on a supported desktop/Android device. Chrome on iPad uses the same WebKit engine as Safari, so changing browsers on iPad will not add JSPI.");
+      }
       if (typeof sdk.checkSupport === "function") {
         const support = await sdk.checkSupport();
         if (!support.ok) throw new Error((support.problems || ["Required WebAssembly features are unavailable."]).join("\n"));
@@ -194,8 +199,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       say("Wisp: " + (config.network ? servers.join(", ") : "disabled"));
       say("Debian HTTP mirrors: " + (!config.network ? "network disabled" : useWorker ? "worker WISP backend" : typeof sdk.fetchRoutes === "function" ? "HTTPS-routed mirrors" : "WISP"));
       say("[Starting Debian 13 guest…]");
-      const created = await sdk.createKernel({
-        worker: useWorker,
+      const kernelOptions = {
         cpus: Math.max(1, Math.min(16, Number(config.cpus) || 1)),
         distro: DEBIAN_IMAGE,
         memoryMiB: Math.max(128, Math.min(4096, Number(config.memoryMiB) || 768)),
@@ -203,7 +207,17 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         disks: [{ kind: "data", template: "bundled", backend: "opfs" }],
         net,
         mounts: { "/mnt/webos": mount.fs }
-      }) as KernelInstance;
+      };
+      let created: KernelInstance;
+      try {
+        created = await sdk.createKernel({ ...kernelOptions, worker: useWorker }) as KernelInstance;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const workerJspiFailure = useWorker && /WebAssembly\\.(?:Suspending|promising).*not defined|(?:Suspending|promising).*not defined/i.test(message);
+        if (!workerJspiFailure) throw error;
+        say("[Worker context lacks JSPI; retrying Debian in the page context…]");
+        created = await sdk.createKernel({ ...kernelOptions, worker: false }) as KernelInstance;
+      }
       if (disposed || runId !== generation) {
         try { created.write("poweroff\n"); } catch { /* Guest is being discarded. */ }
         return;
