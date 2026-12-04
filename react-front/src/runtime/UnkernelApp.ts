@@ -150,7 +150,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       }
       vm = created;
       created.onOutput(bytes => { if (!disposed && runId === generation) term.write(bytes); });
-      term.onData(data => { if (vm === created && !shuttingDown) { try { created.write(data); } catch (error) { say("[Input error: " + String(error) + "]"); } } });
+      term.onData((data: string) => { if (vm === created && !shuttingDown) { try { created.write(data); } catch (error) { say("[Input error: " + String(error) + "]"); } } });
       setState("Running · Debian 13", true);
       say("[Debian guest started]");
       created.exited.then(result => {
