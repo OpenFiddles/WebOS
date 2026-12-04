@@ -62,7 +62,7 @@ export function ChappleApp() {
           activeUser = data.user || data.session?.user || null;
         }
         if (!activeUser) throw new Error("No signed-in session is available.");
-        if (!alive) { await activeClient.auth.signOut(); return; }
+        if (!alive) return;
 
         setClient(activeClient);
         setUser(activeUser);
