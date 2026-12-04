@@ -17,6 +17,12 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
+// Temporary compatibility exception: Safari skips Turnstile until its iOS failure is diagnosed.
+function isSafariBrowser(): boolean {
+  const ua = navigator.userAgent;
+  return /Safari/i.test(ua) && !/(Chrome|CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/i.test(ua);
+}
+
 // Share one loader across auth actions and recover from a script tag whose load
 // event fired before this component attached its listeners (common on fast reloads).
 let turnstileLoadPromise: Promise<void> | null = null;
@@ -152,7 +158,7 @@ export function BootExperience({ onContinue }: Props) {
 
   const ensureCaptcha = useCallback(async (): Promise<string> => {
     const siteKey = window.WebOSCloud?.getCaptchaSiteKey();
-    if (!siteKey) return "";
+    if (!siteKey || isSafariBrowser()) return "";
     if (captchaToken) return captchaToken;
 
     setCaptchaVisible(true);
@@ -197,7 +203,7 @@ export function BootExperience({ onContinue }: Props) {
     setMessage("");
     try {
       const token = await ensureCaptcha();
-      if (window.WebOSCloud?.getCaptchaSiteKey() && !token) {
+      if (window.WebOSCloud?.getCaptchaSiteKey() && !isSafariBrowser() && !token) {
         pendingAction.current = async (verifiedToken) => {
           setBusy(true);
           try {
