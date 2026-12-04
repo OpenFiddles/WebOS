@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./SettingsApp.css";
+import { AdvancedSettings } from "./AdvancedSettings";
 
-type Tab = "appearance" | "desktop" | "accessibility" | "system";
+type Tab = "appearance" | "desktop" | "accessibility" | "system" | "advanced";
 type Preferences = {
   theme: string; uiTheme: string; accent: string; wallpaper: string; customWallpaper: string;
   motion: string; reducedMotion: boolean; ambient: string; liquidGlass: boolean;
@@ -114,7 +115,7 @@ export function SettingsApp() {
   const wallpaperFile=(file?:File)=>{if(!file)return;if(file.size>4*1024*1024){setStatus("Choose an image smaller than 4 MB.");return;}const reader=new FileReader();reader.onload=()=>update("customWallpaper",String(reader.result||""));reader.onerror=()=>setStatus("Could not read that image.");reader.readAsDataURL(file);};
   return <div className="ws-app">
     <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark">⚙</span><div><strong>Settings</strong><small>WebOS preferences</small></div></div>
-      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
+      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["advanced","Advanced","⚙"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
       <div className="ws-sidebar-foot">Changes save automatically</div>
     </aside>
     <main className="ws-content">
@@ -154,6 +155,7 @@ export function SettingsApp() {
         {field("Custom CSS",<textarea rows={8} spellCheck={false} value={prefs.customCss} onChange={e=>update("customCss",e.target.value)} placeholder="/* Your custom WebOS styles */"/>,"Custom CSS is injected into this browser session. Avoid untrusted CSS.")}
         <div className="ws-actions"><button onClick={saveProfile}>Export settings</button><button className="ws-secondary" onClick={()=>picker.current?.click()}>Import settings</button><button className="ws-danger" onClick={reset}>Reset all settings</button><input ref={picker} hidden type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)void importProfile(f);e.currentTarget.value="";}}/></div>
       </section>}
+      {tab==="advanced"&&<section><h1>Advanced</h1><p className="ws-intro">Window design, notifications, privacy, and developer controls.</p><AdvancedSettings /></section>}
       <p className="ws-status" role="status" aria-live="polite">{status}</p>
     </main>
   </div>;
