@@ -5,6 +5,7 @@ import { FilesApp } from "../files/FilesApp";
 import { SettingsApp } from "../settings/SettingsApp";
 import { NotesApp } from "../notes/NotesApp";
 import { CalendarApp } from "../calendar/CalendarApp";
+import { ChappleApp } from "../chapple/ChappleApp";
 import { AppCreatorApp } from "../appcreator/AppCreatorApp";
 type AppDefinition = {
   id: string;
@@ -328,6 +329,7 @@ const nativeApps: AppDefinition[] = [
   nativeApp("notes","Notes","Write and organize notes","📝"),
   nativeApp("settings","Settings","Configure your WebOS environment","⚙️",true),
   nativeApp("calendar","Calendar","Dates and events","📅",true),
+  nativeApp("chapple","Chapple","Global realtime chat","💬",true),
   nativeApp("calculator","Calculator","Everyday calculations","🧮"),
   nativeApp("about","About WebOS","System information","ℹ️"),
   nativeApp("monitor","System Monitor","Inspect runtime status","📊"),
@@ -351,6 +353,18 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     if (win) {
       const root = createRoot(mount);
       root.render(createElement(FilesApp));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
+  if (app.id === "chapple") {
+    const mount = document.createElement("div");
+    mount.className = "webos-chapple-mount";
+    const win = createWindow("Chapple", mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(ChappleApp));
       const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
       observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
     }
