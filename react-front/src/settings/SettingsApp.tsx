@@ -3,9 +3,9 @@ import "./SettingsApp.css";
 
 type Tab = "appearance" | "desktop" | "accessibility" | "system";
 type Preferences = {
-  theme: string; accent: string; wallpaper: string; customWallpaper: string;
+  theme: string; uiTheme: string; accent: string; wallpaper: string; customWallpaper: string;
   motion: string; reducedMotion: boolean; ambient: string; liquidGlass: boolean;
-  desktopStyle: string; windowStyle: string; density: string; taskbarPosition: string;
+  desktopStyle: string; windowStyle: string; customWindowStyle: string; density: string; taskbarPosition: string;
   autoHideTaskbar: boolean; launcherLayout: string; dockVisible: boolean;
   interfaceMode: string; uiScale: number; highContrast: boolean; alwaysFullscreen: boolean;
   brandName: string; brandSubtitle: string; brandLogo: string; brandVersion: string;
@@ -15,15 +15,15 @@ const KEYS = {
   theme:"webos-theme",accent:"webos-accent",wallpaper:"webos-wallpaper",customWallpaper:"webos-custom-wallpaper",
   motion:"webos-motion-style",reducedMotion:"webos-reduced-motion",ambient:"webos-ambient-animation",
   liquidGlass:"webos-liquid-glass",desktopStyle:"webos-desktop-style",windowStyle:"webos-window-style",
-  density:"webos-density",taskbarPosition:"webos-taskbar-position",autoHideTaskbar:"webos-taskbar-auto-hide",
-  launcherLayout:"webos-launcher-layout",dockVisible:"webos-dock-visible",interfaceMode:"webos.interface-mode.v1",
+  density:"webos-density",taskbarPosition:"webos-taskbar-position",autoHideTaskbar:"webos-taskbar-autohide",
+  launcherLayout:"webos-launcher-mode",uiTheme:"webos-ui-theme",customWindowStyle:"webos-custom-window-style",dockVisible:"webos-dock-visible",interfaceMode:"webos.interface-mode.v1",
   uiScale:"webos-ui-scale",highContrast:"webos-high-contrast",alwaysFullscreen:"webos-always-fullscreen",
   brandName:"webos-brand-name",brandSubtitle:"webos-brand-subtitle",brandLogo:"webos-brand-logo",
   brandVersion:"webos-brand-version",customCss:"webos-custom-css"
 } as const;
 const defaults: Preferences = {
-  theme:"ocean",accent:"#D58B69",wallpaper:"aurora",customWallpaper:"",motion:"smooth",reducedMotion:false,
-  ambient:"aurora",liquidGlass:false,desktopStyle:"webos",windowStyle:"auto",density:"comfortable",
+  theme:"ocean",uiTheme:"dark",accent:"#D58B69",wallpaper:"aurora",customWallpaper:"",motion:"smooth",reducedMotion:false,
+  ambient:"aurora",liquidGlass:false,desktopStyle:"webos",windowStyle:"auto",customWindowStyle:"custom",density:"comfortable",
   taskbarPosition:"top",autoHideTaskbar:false,launcherLayout:"hybrid",dockVisible:true,interfaceMode:"auto",
   uiScale:100,highContrast:false,alwaysFullscreen:false,brandName:"WebOS",brandSubtitle:"A browser-based desktop environment",
   brandLogo:"🖥️",brandVersion:"1.0",customCss:""
@@ -34,6 +34,7 @@ function readPreferences(): Preferences {
   return {
     ...defaults,
     theme:read(KEYS.theme,String(legacy.theme||defaults.theme)),
+    uiTheme:read(KEYS.uiTheme,defaults.uiTheme),
     accent:read(KEYS.accent,defaults.accent),
     wallpaper:read(KEYS.wallpaper,defaults.wallpaper),
     customWallpaper:read(KEYS.customWallpaper,""),
@@ -43,6 +44,7 @@ function readPreferences(): Preferences {
     liquidGlass:read(KEYS.liquidGlass,"false")==="true",
     desktopStyle:read(KEYS.desktopStyle,defaults.desktopStyle),
     windowStyle:read(KEYS.windowStyle,defaults.windowStyle),
+    customWindowStyle:read(KEYS.customWindowStyle,defaults.customWindowStyle),
     density:read(KEYS.density,String(legacy.density||defaults.density)),
     taskbarPosition:read(KEYS.taskbarPosition,String(legacy.taskbarPosition||defaults.taskbarPosition)),
     autoHideTaskbar:read(KEYS.autoHideTaskbar,"false")==="true",
@@ -61,9 +63,9 @@ function readPreferences(): Preferences {
 }
 function persist(p:Preferences) {
   const values:Record<string,string> = {
-    [KEYS.theme]:p.theme,[KEYS.accent]:p.accent,[KEYS.wallpaper]:p.wallpaper,[KEYS.customWallpaper]:p.customWallpaper,
+    [KEYS.theme]:p.theme,[KEYS.uiTheme]:p.uiTheme,[KEYS.accent]:p.accent,[KEYS.wallpaper]:p.wallpaper,[KEYS.customWallpaper]:p.customWallpaper,
     [KEYS.motion]:p.motion,[KEYS.reducedMotion]:String(p.reducedMotion),[KEYS.ambient]:p.ambient,
-    [KEYS.liquidGlass]:String(p.liquidGlass),[KEYS.desktopStyle]:p.desktopStyle,[KEYS.windowStyle]:p.windowStyle,
+    [KEYS.liquidGlass]:String(p.liquidGlass),[KEYS.desktopStyle]:p.desktopStyle,[KEYS.windowStyle]:p.windowStyle,[KEYS.customWindowStyle]:p.customWindowStyle,
     [KEYS.density]:p.density,[KEYS.taskbarPosition]:p.taskbarPosition,[KEYS.autoHideTaskbar]:String(p.autoHideTaskbar),
     [KEYS.launcherLayout]:p.launcherLayout,[KEYS.dockVisible]:String(p.dockVisible),[KEYS.interfaceMode]:p.interfaceMode,
     [KEYS.uiScale]:String(p.uiScale),[KEYS.highContrast]:String(p.highContrast),[KEYS.alwaysFullscreen]:String(p.alwaysFullscreen),
@@ -75,9 +77,9 @@ function persist(p:Preferences) {
 }
 function apply(p:Preferences) {
   const body=document.body,root=document.documentElement;
-  body.dataset.theme=p.theme;body.dataset.motion=p.motion;body.dataset.reducedMotion=String(p.reducedMotion);
+  body.dataset.theme=p.theme;body.dataset.wallpaper=p.customWallpaper?"custom":p.wallpaper;body.dataset.motion=p.motion;body.dataset.reducedMotion=String(p.reducedMotion);
   body.dataset.liquidGlass=String(p.liquidGlass);body.dataset.desktopStyle=p.desktopStyle;body.dataset.windowStyle=p.windowStyle;
-  body.dataset.ambient=p.ambient;body.dataset.webosDensity=p.density;body.dataset.webosTaskbarPosition=p.taskbarPosition;
+  body.dataset.ambient=p.ambient;body.dataset.webosDensity=p.density;body.dataset.webosTaskbarPosition=p.taskbarPosition;body.dataset.taskbarPosition=p.taskbarPosition;body.dataset.taskbarAutohide=String(p.autoHideTaskbar);body.dataset.webosTheme=p.uiTheme;body.dataset.webosWindowStyle=p.customWindowStyle;body.dataset.webosLauncherMode=p.launcherLayout;body.classList.toggle("webos-refresh-light",p.uiTheme==="light");
   body.classList.toggle("webos-hide-dock",!p.dockVisible);body.classList.toggle("webos-high-contrast",p.highContrast);
   root.style.setProperty("--accent",p.accent);body.style.setProperty("--accent",p.accent);
   root.style.setProperty("--webos-ui-scale",String(p.uiScale/100));
@@ -127,8 +129,10 @@ export function SettingsApp() {
         {toggle("Liquid Glass","liquidGlass",prefs.liquidGlass,"Experimental blur and translucent surfaces; performance varies by device.")}
       </section>}
       {tab==="desktop"&&<section><h1>Desktop</h1><p className="ws-intro">Choose how your workspace is arranged.</p>
+        {field("UI theme",select("UI theme",prefs.uiTheme,["dark","light","system"],"uiTheme"))}
         {field("Desktop environment",select("Desktop environment",prefs.desktopStyle,["webos","macos","windows","chromeos","linux","floating","classic","minimal","tablet"],"desktopStyle"))}
         {field("Window appearance",select("Window appearance",prefs.windowStyle,["auto","glass","flat","compact"],"windowStyle"))}
+        {field("Window decoration",select("Window decoration",prefs.customWindowStyle,["custom","compact"],"customWindowStyle"))}
         {field("Desktop density",select("Desktop density",prefs.density,["compact","comfortable"],"density"))}
         {field("Taskbar position",select("Taskbar position",prefs.taskbarPosition,["top","bottom"],"taskbarPosition"))}
         {field("Launcher layout",select("Launcher layout",prefs.launcherLayout,["hybrid","grid"],"launcherLayout"))}
