@@ -1,4 +1,5 @@
 import { launchUnkernel } from "./UnkernelApp";
+import { WebOSAppClient, installAppCompatibility } from "./AppCompatibility";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { FilesApp } from "../files/FilesApp";
@@ -84,22 +85,24 @@ function saveWindowState() {
     try { localStorage.setItem(WINDOW_STATE_KEY, JSON.stringify(windows.slice(-24))); } catch { /* Storage may be unavailable or full. */ }
   }, 90);
 }
-function restoreSavedWindows() {
+async function restoreSavedWindows() {
   const saved = readSavedWindows();
   if (!saved.length) return;
   restoringWindows = true;
   const restored: Array<{ win: HTMLElement; state: SavedWindowState }> = [];
   try {
-    saved.sort((a, b) => a.z - b.z).forEach(state => {
-      const win = launchSavedApp(state.appId);
-      if (!win) return;
+    for (const state of saved.sort((a, b) => a.z - b.z)) {
+      if (windowsForApp(state.appId).length) continue;
+      const pending = launchSavedApp(state.appId);
+      const win = pending instanceof Promise ? await pending : pending;
+      if (!win) continue;
       if (state.left) win.style.left = state.left;
       if (state.top) win.style.top = state.top;
       if (state.width) win.style.width = state.width;
       if (state.height) win.style.height = state.height;
       if (state.maximized) setWindowMaximized(win, true);
       restored.push({ win, state });
-    });
+    }
     restored.forEach(({ win, state }) => {
       if (state.minimized) {
         win.classList.add("is-minimized");
@@ -114,12 +117,18 @@ function restoreSavedWindows() {
     saveWindowState();
   }
 }
-function launchSavedApp(id: string): HTMLElement | null {
+function launchSavedApp(id: string): HTMLElement | Promise<HTMLElement | null> | null {
   const definition = appDefinitions.get(id);
   if (!definition) return null;
   const result = createNativeAppWindow(definition);
-  if (result) result.dataset.webosAppId = id;
-  return result;
+  const tag = (win: HTMLElement | null) => {
+    if (win) {
+      win.dataset.webosAppId = id;
+      window.dispatchEvent(new CustomEvent("webos:windows-changed"));
+    }
+    return win;
+  };
+  return result instanceof Promise ? result.then(tag) : tag(result);
 }
 
 
@@ -371,7 +380,20 @@ function evaluateMathExpression(source: string): number {
   return Number(result.toPrecision(12));
 }
 
-function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | null {
+function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | Promise<HTMLElement | null> | null {
+  if (app.handler) {
+    const handler = typeof app.handler === "string" ? (window as unknown as Record<string, unknown>)[app.handler] : app.handler;
+    if (typeof handler === "function") {
+      const before = new Set([...document.querySelectorAll<HTMLElement>(windowSelector)]);
+      const resolveWindow = (value: unknown): HTMLElement | null => {
+        if (value instanceof HTMLElement) return value;
+        return [...document.querySelectorAll<HTMLElement>(windowSelector)].find(candidate => !before.has(candidate)) || null;
+      };
+      const result = handler(new WebOSAppClient(app.id), _argument);
+      if (result && typeof (result as Promise<unknown>).then === "function") return Promise.resolve(result).then(resolveWindow);
+      return resolveWindow(result);
+    }
+  }
   if (app.id === "unkernel") return launchUnkernel(createWindow);
   if (app.id === "paint") {
     const mount = document.createElement("div");
@@ -512,9 +534,11 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
 }
 
 export function installAppRuntime() {
+  installAppCompatibility();
   const register = (definition: AppDefinition) => {
     if (!definition || typeof definition.id !== "string" || !definition.id.trim()) throw new TypeError("App registration requires a valid id.");
     const id=definition.id.trim();
+    if (builtInIds.has(id)) throw new Error("The application ID is reserved by a built-in WebOS app: " + id);
     appDefinitions.set(id,Object.freeze({...definition,id}));
     if (definition.builtin) builtInIds.add(id);
     publishApps();
@@ -540,10 +564,18 @@ export function installAppRuntime() {
     if (pending) return pending;
     try {
       const result=createNativeAppWindow(definition,argument);
-      if (!result) throw new Error("The native window manager could not create an application window.");
-      result.dataset.webosAppId = appId;
-      window.dispatchEvent(new CustomEvent("webos:windows-changed"));
-      return result;
+      const finish=(win:HTMLElement|null)=>{
+        if(!win)throw new Error("The native window manager could not create an application window.");
+        win.dataset.webosAppId=appId;
+        window.dispatchEvent(new CustomEvent("webos:windows-changed"));
+        return win;
+      };
+      if(result instanceof Promise){
+        const task=Promise.resolve(result).then(finish).catch(error=>{showLaunchError(String(definition.name||appId),error);return null;}).finally(()=>inFlightLaunches.delete(appId));
+        inFlightLaunches.set(appId,task);
+        return task;
+      }
+      return finish(result);
     } catch(error) { showLaunchError(String(definition.name||appId),error);return null; }
   };
   const exportManifest=()=>manifestFromApps();
@@ -567,9 +599,8 @@ export function installAppRuntime() {
   window.createWindow=createWindow;
   window.focusWindow=focusWindow;
   window.setWindowMaximized=setWindowMaximized;
-  window.WebOSAppRegistry=Object.freeze({all,register,launch,render,unregister,isBuiltin,exportManifest,downloadManifest,validateManifest});
+  window.WebOSAppRegistry=Object.freeze({all,register,launch,render,unregister,isBuiltin,exportManifest,downloadManifest,validateManifest,restoreWindows:restoreSavedWindows});
   publishApps();
   window.addEventListener("webos:windows-changed", saveWindowState);
   window.addEventListener("beforeunload", saveWindowState);
-  restoreSavedWindows();
 }
