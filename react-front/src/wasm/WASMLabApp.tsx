@@ -71,7 +71,7 @@ export function WASMLabApp() {
   };
   const saveToFiles=async()=>{
     if(!binary)return;
-    try{await FS.writeBinary("/Documents/"+fileName,binary,"application/wasm");setStatus("Saved to Files / Documents / "+fileName);}
+    try{await FS.writeBinary("/Documents/"+fileName,new Blob([binary],{type:"application/wasm"}),"application/wasm");setStatus("Saved to Files / Documents / "+fileName);}
     catch(error){setStatus(error instanceof Error?error.message:"Could not save the binary.");}
   };
   const saveWatModule=async()=>{
