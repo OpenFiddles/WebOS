@@ -552,7 +552,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
 
 export function installAppRuntime() {
   installAppCompatibility();
-  window.WebOSIsolatedApps = { launch: (app, argument, api) => launchIsolatedJavaScriptApp(app, argument, createWindow, WebOSAppClient) };
+  window.WebOSIsolatedApps = { launch: (app, argument) => launchIsolatedJavaScriptApp(app, argument, createWindow, WebOSAppClient) };
   const register = (definition: AppDefinition) => {
     if (!definition || typeof definition.id !== "string" || !definition.id.trim()) throw new TypeError("App registration requires a valid id.");
     const id=definition.id.trim();
