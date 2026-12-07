@@ -26,7 +26,6 @@ declare global {
       estimate: (appId: string) => Promise<{ usage: number; quota: number | null }>;
     };
     WebOSNotifications?: { notify: (title: string, message: string, options?: Record<string, unknown>) => Promise<boolean> };
-    WebOS?: Record<string, any>;
     createWindow?: (title: string, content: string | HTMLElement) => HTMLElement | null;
   }
 }
@@ -124,8 +123,8 @@ export function installAppCompatibility() {
   window.WebOSFileSystem = fileSystemBridge;
   window.WebOSAppStorage = appStorage;
   window.WebOSNotifications = { notify };
-  window.WebOS = {
-    ...(window.WebOS || {}),
+  (window as any).WebOS = {
+    ...((window as any).WebOS || {}),
     system: { getInfo: systemInfo },
     hardware: hardwareService,
     storage: storageService,
