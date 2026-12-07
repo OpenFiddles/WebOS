@@ -1,7 +1,6 @@
 import {useEffect,useState} from "react";
 import "./LockSecuritySettings.css";
 type LockApi={configure:(mode:string,secret:string)=>Promise<boolean>;lock:()=>boolean;isConfigured:()=>boolean;getMode:()=>string|null;remove:()=>void};
-const KEY="webos-lock-config";
 export function LockSecuritySettings(){
  const [mode,setMode]=useState("pin"),[pin,setPin]=useState(""),[pattern,setPattern]=useState<number[]>([]),[startup,setStartup]=useState(false),[configured,setConfigured]=useState(false),[status,setStatus]=useState("This is a local session convenience lock, not device authentication.");
  const api=()=> (window as unknown as {WebOSLock?:LockApi}).WebOSLock;
