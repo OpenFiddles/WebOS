@@ -1,69 +1,61 @@
 # WebOS Supabase setup
 
-WebOS keeps working locally when Supabase is unavailable. Cloud account and backup features are enabled only when the public Supabase configuration is present.
+WebOS remains usable in local mode when Supabase is unavailable. Cloud accounts, per-user backups, guest sessions, and Chapple require the Supabase project to be configured.
 
 ## 1. Vercel environment variables
 
 In Vercel → Project → Settings → Environment Variables, configure:
 
-- `SUPABASE_URL` — the Project URL from Supabase → Project Settings → API.
-- `SUPABASE_PUBLISHABLE_KEY` — the current `sb_publishable_...` key. The legacy `SUPABASE_ANON_KEY` is supported only as a fallback.
+- `SUPABASE_URL` — the Supabase Project URL.
+- `SUPABASE_PUBLISHABLE_KEY` — the public `sb_publishable_...` key. `SUPABASE_ANON_KEY` is supported as a legacy fallback.
+- `TURNSTILE_SITE_KEY` — Cloudflare Turnstile site key.
+- `TURNSTILE_SECRET_KEY` — server-only Turnstile secret used by `/api/turnstile/verify`.
 
-Set them for the environments you deploy (Production, and Preview/Development if needed), then redeploy. The production values are managed in the Vercel `web-os` project.
+Set variables for each environment you deploy, then redeploy. The browser config endpoint returns only the public Supabase key and Turnstile site key. Never expose `SUPABASE_SECRET_KEY`, `service_role`, or `TURNSTILE_SECRET_KEY` in frontend code or browser responses.
 
-The browser config endpoint intentionally returns only the public publishable/anon key. Never put `SUPABASE_SECRET_KEY`, `service_role`, or any other server-only credential in browser code or expose it through an API response. WebOS cloud backup uses per-user access and Row Level Security; it does not need a secret key.
+## 2. Apply the database schema
 
-## 2. Create the cloud data table
+Run the complete `supabase/schema.sql` in the Supabase SQL Editor.
 
-The WebOS Supabase project should contain `public.webos_cloud_data`. The migration creates this table and policies that allow each authenticated user to access only the row whose `user_id` matches `auth.uid()`.
+It creates:
+- `public.webos_cloud_data` with per-user Row Level Security for cloud backups.
+- `public.chapple_global_messages` with authenticated-user read and insert policies.
+- A private Realtime broadcast policy and insert trigger for the `chapple:global` topic.
 
-Keep Row Level Security enabled. Do not add public/anonymous access policies.
+Do not add public or anonymous table policies. Guest users sign in through Supabase Anonymous Sign-Ins and receive an authenticated session.
 
-## 3. Enable authentication providers
+## 3. Configure authentication providers
 
 In Supabase → Authentication → Providers:
-
-- Enable Email authentication.
-- Enable Anonymous Sign-Ins for guest sessions and Chapple.
-- Enable Google, Discord, GitHub, and GitLab only after configuring each provider's OAuth credentials and callback URLs.
-
-Set the Supabase Auth Site URL to:
-
-`https://web-os-iota.vercel.app`
-
-Add that origin to the allowed redirect URLs. If you use Vercel preview deployments, add only the preview origins you intend to use.
-
-Email confirmation can remain enabled. New users may need to confirm their email before signing in.
-
-## 4. Configure Chapple global chat
-
-The SQL schema creates `public.chapple_global_messages`, authenticated-user Row Level Security policies, a private Realtime channel policy, and a database trigger that broadcasts new messages to `chapple:global`.
-
-Run the complete `supabase/schema.sql` in the Supabase SQL Editor. In Supabase → Realtime, ensure private-channel authorization is enabled. Do not add public/anonymous table policies; guest users receive an authenticated anonymous session.
-
-
-
-In Supabase → Authentication → Providers, enable Email.
+- Enable Email.
+- Enable Anonymous Sign-Ins for guest mode and Chapple.
+- Enable Google, Discord, GitHub, and GitLab only after configuring their OAuth credentials.
 
 Set the Supabase Auth Site URL to:
 
 `https://web-os-iota.vercel.app`
 
-Add that origin to the allowed redirect URLs. If you use Vercel preview deployments, add only the preview origins you intend to use.
+Add that origin to the allowed redirect URLs. For each OAuth provider, use the callback URL displayed by your Supabase project. Add preview URLs only if you intend to test OAuth on previews.
 
-Email confirmation can remain enabled. New users may need to confirm their email before signing in.
+Email confirmation may remain enabled. New users may need to confirm their email before signing in.
 
-## 5. Use WebOS
+## 4. Configure Realtime authorization
 
-Open WebOS → Better Settings → Account & Cloud.
+Chapple subscribes to the private topic `chapple:global`. Keep private-channel authorization enabled in Supabase Realtime settings and ensure the `realtime.messages` SELECT policy created by `schema.sql` is present.
 
-1. Create an account or sign in.
-2. Choose **Back up to cloud** for the first upload.
-3. Enable automatic sync only on devices where you want local preference and virtual-file changes uploaded.
-4. On another device, sign in and choose **Restore from cloud**. Restore replaces that device's current WebOS virtual filesystem and synced preferences.
+The database trigger sends a private broadcast when a new Chapple message is inserted. The client subscribes to the same private topic and listens for the `INSERT` event. The topic and private/public setting must match.
 
-Cloud backups are limited to 8 MB per upload. Sensitive files should not be included on shared devices. Supabase Row Level Security protects account rows, but backups are not end-to-end encrypted.
+## 5. Use WebOS cloud features
+
+Open WebOS and sign in, create an account, or choose guest mode.
+
+- Choose **Back up to cloud** for the first upload.
+- Automatic sync can upload eligible preferences when enabled.
+- On another device, sign in and choose **Restore from cloud**.
+- Restore replaces that device's current synced preferences and virtual filesystem.
+
+Cloud backups are limited to 8 MB per upload. Large files should be exported separately. Supabase Row Level Security protects account rows, but cloud backups are not end-to-end encrypted.
 
 ## 6. Local fallback
 
-If environment variables are missing, the Supabase library cannot load, or the service is unavailable, WebOS switches to local mode. Local files and preferences remain available. A failed cloud sign-in or sync does not delete local data.
+If environment variables are missing, Supabase cannot load, or the service is unavailable, WebOS switches to local mode. Local files and preferences remain available. A failed cloud sign-in or sync does not intentionally delete local data.

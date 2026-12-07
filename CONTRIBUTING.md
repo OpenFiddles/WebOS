@@ -1,17 +1,12 @@
 # Contributing to WebOS
 
-Thanks for your interest in contributing to WebOS! Bug reports, documentation improvements, accessibility fixes, UI polish, and code contributions are welcome.
+Bug reports, accessibility improvements, documentation, application features, and runtime fixes are welcome.
 
-## Before you start
+## Requirements and setup
 
-1. Read the [README](README.md) to understand the project and its current limitations.
-2. Check existing GitLab issues and merge requests to avoid duplicating work.
-3. For substantial changes, open an issue or discussion first so the intended behavior and implementation can be agreed on.
-4. Review [SECURITY.md](SECURITY.md) before reporting a potential vulnerability. Do not publish exploit details in a public issue.
-
-## Development setup
-
-Requirements: Node.js 24 or newer and npm.
+- Node.js 24.x
+- npm
+- A modern browser with IndexedDB and service-worker support
 
 ```sh
 git clone https://gitlab.com/openfiddles/WebOS.git
@@ -20,57 +15,68 @@ npm install
 npm run dev
 ```
 
-Visit http://localhost:3000. Use `npm start` to run the server without Node's watch mode.
+The React/Vite development server runs at http://localhost:5173.
 
-## Contribution workflow
+## Repository layout
 
-1. Create a focused branch from the latest `main` branch.
-2. Make the smallest coherent change that solves the problem.
-3. Keep code consistent with the surrounding vanilla JavaScript, HTML, and CSS conventions.
-4. Update user-facing documentation when behavior, settings, app APIs, or setup steps change.
-5. Check whether startup assets need to be added to `public/sw.js`, and update the service-worker cache version when appropriate.
-6. Test the affected behavior manually in a modern browser. Check both desktop and mobile layouts when shared code is involved.
-7. Commit with a clear message describing the change.
-8. Open a GitLab merge request against `main`, explain the motivation and implementation, and include screenshots or reproduction steps for UI changes.
+- `react-front/src/shell/` — boot experience, desktop/mobile surfaces, window controls, and taskbar.
+- `react-front/src/runtime/` — application registry, window integration, and Unkernel bridge.
+- `react-front/src/files/` — Explorer and IndexedDB filesystem service.
+- `react-front/src/` — React applications, styles, and shared frontend components.
+- `archive/at/public/` — shared static assets staged into production output by the build script.
+- `api/` — Vercel API endpoints for cloud configuration, Turnstile verification, health, and related services.
+- `supabase/` — database schema and setup instructions.
+- `apps/auth/` — separate experimental auth workspace; production login currently lives in the React boot experience.
 
-Do not commit generated secrets, access tokens, private configuration, personal data, or large build artifacts unless they are explicitly required and approved for the project.
+The build script recreates `public/`. Update source in `react-front/` or `archive/at/public/`, not only generated output.
 
-## Code and design guidelines
+## Before changing code
 
-- Preserve the existing modular structure under `public/js/os/`, `public/css/`, and `public/html/`.
-- Prefer browser-native APIs and avoid adding dependencies without a clear reason.
-- Keep interfaces usable with keyboard navigation and assistive technology. Use semantic elements, accessible names, visible focus, and reduced-motion preferences.
-- Handle unavailable browser capabilities and denied permissions gracefully.
-- Treat all data received from apps, iframes, messages, remote sites, and user files as untrusted.
-- Do not assume an iframe is a complete security boundary. Validate origins and message payloads, use the narrowest practical sandbox and permissions, and avoid exposing privileged APIs unnecessarily.
-- Avoid claiming native hardware or operating-system access when a feature is only a browser API or best-effort approximation.
-- Keep service-worker caching intentional. Startup assets belong in the core cache only when they are needed for the startup experience.
+1. Read the README and relevant application/runtime source.
+2. Check existing GitLab issues and merge requests.
+3. Keep changes focused and preserve account, filesystem, and app-registry behavior.
+4. Update setup documentation when database schema, OAuth, environment variables, or permissions change.
+5. Never commit Supabase secret/service-role keys, Turnstile secret keys, tokens, or personal data.
 
-## Testing
+## Verification
 
-The repository's current `npm test` command is a placeholder, not an automated test suite. Do not report it as a passing test suite.
+Run the checks that match the change:
 
-For each change:
+```sh
+npm run typecheck
+npm run build
+```
 
-- Run the app locally with `npm run dev`.
-- Exercise the changed feature and its relevant failure states.
-- Check the browser console and network panel.
-- Verify persistence across reloads if storage is involved.
-- Verify the updated assets are actually served after service-worker activation; test a clean browser profile when cache behavior is relevant.
-- Test mobile behavior for shared layout, navigation, or input changes.
+The repository does not currently provide a complete automated browser test suite. A successful build is not proof that all runtime behavior works.
 
-If automated tests are added in the future, document their prerequisites and commands here.
+For UI and runtime changes, manually check:
+- Login, registration, password recovery, OAuth redirect, guest mode, and local mode.
+- Desktop and mobile layouts, including keyboard and touch input.
+- Window open, focus, minimize, maximize, restore, and close.
+- Filesystem persistence after reload and profile switching.
+- Unkernel read-only, write, and delete permission paths.
+- Chapple authentication, message history, and Realtime delivery.
+- Browser console errors and failed network requests.
+
+For service-worker or staged static-asset changes, update the source cache version in `archive/at/public/sw.js` when required and verify the new assets after a clean reload.
+
+## Code guidelines
+
+- Prefer React and TypeScript for new desktop applications and runtime features.
+- Keep application registration and launch behavior in the TypeScript app runtime.
+- Use browser-native APIs where practical; explain new dependencies.
+- Treat data from user files, remote sites, app messages, and iframes as untrusted.
+- Do not treat an iframe as a complete security boundary. Keep sandbox permissions narrow and validate messages and origins.
+- Keep host capabilities behind explicit permission checks.
+- Use semantic HTML, keyboard-accessible controls, visible focus indicators, and reduced-motion support.
+- Be precise about browser limitations; do not claim native hardware or unrestricted host operating-system access.
 
 ## Merge request checklist
 
-- [ ] The change has a clear purpose and is scoped appropriately.
-- [ ] Existing behavior outside the intended scope is preserved.
-- [ ] Relevant desktop/mobile paths were checked.
+- [ ] The change has a clear purpose and scope.
+- [ ] Existing account and local-data behavior is preserved.
+- [ ] Relevant desktop and mobile paths were checked.
+- [ ] TypeScript check and production build were run where possible.
+- [ ] Manual verification steps and known limitations are documented.
 - [ ] No secrets, credentials, or personal data were added.
 - [ ] Documentation and service-worker cache entries were updated where needed.
-- [ ] Known limitations and manual test steps are included in the merge request.
-- [ ] Any security-sensitive behavior received additional review.
-
-## Community expectations
-
-Be respectful, constructive, and patient. Critique code and ideas rather than people. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
