@@ -105,7 +105,8 @@ export function SettingsApp() {
   const [status,setStatus]=useState("Your preferences are saved on this device.");
   const picker=useRef<HTMLInputElement>(null);
   const update=<K extends keyof Preferences>(key:K,value:Preferences[K])=>setPrefs(current=>({...current,[key]:value}));
-  const mounted=useRef(false);\n  useEffect(()=>{if(!mounted.current){mounted.current=true;return;}persist(prefs);apply(prefs);},[prefs]);
+  const mounted=useRef(false);
+  useEffect(()=>{if(!mounted.current){mounted.current=true;return;}persist(prefs);apply(prefs);},[prefs]);
   const accentPresets=useMemo(()=>[["Terracotta","#D58B69"],["Ocean","#53b5ff"],["Violet","#8b5cf6"],["Pink","#ec4899"],["Orange","#f97316"],["Amber","#f5b942"],["Green","#22c55e"],["Teal","#14b8a6"],["Cyan","#06b6d4"],["Red","#ef4444"],["Lime","#a3e635"],["Orchid","#e879f9"],["Silver","#e5e7eb"],["Slate","#64748b"],["White","#ffffff"]],[]);
   const field=(label:string,control:React.ReactNode,help?:string)=><label className="ws-field"><span>{label}</span>{control}{help&&<small>{help}</small>}</label>;
   const select=(label:string,value:string,options:string[],key:keyof Preferences)=><select aria-label={label} value={value} onChange={e=>update(key,e.target.value as never)}>{options.map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>)}</select>;
