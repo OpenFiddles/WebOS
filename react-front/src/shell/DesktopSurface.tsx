@@ -1,3 +1,4 @@
+import "./NavigationSidebar.css";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import { WindowTaskbar } from "./WindowTaskbar";
 import { WindowRuntime } from "./WindowRuntime";

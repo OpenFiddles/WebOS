@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import "./MigrationGuideApp.css";
 const sections=[
  {icon:"▣",title:"Your desktop",body:"Use the launcher, dock, taskbar, draggable windows, workspaces, and desktop shortcuts to move between apps."},
@@ -10,6 +11,6 @@ const sections=[
  {icon:"✨",title:"Experimental features",body:"Liquid Glass and optical effects are experimental. Browser and device support can affect performance and appearance."}
 ];
 export function MigrationGuideApp(){
- const close=(event:React.MouseEvent<HTMLButtonElement>)=>{const shell=(event.currentTarget as HTMLElement).closest(".window-shell");shell?.querySelector<HTMLButtonElement>(".win-btn.close")?.click();};
+ const close=(event:MouseEvent<HTMLButtonElement>)=>{const shell=(event.currentTarget as HTMLElement).closest(".window-shell");shell?.querySelector<HTMLButtonElement>(".win-btn.close")?.click();};
  return <div className="migration-guide-app"><div className="migration-guide-hero"><span>THE MIGRATION IS COMPLETE</span><h1>Welcome to the new WebOS.</h1><p>The desktop has moved to a React + TypeScript foundation. Here’s where everything lives and what the platform can do today.</p><div className="migration-guide-actions"><a href="/page/dev.api.html" target="_blank" rel="noreferrer">Developer API ↗</a><a href="/page/what_is.html" target="_blank" rel="noreferrer">Full platform overview ↗</a></div></div><div className="migration-guide-grid">{sections.map(item=><article key={item.title}><span>{item.icon}</span><div><h2>{item.title}</h2><p>{item.body}</p></div></article>)}</div><div className="migration-guide-bottom"><div><strong>What’s next?</strong><p>More complete app workflows, deeper accessibility testing, stronger cloud sync, and a more capable developer platform.</p></div><button type="button" onClick={close}>Enter WebOS <span>→</span></button></div><p className="migration-guide-note">This is a one-time onboarding guide. You can reopen it later from the desktop sidebar.</p></div>;
 }
