@@ -83,6 +83,9 @@ export function WindowRuntime(){
      window.dispatchEvent(new CustomEvent("webos:windows-changed"));
     },190);
    }else if(button.classList.contains("minimize")){
+    const dock=document.getElementById("dock"),from=win.getBoundingClientRect(),to=dock?.getBoundingClientRect();
+    if(to){win.style.setProperty("--webos-minimize-x",`${to.left+to.width/2-(from.left+from.width/2)}px`);win.style.setProperty("--webos-minimize-y",`${to.top+to.height/2-(from.top+from.height/2)}px`);}
+    else{win.style.setProperty("--webos-minimize-x","0px");win.style.setProperty("--webos-minimize-y","36px");}
     win.classList.add("is-minimized");win.classList.remove("is-mobile-active");win.inert=true;win.setAttribute("aria-hidden","true");
     document.body.classList.toggle("webos-maximized-open",!!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
     const remaining=Array.from(document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")).filter(item=>item!==win&&!item.classList.contains("is-minimized")&&!item.classList.contains("is-closing")).sort((a,b)=>(Number.parseInt(b.style.zIndex||"0",10)||0)-(Number.parseInt(a.style.zIndex||"0",10)||0));

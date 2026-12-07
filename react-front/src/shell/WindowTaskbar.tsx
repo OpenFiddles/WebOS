@@ -23,6 +23,9 @@ export function WindowTaskbar(){
   if(!win)return;
   const entry=windows.find(item=>item.id===id);
   if(entry?.active && !entry.minimized && !win.classList.contains("is-closing")) {
+    const dock=document.getElementById("dock"),from=win.getBoundingClientRect(),to=dock?.getBoundingClientRect();
+    if(to){win.style.setProperty("--webos-minimize-x",`${to.left+to.width/2-(from.left+from.width/2)}px`);win.style.setProperty("--webos-minimize-y",`${to.top+to.height/2-(from.top+from.height/2)}px`);}
+    else{win.style.setProperty("--webos-minimize-x","0px");win.style.setProperty("--webos-minimize-y","36px");}
     win.classList.add("is-minimized");
     win.inert=true;
     win.setAttribute("aria-hidden","true");

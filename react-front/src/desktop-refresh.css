@@ -185,3 +185,24 @@ body[data-webos-motion="off"] .webos-react-desktop *:after{
 @media(prefers-reduced-motion:reduce){
  .webos-react-desktop *, .webos-react-desktop *:before,.webos-react-desktop *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+
+/* Motion Studio · boot sequence and window-to-dock choreography */
+.webos-boot-screen{position:relative;isolation:isolate;overflow:hidden;animation:webos-boot-screen-in .85s cubic-bezier(.16,1,.3,1) both}
+.webos-boot-screen:before{content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 62%,rgba(130,190,255,.13) 72%,transparent 82%);animation:webos-boot-aura 8s linear infinite}
+.webos-boot-mark{animation:webos-boot-mark-in 1.1s cubic-bezier(.2,1.35,.35,1) both;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--accent,#d58b69) 28%,transparent))}
+.webos-boot-track{overflow:hidden;position:relative}
+.webos-boot-track span{transform-origin:left center;animation:webos-boot-progress 1.8s cubic-bezier(.16,1,.3,1) both}
+.webos-boot-version{animation:webos-boot-caption 1.2s .25s ease both}
+.webos-react-desktop .window-shell.is-minimized{animation:webos-window-to-dock .34s cubic-bezier(.65,0,.85,.25) both!important;pointer-events:none!important}
+.webos-react-desktop .window-shell.is-closing{animation:webos-window-close .2s ease-in both!important;pointer-events:none!important}
+.webos-react-desktop .window-shell:not(.is-minimized):not(.is-closing){transition:box-shadow .28s ease,filter .28s ease}
+.webos-react-desktop .window-shell:focus-within{box-shadow:0 22px 65px #0007,0 0 0 1px color-mix(in srgb,var(--accent,#d58b69) 25%,transparent)}
+@keyframes webos-boot-screen-in{from{opacity:0;filter:blur(12px)}to{opacity:1;filter:blur(0)}}
+@keyframes webos-boot-aura{to{transform:rotate(360deg)}}
+@keyframes webos-boot-mark-in{0%{opacity:0;transform:translateY(18px) scale(.78);letter-spacing:.22em}70%{opacity:1;transform:translateY(-2px) scale(1.04)}100%{opacity:1;transform:none;letter-spacing:normal}}
+@keyframes webos-boot-progress{0%{transform:scaleX(.04);opacity:.4}100%{transform:scaleX(1);opacity:1}}
+@keyframes webos-boot-caption{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes webos-window-to-dock{0%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}65%{opacity:.8;filter:blur(2px)}100%{opacity:0;transform:translate3d(var(--webos-minimize-x,0px),var(--webos-minimize-y,36px),0) scale(.12);filter:blur(8px)}}
+@keyframes webos-window-close{to{opacity:0;transform:scale(.94) translateY(8px);filter:blur(5px)}}
+@media(prefers-reduced-motion:reduce){.webos-boot-screen:before{animation:none!important}.webos-boot-mark,.webos-boot-version{animation:none!important}.webos-boot-track span{animation:none!important}.webos-react-desktop .window-shell.is-minimized,.webos-react-desktop .window-shell.is-closing{animation:none!important}}
