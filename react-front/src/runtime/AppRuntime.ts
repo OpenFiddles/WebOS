@@ -42,7 +42,6 @@ declare global {
     createWindow?: (title: string, content: string | HTMLElement) => HTMLElement | null;
     focusWindow?: (win: HTMLElement) => void;
     setWindowMaximized?: (win: HTMLElement, maximize: boolean) => void;
-    WebOSWorkspaces?: {activeId:()=>string;list:()=>Array<{id:string;name:string}>;switchTo:(id:string)=>void};
   }
 }
 
