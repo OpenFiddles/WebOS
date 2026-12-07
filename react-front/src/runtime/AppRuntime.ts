@@ -2,6 +2,7 @@ import { launchUnkernel } from "./UnkernelApp";
 import { WebOSAppClient, installAppCompatibility } from "./AppCompatibility";
 import { launchIsolatedJavaScriptApp } from "./IsolatedAppRuntime";
 import { createElement } from "react";
+import type { ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { FilesApp } from "../files/FilesApp";
 import { SettingsApp } from "../settings/SettingsApp";
@@ -409,7 +410,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
   }
   if (app.id === "workspaces") { const mount=document.createElement("div"); mount.className="webos-workspaces-mount h-full min-h-0"; const win=createWindow("Workspace Manager",mount); if(win){const root=createRoot(mount);root.render(createElement(WorkspaceManagerApp));const observer=new MutationObserver(()=>{if(!win.isConnected){root.unmount();observer.disconnect();}});observer.observe(document.getElementById("window-workspace")||document.body,{childList:true,subtree:true});} return win; }
   if (app.id === "taskmanager" || app.id === "monitor" || app.id === "hardware" || app.id === "storage" || app.id === "network" || app.id === "calculator" || app.id === "about") {
-    const mounts: Record<string, { title: string; component: React.ComponentType }> = {
+    const mounts: Record<string, { title: string; component: ComponentType }> = {
       taskmanager: { title: "Task Manager", component: TaskManagerApp },
       monitor: { title: "System Monitor", component: SystemMonitorApp },
       hardware: { title: "Hardware Manager", component: HardwareManagerApp },
