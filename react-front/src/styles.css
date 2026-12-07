@@ -374,7 +374,7 @@
 @supports(height:100dvh){:root{--webos-vh:100dvh}}
 html,body,#root{min-width:0;min-height:0}
 .webos-boot-screen,.webos-auth-screen{
-  width:100%;width:100vw;min-width:0;min-height:var(--webos-vh);
+  width:100%;min-width:0;min-height:var(--webos-vh);
   padding:clamp(12px,3vw,32px);
   padding-top:max(clamp(12px,3vw,32px),env(safe-area-inset-top));
   padding-right:max(clamp(12px,3vw,32px),env(safe-area-inset-right));
