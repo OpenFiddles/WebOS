@@ -1,5 +1,6 @@
 import { launchUnkernel } from "./UnkernelApp";
 import { WebOSAppClient, installAppCompatibility } from "./AppCompatibility";
+import { launchIsolatedJavaScriptApp } from "./IsolatedAppRuntime";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { FilesApp } from "../files/FilesApp";
@@ -36,6 +37,7 @@ declare global {
   interface Window {
     WebOSAppRegistry?: AppRegistry;
     WebOSAppClient?: new (appId: string) => unknown;
+    WebOSIsolatedApps?: { launch: (app: any, argument?: unknown, api?: unknown) => HTMLElement | null };
     createWindow?: (title: string, content: string | HTMLElement) => HTMLElement | null;
     focusWindow?: (win: HTMLElement) => void;
     setWindowMaximized?: (win: HTMLElement, maximize: boolean) => void;
@@ -550,6 +552,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
 
 export function installAppRuntime() {
   installAppCompatibility();
+  window.WebOSIsolatedApps = { launch: (app, argument, api) => launchIsolatedJavaScriptApp(app, argument, createWindow, WebOSAppClient) };
   const register = (definition: AppDefinition) => {
     if (!definition || typeof definition.id !== "string" || !definition.id.trim()) throw new TypeError("App registration requires a valid id.");
     const id=definition.id.trim();
