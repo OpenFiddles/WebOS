@@ -341,14 +341,41 @@ export function BootExperience({ onContinue }: Props) {
 
   return (
     <main className="webos-auth-screen webos-auth-screen-v2">
-      <section className="webos-auth-card-v2" aria-label="WebOS account sign in">
-        <header className="webos-auth-v2-brand-row">
-          <div className="webos-auth-v2-brand">
-            <span className="webos-auth-v2-mark" aria-hidden="true">W</span>
+      <section className="webos-auth-shell" aria-label="WebOS account sign in">
+        <aside className="webos-auth-hero">
+          <div className="webos-auth-hero-brand">
+            <span className="webos-auth-hero-mark" aria-hidden="true">W</span>
             <span><strong>WebOS</strong><small>BY OPENFIDDLES</small></span>
           </div>
-          <span className="webos-auth-v2-secure"><i /> SECURE</span>
-        </header>
+          <div className="webos-auth-hero-copy">
+            <span>PERSONAL COMPUTING, REIMAGINED</span>
+            <h1>Your desktop.<br />Your world.</h1>
+            <p>One place for your apps, files, ideas, and Linux workspace.</p>
+          </div>
+          <div className="webos-auth-preview" aria-hidden="true">
+            <div className="webos-auth-preview-top"><span className="webos-auth-preview-lights"><i /><i /><i /></span><b>WebOS Desktop</b><span className="webos-auth-preview-clock">09:41</span></div>
+            <div className="webos-auth-preview-body">
+              <div className="webos-auth-preview-rail"><span>⌂</span><span>▦</span><span>▤</span><span>⚙</span></div>
+              <div className="webos-auth-preview-workspace">
+                <div className="webos-auth-preview-window">
+                  <div className="webos-auth-preview-windowbar"><span>Workspace</span><span>— □ ×</span></div>
+                  <div className="webos-auth-preview-windowbody">
+                    <div className="webos-auth-preview-sidebar"><i /><i /><i /><i /></div>
+                    <div className="webos-auth-preview-content"><div className="webos-auth-preview-title" /><div className="webos-auth-preview-cards"><i /><i /><i /></div><div className="webos-auth-preview-line" /><div className="webos-auth-preview-line short" /></div>
+                  </div>
+                </div>
+                <div className="webos-auth-preview-dock"><i>▦</i><i>◉</i><i>▤</i><i>⚙</i></div>
+              </div>
+            </div>
+          </div>
+          <div className="webos-auth-hero-features"><span><i>▦</i> Your apps</span><span><i>▤</i> Your files</span><span><i>⌘</i> Real Linux</span></div>
+          <footer className="webos-auth-hero-footer">A literal OS in the browser <span>·</span> OpenFiddles</footer>
+        </aside>
+        <div className="webos-auth-card-v2">
+          <header className="webos-auth-v2-brand-row">
+            <span className="webos-auth-v2-access">ACCOUNT ACCESS</span>
+            <span className="webos-auth-v2-secure"><i /> WEBOS ACCOUNT</span>
+          </header>
         <div className="webos-auth-v2-heading">
           <p className="webos-auth-v2-eyebrow">{mode === "signin" ? "YOUR WORKSPACE AWAITS" : "GET STARTED WITH WEBOS"}</p>
           <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
@@ -399,6 +426,7 @@ export function BootExperience({ onContinue }: Props) {
           <button type="button" onClick={continueLocal} disabled={busy}>Use local mode</button>
         </div>
         <p className="webos-auth-v2-legal">A literal OS in the browser. Your workspace, with real Linux.</p>
+        </div>
       </section>
       {captchaVisible && (
         <div className="webos-captcha-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCaptcha(); }}>
