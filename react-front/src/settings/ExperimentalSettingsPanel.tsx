@@ -1,4 +1,5 @@
 import { useExperimentalSettings } from "./ExperimentalSettingsContext";
+import { Droplets, Gauge, MousePointer2, Sparkles } from "lucide-react";
 
 export function ExperimentalSettingsPanel() {
   const { settings, updateSettings, resetSettings } = useExperimentalSettings();
@@ -17,9 +18,9 @@ export function ExperimentalSettingsPanel() {
       <div className="overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-white/[.09] to-white/[.025] shadow-[0_18px_50px_rgba(0,0,0,.2)]">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 p-4">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-cyan-200/10 text-2xl text-cyan-100">✧</span>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-200/20 bg-cyan-200/10 text-cyan-100"><Droplets size={23} strokeWidth={1.8} /></span>
             <div>
-              <h2 className="text-sm font-bold text-white">Liquid Glass &amp; Morphing UI</h2>
+              <h2 className="flex items-center gap-2 text-sm font-bold text-white"><Sparkles size={14} className="text-cyan-200" />Liquid Glass &amp; Morphing UI</h2>
               <p className="mt-1 text-[10px] leading-5 text-slate-400">Spring-driven surfaces, optical membrane filters, and magnetic pointer effects.</p>
             </div>
           </div>
@@ -32,7 +33,7 @@ export function ExperimentalSettingsPanel() {
         <div className="grid gap-5 p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <label htmlFor="webos-liquid-viscosity" className="text-xs font-bold text-slate-100">Viscosity / Morph Intensity</label>
+              <label htmlFor="webos-liquid-viscosity" className="flex items-center gap-2 text-xs font-bold text-slate-100"><Gauge size={14} />Viscosity / Morph Intensity</label>
               <p className="mt-1 text-[10px] text-slate-400">Controls membrane blur, edge tension, and magnetic pull distance.</p>
             </div>
             <output htmlFor="webos-liquid-viscosity" className="min-w-12 rounded-lg border border-white/10 bg-black/20 px-2 py-1 text-center font-mono text-xs text-cyan-100">{settings.viscosity}%</output>
@@ -43,7 +44,7 @@ export function ExperimentalSettingsPanel() {
           <div className="flex justify-between text-[9px] font-semibold uppercase tracking-wider text-slate-500"><span>Silk · 0%</span><span>Mercury · 100%</span></div>
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/10 p-3">
             <div>
-              <h3 className="text-xs font-bold text-slate-100">Magnetic Cursor Droplet</h3>
+              <h3 className="flex items-center gap-2 text-xs font-bold text-slate-100"><MousePointer2 size={14} />Magnetic Cursor Droplet</h3>
               <p className="mt-1 max-w-lg text-[10px] leading-5 text-slate-400">A spring-lagged glass orb follows the pointer and stretches toward nearby dock icons or marked glass targets.</p>
             </div>
             <input aria-label="Enable magnetic cursor droplet" type="checkbox" checked={settings.magneticDroplet}

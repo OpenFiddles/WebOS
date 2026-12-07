@@ -9,10 +9,11 @@ type LiquidGlassSurfaceProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> 
   membraneClassName?: string;
   contentClassName?: string;
   droplet?: boolean;
+  refraction?: boolean;
 };
 
 export function LiquidGlassSurface({
-  children, className = "", membraneClassName = "", contentClassName = "", droplet = true,
+  children, className = "", membraneClassName = "", contentClassName = "", droplet = true, refraction = false,
   onPointerMove, onPointerLeave, ...props
 }: LiquidGlassSurfaceProps) {
   const { settings } = useExperimentalSettings();
@@ -67,7 +68,7 @@ export function LiquidGlassSurface({
           (settings.enabled
             ? "border border-white/40 bg-white/15 shadow-[inset_0_2px_12px_rgba(255,255,255,0.65),inset_0_-6px_18px_rgba(0,0,0,0.25),0_16px_40px_rgba(0,0,0,0.3)] backdrop-blur-2xl backdrop-saturate-150 "
             : "border border-white/20 bg-white/10 shadow-lg backdrop-blur-md ") + membraneClassName}
-        style={{ filter: settings.enabled ? "url(#webos-liquid-glass)" : "none" }}>
+        style={{ filter: settings.enabled ? (refraction ? "url(#webos-chromatic-refraction)" : "url(#webos-liquid-glass)") : "none" }}>
         <div className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/25 via-white/[0.025] to-transparent" />
         <div className="absolute inset-x-[8%] top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
       </div>

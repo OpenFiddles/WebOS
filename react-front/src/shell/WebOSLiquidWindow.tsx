@@ -12,6 +12,7 @@ export function WebOSLiquidWindow({
   title, children, initialWidth = 680, initialHeight = 460, className = "", onClose,
 }: WebOSLiquidWindowProps) {
   const [size, setSize] = useState({ width: initialWidth, height: initialHeight });
+  const [dragging, setDragging] = useState(false);
   const dragControls = useDragControls();
 
   const startResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -28,12 +29,14 @@ export function WebOSLiquidWindow({
 
   return (
     <motion.div drag dragControls={dragControls} dragListener={false} dragMomentum dragElastic={0.12}
-      whileDrag={{ scale: 1.008, filter: "url(#webos-chromatic-refraction)" }}
+      whileDrag={{ scale: 1.008 }}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => setDragging(false)}
       transition={{ type: "spring", stiffness: 280, damping: 22, mass: 0.8 }}
       className={"fixed left-1/2 top-1/2 z-[10040] -translate-x-1/2 -translate-y-1/2 " + className}
       style={{ width: size.width, height: size.height, maxWidth: "calc(100vw - 24px)", maxHeight: "calc(100dvh - 32px)" }}>
       <LiquidGlassSurface className="h-full w-full rounded-2xl" membraneClassName="rounded-2xl"
-        contentClassName="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl" droplet>
+        contentClassName="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl" droplet refraction={dragging}>
         <header className="flex h-12 shrink-0 cursor-grab items-center justify-between border-b border-white/15 px-4 text-sm font-semibold text-white active:cursor-grabbing"
           onPointerDown={(event) => dragControls.start(event.nativeEvent)}>
           <span className="flex min-w-0 items-center gap-2 truncate">

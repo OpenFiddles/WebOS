@@ -1,16 +1,19 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { LiquidGlassSurface } from "./LiquidGlassSurface";
 
 export type LiquidDockApp = { id: string; label: string; icon: ReactNode; onSelect: () => void };
-type WebOSLiquidDockProps = { apps: LiquidDockApp[]; className?: string; bottomOffset?: number };
+type WebOSLiquidDockProps = { apps: LiquidDockApp[]; className?: string; bottomOffset?: number; id?: string };
 
-export function WebOSLiquidDock({ apps, className = "", bottomOffset = 20 }: WebOSLiquidDockProps) {
+export function WebOSLiquidDock({ apps, className = "", bottomOffset = 20, id = "webos-liquid-dock" }: WebOSLiquidDockProps) {
+  const [hovering, setHovering] = useState(false);
   return (
-    <LiquidGlassSurface role="navigation" aria-label="Liquid application dock"
+    <LiquidGlassSurface id={id} role="navigation" aria-label="Liquid application dock"
       className={"fixed left-1/2 z-[10050] -translate-x-1/2 rounded-[28px] p-2 transition-[bottom,top] duration-500 " + className}
       style={{ bottom: bottomOffset }} membraneClassName="rounded-[28px]"
-      contentClassName="flex items-center gap-2" droplet>
+      contentClassName="flex items-center gap-2" droplet refraction={hovering}
+      onPointerEnter={() => setHovering(true)} onPointerLeave={() => setHovering(false)}>
       {apps.map((app) => (
         <motion.button key={app.id} type="button" data-liquid-target aria-label={"Open " + app.label}
           title={app.label} onClick={app.onSelect} whileHover={{ y: -8, scale: 1.16 }} whileTap={{ scale: 0.92 }}

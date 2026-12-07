@@ -461,3 +461,8 @@ html,body,#root{min-width:0;min-height:0}
   .webos-boot-track span{animation:none;width:100%}
   .webos-auth-shell,.webos-auth-card-v2{scroll-behavior:auto}
 }
+
+/* Experimental Labs: only the live dock membrane is optically filtered; app icons stay crisp. */
+.webos-react-desktop #dock.webos-live-dock{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible;padding:8px 10px;border-radius:16px;}
+.webos-react-desktop #dock.webos-live-dock .DockIcon{transform-origin:bottom center;transition:transform .22s cubic-bezier(.2,.8,.2,1),background .18s,border-color .18s;}
+.webos-react-desktop #dock.webos-live-dock .DockIcon:hover{transform:translateY(-6px) scale(1.12);}
