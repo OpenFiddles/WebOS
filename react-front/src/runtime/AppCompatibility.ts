@@ -195,7 +195,24 @@ export class WebOSAppClient {
     });
     this.notifications = Object.freeze({ notify: async (title: string,message: string,options?: Record<string, unknown>) => { await requirePermission("notifications");return notify(title,message,options); } });
   }
-  fs() { if (!window.WebOSFileSystem) throw new Error("WebOS filesystem is unavailable."); return window.WebOSFileSystem; }
+  fs() {
+    const fs = window.WebOSFileSystem;
+    if (!fs) throw new Error("WebOS filesystem is unavailable.");
+    const require = (permission: string) => this.require(permission);
+    return {
+      list: async (path = "/") => { await require("filesystem.read"); return fs.list(path); },
+      read: async (path: string) => { await require("filesystem.read"); return fs.read(path); },
+      readBinary: async (path: string) => { await require("filesystem.read"); return fs.readBinary(path); },
+      putText: async (path: string, value: string) => { await require("filesystem.write"); return fs.putText(path,value); },
+      writeText: async (path: string, value: string) => { await require("filesystem.write"); return fs.writeText(path,value); },
+      putBinary: async (path: string, value: ArrayBuffer | Uint8Array | Blob, mimeType?: string) => { await require("filesystem.write"); return fs.putBinary(path,value,mimeType); },
+      makeDirectory: async (path: string) => { await require("filesystem.write"); return fs.makeDirectory(path); },
+      remove: async (path: string) => { await require("filesystem.delete"); return fs.remove(path); },
+      copy: async (from: string, to: string) => { await require("filesystem.write"); return fs.copy(from,to); },
+      move: async (from: string, to: string) => { await require("filesystem.write"); return fs.move(from,to); },
+      exists: async (path: string) => { await require("filesystem.read"); return fs.exists(path); }
+    };
+  }
   require(permission: string, reason?: string) { return permissionService.request(this.appId,permission,reason); }
   requestPermission(permission: string, reason?: string) { return this.require(permission,reason); }
   getPermissionState(permission: string) { return queryPermission(this.appId,permission); }
