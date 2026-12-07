@@ -7,6 +7,7 @@ import { NotesApp } from "../notes/NotesApp";
 import { CalendarApp } from "../calendar/CalendarApp";
 import { ChappleApp } from "../chapple/ChappleApp";
 import { AppCreatorApp } from "../appcreator/AppCreatorApp";
+import { PaintApp } from "../paint/PaintApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -372,6 +373,18 @@ function evaluateMathExpression(source: string): number {
 
 function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | null {
   if (app.id === "unkernel") return launchUnkernel(createWindow);
+  if (app.id === "paint") {
+    const mount = document.createElement("div");
+    mount.className = "webos-paint-mount";
+    const win = createWindow("Paint", mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(PaintApp));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
   if (app.id === "files") {
     const mount = document.createElement("div");
     mount.className = "webos-files-mount";

@@ -5,7 +5,7 @@ type App={id:string;name?:string;description?:string;icon?:string;dock?:boolean}
 type RunningWindow={id:string;title:string;minimized:boolean;active:boolean};
 type DeviceSnapshot={online:boolean;battery:string;storage:string;display:string;install:string};
 const FALLBACK_APPS:App[]=[];
-const IMPLEMENTED_APP_IDS=new Set(["files","notes","settings","calendar","chapple","calculator","about","monitor","taskmanager","appcreator","unkernel"]);
+const IMPLEMENTED_APP_IDS=new Set(["files","notes","settings","calendar","chapple","calculator","about","monitor","taskmanager","appcreator","unkernel","paint"]);
 function getWindows():RunningWindow[]{
  return [...document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")].filter(w=>!w.classList.contains("is-closing")).map(w=>({id:w.dataset.webosAppId||w.id,title:w.querySelector(".window-title-text")?.textContent||"Application",minimized:w.classList.contains("is-minimized"),active:w.classList.contains("is-mobile-active")}));
 }
