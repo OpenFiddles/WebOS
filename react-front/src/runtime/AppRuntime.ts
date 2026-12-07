@@ -12,6 +12,7 @@ import { AppCreatorApp } from "../appcreator/AppCreatorApp";
 import { PaintApp } from "../paint/PaintApp";
 import { WASMLabApp } from "../wasm/WASMLabApp";
 import { AppManagerApp } from "../appmanager/AppManagerApp";
+import { WorkspaceManagerApp } from "../shell/WorkspaceManager";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -40,7 +41,7 @@ declare global {
     WebOSIsolatedApps?: { launch: (app: any, argument?: unknown, api?: unknown) => HTMLElement | null };
     createWindow?: (title: string, content: string | HTMLElement) => HTMLElement | null;
     focusWindow?: (win: HTMLElement) => void;
-    setWindowMaximized?: (win: HTMLElement, maximize: boolean) => void;
+    setWindowMaximized?: (win: HTMLElement, maximize: boolean) => void;\n    WebOSWorkspaces?: {activeId:()=>string;list:()=>Array<{id:string;name:string}>;switchTo:(id:string)=>void};
   }
 }
 
@@ -226,10 +227,16 @@ function setWindowMaximized(win: HTMLElement, maximize: boolean) {
     win.dataset.restoreGeometry = JSON.stringify({ left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height });
     win.classList.add("is-maximized");
     win.style.left = win.style.top = win.style.width = win.style.height = "";
+    win.style.setProperty("inset","8px","important");
+    win.style.setProperty("width","auto","important");
+    win.style.setProperty("height","auto","important");
+    win.style.setProperty("max-width","none","important");
+    win.style.setProperty("max-height","none","important");
   } else if (!maximize && win.classList.contains("is-maximized")) {
     win.classList.remove("is-maximized");
     try {
       const saved = JSON.parse(win.dataset.restoreGeometry || "{}");
+      win.style.removeProperty("inset"); win.style.removeProperty("max-width"); win.style.removeProperty("max-height");
       (["left", "top", "width", "height"] as const).forEach(key => { win.style[key] = saved[key] || ""; });
     } catch { /* Ignore malformed restore geometry and retain current layout. */ }
     delete win.dataset.restoreGeometry;
@@ -399,6 +406,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
       return resolveWindow(result);
     }
   }
+  if (app.id === "workspaces") { const mount=document.createElement("div"); mount.className="webos-workspaces-mount h-full min-h-0"; const win=createWindow("Workspace Manager",mount); if(win){const root=createRoot(mount);root.render(createElement(WorkspaceManagerApp));const observer=new MutationObserver(()=>{if(!win.isConnected){root.unmount();observer.disconnect();}});observer.observe(document.getElementById("window-workspace")||document.body,{childList:true,subtree:true});} return win; }
   if (app.id === "unkernel") return launchUnkernel(createWindow);
   if (app.id === "wasm") {
     const mount=document.createElement("div");mount.className="webos-wasm-mount";

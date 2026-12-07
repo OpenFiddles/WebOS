@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 type WindowEntry={id:string;title:string;minimized:boolean;active:boolean;z:number;workspace:string};
 declare global{interface Window{focusWindow?:(win:HTMLElement)=>void}}
 function readWindows():WindowEntry[]{
- const nodes=Array.from(document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")).filter(node=>!node.classList.contains("is-closing"));
+ const active=window.WebOSWorkspaces?.activeId?.()||"workspace-1";\n const nodes=Array.from(document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")).filter(node=>!node.classList.contains("is-closing")&&!node.hidden&&(node.dataset.workspaceId||"workspace-1")===active);
  const top=Math.max(0,...nodes.filter(node=>!node.classList.contains("is-minimized")).map(node=>Number.parseInt(node.style.zIndex||"0",10)||0));
  return nodes.map(node=>({id:node.id,title:node.querySelector(".window-title-text")?.textContent?.trim()||"Application",minimized:node.classList.contains("is-minimized"),active:!node.classList.contains("is-minimized")&&(Number.parseInt(node.style.zIndex||"0",10)||0)===top,z:Number.parseInt(node.style.zIndex||"0",10)||0,workspace:node.dataset.workspaceId||"workspace-1"})).sort((a,b)=>a.z-b.z);
 }

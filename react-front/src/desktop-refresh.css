@@ -206,3 +206,12 @@ body[data-webos-motion="off"] .webos-react-desktop *:after{
 @keyframes webos-window-to-dock{0%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}65%{opacity:.8;filter:blur(2px)}100%{opacity:0;transform:translate3d(var(--webos-minimize-x,0px),var(--webos-minimize-y,36px),0) scale(.12);filter:blur(8px)}}
 @keyframes webos-window-close{to{opacity:0;transform:scale(.94) translateY(8px);filter:blur(5px)}}
 @media(prefers-reduced-motion:reduce){.webos-boot-screen:before{animation:none!important}.webos-boot-mark,.webos-boot-version{animation:none!important}.webos-boot-track span{animation:none!important}.webos-react-desktop .window-shell.is-minimized,.webos-react-desktop .window-shell.is-closing{animation:none!important}}
+
+/* Maximized windows occupy the complete workspace, independent of legacy geometry rules. */
+.webos-react-desktop #window-workspace>.window-shell.is-maximized{position:absolute!important;inset:8px!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;transform:none!important;animation:none!important;border-radius:14px!important}
+.webos-react-desktop #window-workspace>.window-shell[hidden]{display:none!important}
+.webos-react-desktop #taskbar-left{display:flex;align-items:center;min-width:0}
+.webos-react-desktop [data-workspace-switcher]{flex:0 0 auto}
+.webos-react-desktop #taskbar-right .relative{position:relative}
+.webos-react-desktop .window-shell.is-maximized .window-body{min-height:0}
+@media(max-width:680px){.webos-react-desktop #taskbar-left .system-brand-text{display:none}.webos-react-desktop [data-workspace-switcher]>button{max-width:116px;overflow:hidden;white-space:nowrap}}
