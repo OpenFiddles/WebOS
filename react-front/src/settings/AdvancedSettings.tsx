@@ -3,13 +3,32 @@ import "./AdvancedSettings.css";
 type Advanced={radius:number;blur:number;opacity:number;shadow:number;titleHeight:number;border:string;titleColor:string;notifyErrors:boolean;notifyUpdates:boolean;debug:boolean;accessibility:string;glassRefraction:boolean};
 const KEY="webos-settings-advanced-v1";
 const defaults:Advanced={radius:14,blur:18,opacity:92,shadow:45,titleHeight:42,border:"#ffffff",titleColor:"#ffffff",notifyErrors:true,notifyUpdates:true,debug:false,accessibility:"default",glassRefraction:false};
-function read():Advanced{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")};}catch{return defaults;}}
+function read():Advanced{
+ try {
+  const saved=JSON.parse(localStorage.getItem(KEY)||"{}");
+  const legacy=JSON.parse(localStorage.getItem("webos-window-designer-state")||"{}");
+  return {...defaults,radius:legacy.radius??defaults.radius,blur:legacy.blur??defaults.blur,opacity:legacy.opacity??defaults.opacity,shadow:legacy.shadow??defaults.shadow,titleHeight:legacy["title-height"]??defaults.titleHeight,border:legacy.border??defaults.border,titleColor:legacy["title-text"]??defaults.titleColor,...saved};
+ } catch { return {...defaults}; }
+}
 export function AdvancedSettings(){
  const [value,setValue]=useState<Advanced>(read);const [status,setStatus]=useState("Advanced preferences are stored on this device.");
  const update=<K extends keyof Advanced>(key:K,next:Advanced[K])=>setValue(v=>({...v,[key]:next}));
- useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(value));}catch{setStatus("Could not save all advanced preferences.");}
+ useEffect(()=>{try{
+  localStorage.setItem(KEY,JSON.stringify(value));
+  localStorage.setItem("webos-notify-errors",String(value.notifyErrors));
+  localStorage.setItem("webos-notify-updates",String(value.notifyUpdates));
+  localStorage.setItem("webos-debug-mode",String(value.debug));
+  localStorage.setItem("webos-window-designer-state",JSON.stringify({radius:value.radius,blur:value.blur,opacity:value.opacity,shadow:value.shadow,"title-height":value.titleHeight,border:value.border,"title-text":value.titleColor}));
+ }catch{setStatus("Could not save all advanced preferences.");}
  const root=document.documentElement;root.style.setProperty("--webos-window-radius",value.radius+"px");root.style.setProperty("--webos-window-blur",value.blur+"px");root.style.setProperty("--webos-window-opacity",String(value.opacity/100));root.style.setProperty("--webos-window-shadow-strength",String(value.shadow/100));root.style.setProperty("--webos-titlebar-height",value.titleHeight+"px");root.style.setProperty("--webos-window-border",value.border);root.style.setProperty("--webos-titlebar-color",value.titleColor);
  document.body.dataset.webosDebug=String(value.debug);document.body.dataset.webosAccessibility=value.accessibility;
+ document.body.classList.toggle("webos-large-targets",value.accessibility==="large-targets");
+ document.body.classList.toggle("webos-high-readability",value.accessibility==="high-readability");
+ const refraction=localStorage.getItem("webos-glass-refraction")==="true";
+ document.body.dataset.glassRefraction=String(refraction);
+ document.documentElement.style.setProperty("--webos-glass-strength",localStorage.getItem("webos-glass-refraction-strength")||"3");
+ document.documentElement.style.setProperty("--webos-glass-highlight",String(Number(localStorage.getItem("webos-glass-highlight")||"45")/100));
+ document.documentElement.style.setProperty("--webos-glass-blur",(localStorage.getItem("webos-glass-blur")||"24")+"px");
  window.dispatchEvent(new CustomEvent("webos:settings-advanced-changed",{detail:value}));
  },[value]);
  const slider=(label:string,k:keyof Advanced,min:number,max:number,suffix="")=><label className="wsa-range"><span>{label}<output>{value[k]}{suffix}</output></span><input type="range" min={min} max={max} value={value[k] as number} onChange={e=>update(k,Number(e.target.value) as never)}/></label>;

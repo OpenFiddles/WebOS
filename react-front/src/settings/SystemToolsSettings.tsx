@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {exportBackup,importBackup,usage} from "../files/FilesystemService";
 import "./SystemToolsSettings.css";
+import { UnkernelSettings } from "./UnkernelSettings";
 type AppItem={id:string;name?:string;description?:string;icon?:string;builtin?:boolean;};
 const KEYS=["webos-theme","webos-ui-theme","webos-accent","webos-wallpaper","webos-custom-wallpaper","webos-motion-style","webos-reduced-motion","webos-ambient-animation","webos-liquid-glass","webos-desktop-style","webos-window-style","webos-custom-window-style","webos-density","webos-taskbar-position","webos-taskbar-autohide","webos-launcher-mode","webos-dock-visible","webos.interface-mode.v1","webos-ui-scale","webos-high-contrast","webos-always-fullscreen","webos-brand-name","webos-brand-subtitle","webos-brand-logo","webos-brand-version","webos-custom-css","webos-settings-advanced-v1","webos-unkernel-settings","webos-debug-mode","webos-notify-errors","webos-notify-updates"];
 const fmt=(n:number)=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":n<1073741824?(n/1048576).toFixed(1)+" MB":(n/1073741824).toFixed(2)+" GB";
@@ -28,6 +29,7 @@ export function SystemToolsSettings(){
  <section className="wst-card"><h2>Updates</h2><pre>{sw}</pre><div className="wst-actions"><button onClick={()=>void checkUpdates()}>Check for updates</button><button className="secondary" onClick={()=>location.reload()}>Reload WebOS</button></div><small>Production updates are published through the website deployment. A waiting service-worker update may activate after open tabs close.</small></section>
  <section className="wst-card"><h2>Storage & profiles</h2><p>{storage}</p><button className="secondary" onClick={()=>void refreshStorage()}>Refresh storage information</button></section>
  <section className="wst-card"><h2>Developer settings</h2><label className="wst-toggle">Verbose diagnostics<input type="checkbox" checked={debug} onChange={e=>{localStorage.setItem("webos-debug-mode",String(e.target.checked));document.body.dataset.webosDebug=String(e.target.checked);setStatus("Diagnostic preference updated.");}}/></label><div className="wst-readout"><strong>Frontend</strong><span>React + TypeScript</span><strong>Runtime</strong><span>Browser sandbox · IndexedDB filesystem</span></div><small>Debug mode does not grant extra system privileges. Avoid sharing logs containing personal content.</small></section>
+ <UnkernelSettings />
  <section className="wst-card"><h2>Accounts & cloud sync</h2><p>Account linking and cloud backup are not yet connected to the React frontend. This section will remain disabled until Supabase Auth and Row Level Security policies are integrated and tested.</p><small>No passwords or session tokens are stored by this panel.</small></section>
  <p className="wst-status" role="status" aria-live="polite">{status}</p></div>;
 }
