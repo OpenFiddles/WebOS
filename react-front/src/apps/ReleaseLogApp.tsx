@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import "./ReleaseLogApp.css";
 type Commit={id:string;short_id:string;title:string;message:string;committed_date:string;author_name:string;web_url:string};
 const API="https://gitlab.com/api/v4/projects/86941283/repository/commits?ref_name=main&per_page=30";
@@ -10,19 +10,23 @@ const fallback:Commit[]=[
 ];
 export function ReleaseLogApp(){
  const[commits,setCommits]=useState<Commit[]>(fallback),[loading,setLoading]=useState(true),[error,setError]=useState(""),[updated,setUpdated]=useState<number|null>(null),[live,setLive]=useState(false);
+ const requestRef=useRef<AbortController|null>(null);
  const refresh=useCallback(async()=>{
   if(!navigator.onLine){setError("Offline — showing the bundled release notes.");setLive(false);setLoading(false);return;}
+  requestRef.current?.abort();
+  const controller=new AbortController();requestRef.current=controller;
+  const timeout=window.setTimeout(()=>controller.abort(),12000);
   setLoading(true);
   try{
-   const response=await fetch(API,{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+   const response=await fetch(API,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
    if(!response.ok)throw new Error("GitLab returned HTTP "+response.status);
    const data=await response.json() as Commit[];
    if(!Array.isArray(data)||!data.length)throw new Error("The repository returned no commit history.");
    setCommits(data);setLive(true);setError("");setUpdated(Date.now());
   }catch(e){setError((e instanceof Error?e.message:"Unable to refresh")+". Showing bundled notes.");setLive(false);}
-  finally{setLoading(false);}
+  finally{window.clearTimeout(timeout);if(requestRef.current===controller)requestRef.current=null;setLoading(false);}
  },[]);
- useEffect(()=>{void refresh();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},300000);const online=()=>void refresh();document.addEventListener("visibilitychange",online);window.addEventListener("online",online);return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",online);window.removeEventListener("online",online);};},[refresh]);
+ useEffect(()=>{void refresh();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},300000);const onVisibility=()=>{if(document.visibilityState==="visible")void refresh();};const onOnline=()=>void refresh();document.addEventListener("visibilitychange",onVisibility);window.addEventListener("online",onOnline);return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("online",onOnline);requestRef.current?.abort();};},[refresh]);
  return <div className="release-log-app">
   <div className="release-log-hero"><div><span className="release-log-eyebrow">WEBOS · DEVELOPMENT FEED</span><h1>Release Log</h1><p>Changes from the WebOS main branch, refreshed automatically.</p></div><button type="button" onClick={()=>void refresh()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></div>
   <div className="release-log-status"><span className={live?"is-live":"is-fallback"}>{live?"● LIVE FROM GITLAB":"● "+(error?"BUNDLED NOTES":"CONNECTING")}</span><span>{updated?"Updated "+new Date(updated).toLocaleTimeString():"Auto-refresh every 5 minutes"}</span></div>

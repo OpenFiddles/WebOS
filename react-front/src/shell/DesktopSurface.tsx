@@ -21,7 +21,7 @@ export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
   const[powerOpen,setPowerOpen]=useState(false),[sleeping,setSleeping]=useState(false);
   const closeLauncher=useCallback(()=>setLauncherOpen(false),[]);
   useEffect(()=>{initializeWorkspaces();},[]);
-  useEffect(()=>{if(!runtimeReady||localStorage.getItem("webos-migration-guide-seen-v1"))return;const timer=window.setTimeout(()=>{localStorage.setItem("webos-migration-guide-seen-v1","1");window.WebOSAppRegistry?.launch("migration-guide");},700);return()=>window.clearTimeout(timer);},[runtimeReady]);
+  useEffect(()=>{if(!runtimeReady||localStorage.getItem("webos-migration-guide-seen-v1"))return;let cancelled=false;const timer=window.setTimeout(()=>{const result=window.WebOSAppRegistry?.launch("migration-guide");const markSeen=()=>{if(!cancelled&&result){try{localStorage.setItem("webos-migration-guide-seen-v1","1");}catch{/* Keep onboarding retryable when storage is unavailable. */}}};if(result&&typeof (result as Promise<unknown>).then==="function"){(result as Promise<unknown>).then(value=>{if(value)markSeen();}).catch(()=>{});}else markSeen();},700);return()=>{cancelled=true;window.clearTimeout(timer);};},[runtimeReady]);
   useEffect(()=>{window.closeLauncher=closeLauncher;return()=>{if(window.closeLauncher===closeLauncher)delete window.closeLauncher;}},[closeLauncher]);
   useEffect(()=>{
     const refresh=()=>setApps(window.WebOSAppRegistry?.all?.()||[]);
