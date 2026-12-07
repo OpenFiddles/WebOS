@@ -7,7 +7,7 @@ import { ExperimentalSettingsPanel } from "./ExperimentalSettingsPanel";
 type Tab = "appearance" | "desktop" | "accessibility" | "system" | "advanced" | "management" | "experimental";
 type Preferences = {
   theme: string; uiTheme: string; accent: string; wallpaper: string; customWallpaper: string;
-  reducedMotion: boolean; ambient: string; liquidGlass: boolean;
+  reducedMotion: boolean; ambient: string;
   desktopStyle: string; windowStyle: string; customWindowStyle: string; density: string; taskbarPosition: string;
   autoHideTaskbar: boolean; launcherLayout: string; dockVisible: boolean;
   interfaceMode: string; uiScale: number; highContrast: boolean; alwaysFullscreen: boolean;
