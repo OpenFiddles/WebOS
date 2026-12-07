@@ -2,15 +2,14 @@ import { useEffect, useState } from "react";
 import "./AppManagerApp.css";
 
 type AppRecord={id:string;name?:string;description?:string;icon?:string;runtimeType?:string;builtin?:boolean;dock?:boolean};
-declare global { interface Window { WebOSAppRegistry?: { all:()=>AppRecord[]; unregister:(id:string)=>boolean; isBuiltin:(id:string)=>boolean; launch:(id:string)=>unknown }; } }
-
 export function AppManagerApp(){
  const [apps,setApps]=useState<AppRecord[]>([]);
  const [busy,setBusy]=useState("");
  const [status,setStatus]=useState("Loading installed applications…");
  const refresh=()=>{
-  const items=window.WebOSAppRegistry?.all?.()||[];
-  setApps(items.map(app=>({...app,builtin:window.WebOSAppRegistry?.isBuiltin?.(app.id)||false})).sort((a,b)=>String(a.name||a.id).localeCompare(String(b.name||b.id))));
+  const registry=(window as any).WebOSAppRegistry;
+  const items=(registry?.all?.()||[]) as AppRecord[];
+  setApps(items.map(app=>({...app,builtin:registry?.isBuiltin?.(app.id)||false})).sort((a,b)=>String(a.name||a.id).localeCompare(String(b.name||b.id))));
   setStatus(items.length+" applications registered.");
  };
  useEffect(()=>{refresh();const update=()=>refresh();window.addEventListener("webos:apps-changed",update);return()=>window.removeEventListener("webos:apps-changed",update);},[]);
@@ -19,8 +18,10 @@ export function AppManagerApp(){
   if(!window.confirm("Uninstall "+(app.name||app.id)+"? Its application package will be removed."))return;
   setBusy(app.id);
   try{
-   if(window.WebOSWASM?.listApps){const packages=await window.WebOSWASM.listApps();if(packages.some(item=>item.id===app.id)){await window.WebOSWASM.uninstallApp(app.id);}else window.WebOSAppRegistry?.unregister(app.id);}
-   else window.WebOSAppRegistry?.unregister(app.id);
+   const registry=(window as any).WebOSAppRegistry;
+   const wasm=(window as any).WebOSWASM;
+   if(wasm?.listApps){const packages=await wasm.listApps();if(packages.some((item:any)=>item.id===app.id)){await wasm.uninstallApp(app.id);}else registry?.unregister(app.id);}
+   else registry?.unregister(app.id);
    refresh();setStatus("Uninstalled "+(app.name||app.id)+".");
   }catch(error){setStatus(error instanceof Error?error.message:"Could not uninstall the application.");}
   finally{setBusy("");}

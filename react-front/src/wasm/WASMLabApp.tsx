@@ -6,12 +6,6 @@ type ImportInfo = { module: string; name: string; kind: string };
 type ExportInfo = { name: string; kind: string };
 type SavedModule = { id: string; name: string; version?: string; description?: string; source?: string; kind?: string };
 
-declare global {
-  interface Window {
-    WabtModule?: () => Promise<any>;
-  }
-}
-
 function downloadBinary(name: string, bytes: ArrayBuffer) {
   const url=URL.createObjectURL(new Blob([bytes],{type:"application/wasm"}));
   const anchor=document.createElement("a");anchor.href=url;anchor.download=name;anchor.click();
@@ -43,13 +37,13 @@ export function WASMLabApp() {
     setStatus("Validated "+name+" · "+bytes.byteLength.toLocaleString()+" bytes.");
   };
   const loadWabt=async()=>{
-    if(!window.WabtModule)await new Promise<void>((resolve,reject)=>{
+    if(!(window as any).WabtModule)await new Promise<void>((resolve,reject)=>{
       const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/wabt@1.0.37/index.js";script.crossOrigin="anonymous";
       script.onload=()=>resolve();script.onerror=()=>reject(new Error("Could not load WABT. Check your connection."));
       document.head.appendChild(script);
     });
-    if(!window.WabtModule)throw new Error("WABT did not expose its browser API.");
-    return window.WabtModule();
+    if(!(window as any).WabtModule)throw new Error("WABT did not expose its browser API.");
+    return (window as any).WabtModule();
   };
   const compileWat=async()=>{
     setBusy(true);
