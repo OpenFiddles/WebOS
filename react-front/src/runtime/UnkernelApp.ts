@@ -186,7 +186,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       const access = await requestUnkernelAccess();
       if (disposed || runId !== generation) return;
       mount = createUnkernelMount(access);
-      say("[WebOS filesystem ready at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
+      say("[WebOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
       const config = readConfig();
       const servers = String(config.wispServers || DEFAULT_WISP).split(/[\r\n,]+/).map(value => value.trim()).filter(Boolean);
       if (config.network && !servers.length) throw new Error("Enter at least one Wisp server in Unkernel Settings.");
@@ -231,7 +231,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       });
       task = window.WebOS?.processes?.register?.({
         id: "linux-guest", name: "Unkernel · Debian 13", kind: "virtual-machine",
-        detail: "Linux guest with Wisp networking and the permissioned /mnt/webos mount"
+        detail: "Linux guest with Wisp networking and the permissioned /mnt/webos ↔ Explorer /Linux mount"
       }) || null;
       window.WebOSUnkernelRuntime = {
         getConfig: () => ({ ...config, wispServers: servers.join(",") }),

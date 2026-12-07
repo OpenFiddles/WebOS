@@ -78,10 +78,21 @@ export function ChappleApp() {
           });
 
         const { error: subscribeError } = await new Promise<{ error: Error | null }>(resolve => {
+          let settled = false;
+          const finish = (error: Error | null) => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(subscriptionTimer);
+            resolve({ error });
+          };
+          const subscriptionTimer = window.setTimeout(
+            () => finish(new Error("Chapple Realtime connection timed out. Check the Supabase private-channel policy.")),
+            12000
+          );
           channel!.subscribe((state, err) => {
-            if (state === "SUBSCRIBED") resolve({ error: null });
+            if (state === "SUBSCRIBED") finish(null);
             else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT" || state === "CLOSED") {
-              resolve({ error: err || new Error("Realtime connection failed: " + state) });
+              finish(err || new Error("Realtime connection failed: " + state));
             }
           });
         });

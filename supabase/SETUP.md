@@ -19,7 +19,29 @@ The WebOS Supabase project should contain `public.webos_cloud_data`. The migrati
 
 Keep Row Level Security enabled. Do not add public/anonymous access policies.
 
-## 3. Enable email authentication
+## 3. Enable authentication providers
+
+In Supabase → Authentication → Providers:
+
+- Enable Email authentication.
+- Enable Anonymous Sign-Ins for guest sessions and Chapple.
+- Enable Google, Discord, GitHub, and GitLab only after configuring each provider's OAuth credentials and callback URLs.
+
+Set the Supabase Auth Site URL to:
+
+`https://web-os-iota.vercel.app`
+
+Add that origin to the allowed redirect URLs. If you use Vercel preview deployments, add only the preview origins you intend to use.
+
+Email confirmation can remain enabled. New users may need to confirm their email before signing in.
+
+## 4. Configure Chapple global chat
+
+The SQL schema creates `public.chapple_global_messages`, authenticated-user Row Level Security policies, a private Realtime channel policy, and a database trigger that broadcasts new messages to `chapple:global`.
+
+Run the complete `supabase/schema.sql` in the Supabase SQL Editor. In Supabase → Realtime, ensure private-channel authorization is enabled. Do not add public/anonymous table policies; guest users receive an authenticated anonymous session.
+
+
 
 In Supabase → Authentication → Providers, enable Email.
 
@@ -31,7 +53,7 @@ Add that origin to the allowed redirect URLs. If you use Vercel preview deployme
 
 Email confirmation can remain enabled. New users may need to confirm their email before signing in.
 
-## 4. Use WebOS
+## 5. Use WebOS
 
 Open WebOS → Better Settings → Account & Cloud.
 
@@ -42,6 +64,6 @@ Open WebOS → Better Settings → Account & Cloud.
 
 Cloud backups are limited to 8 MB per upload. Sensitive files should not be included on shared devices. Supabase Row Level Security protects account rows, but backups are not end-to-end encrypted.
 
-## 5. Local fallback
+## 6. Local fallback
 
 If environment variables are missing, the Supabase library cannot load, or the service is unavailable, WebOS switches to local mode. Local files and preferences remain available. A failed cloud sign-in or sync does not delete local data.
