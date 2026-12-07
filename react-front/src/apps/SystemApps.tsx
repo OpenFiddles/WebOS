@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import * as FS from "../files/FilesystemService";
 import "./SystemApps.css";
 
@@ -35,7 +36,7 @@ const formatBytes = (bytes: number) => {
   while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
   return value.toFixed(value >= 10 ? 1 : 2) + " " + units[index];
 };
-function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return <section className="webos-system-panel"><header><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div></header>{children}</section>;
 }
 function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -179,7 +180,7 @@ export function CalculatorApp() {
       setAnswer(String(Number(value.toPrecision(12)))); setError("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Calculation failed."); }
   };
-  const press = (key: string) => { if (key === "=") return evaluate(); if (key === "C") { setExpression(""); setAnswer(""); setError(""); return; } if (key === "⌫") { setExpression(value => value.slice(0, -1)); return; } setExpression(value => (value + ({"×":"*","÷":"/","−":"-"} as Record<string,string>)[key] || key)); };
+  const press = (key: string) => { if (key === "=") return evaluate(); if (key === "C") { setExpression(""); setAnswer(""); setError(""); return; } if (key === "⌫") { setExpression(value => value.slice(0, -1)); return; } setExpression(value => value + (({"×":"*","÷":"/","−":"-"} as Record<string,string>)[key] || key)); };
   return <div className="webos-calculator"><div className="webos-calculator-screen"><small>{answer ? "Result" : "Enter a calculation"}</small><input aria-label="Calculator expression" value={expression} onChange={event => setExpression(event.target.value)} onKeyDown={event => { if (event.key === "Enter") evaluate(); }} placeholder="0"/><output aria-live="polite">{error || answer}</output></div><div className="webos-calculator-keys">{keys.map(key => <button key={key} type="button" className={key === "=" ? "equals" : ["÷","×","−","+","%","^"].includes(key) ? "operator" : ""} onClick={() => press(key)}>{key}</button>)}</div></div>;
 }
 

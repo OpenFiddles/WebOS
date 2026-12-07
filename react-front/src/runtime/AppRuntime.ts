@@ -13,6 +13,7 @@ import { PaintApp } from "../paint/PaintApp";
 import { WASMLabApp } from "../wasm/WASMLabApp";
 import { AppManagerApp } from "../appmanager/AppManagerApp";
 import { WorkspaceManagerApp } from "../shell/WorkspaceManager";
+import { AboutWebOSApp, CalculatorApp, HardwareManagerApp, NetworkManagerApp, StorageManagerApp, SystemMonitorApp, TaskManagerApp } from "../apps/SystemApps";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -407,6 +408,28 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     }
   }
   if (app.id === "workspaces") { const mount=document.createElement("div"); mount.className="webos-workspaces-mount h-full min-h-0"; const win=createWindow("Workspace Manager",mount); if(win){const root=createRoot(mount);root.render(createElement(WorkspaceManagerApp));const observer=new MutationObserver(()=>{if(!win.isConnected){root.unmount();observer.disconnect();}});observer.observe(document.getElementById("window-workspace")||document.body,{childList:true,subtree:true});} return win; }
+  if (app.id === "taskmanager" || app.id === "monitor" || app.id === "hardware" || app.id === "storage" || app.id === "network" || app.id === "calculator" || app.id === "about") {
+    const mounts: Record<string, { title: string; component: React.ComponentType }> = {
+      taskmanager: { title: "Task Manager", component: TaskManagerApp },
+      monitor: { title: "System Monitor", component: SystemMonitorApp },
+      hardware: { title: "Hardware Manager", component: HardwareManagerApp },
+      storage: { title: "Storage Manager", component: StorageManagerApp },
+      network: { title: "Network Manager", component: NetworkManagerApp },
+      calculator: { title: "Calculator", component: CalculatorApp },
+      about: { title: "About WebOS", component: AboutWebOSApp }
+    };
+    const definition = mounts[app.id];
+    const mount = document.createElement("div");
+    mount.className = "webos-system-app-mount h-full min-h-0";
+    const win = createWindow(definition.title, mount);
+    if (win) {
+      const root = createRoot(mount);
+      root.render(createElement(definition.component));
+      const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
+      observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+    }
+    return win;
+  }
   if (app.id === "unkernel") return launchUnkernel(createWindow);
   if (app.id === "wasm") {
     const mount=document.createElement("div");mount.className="webos-wasm-mount";

@@ -25,7 +25,7 @@ declare global {
       clear: (appId: string) => Promise<void>;
       estimate: (appId: string) => Promise<{ usage: number; quota: number | null }>;
     };
-    WebOSNotifications?: { notify: (title: string, message: string, options?: Record<string, unknown>) => Promise<boolean> };
+    WebOSNotifications?: { notify: (title: string, message: string, options?: Record<string, unknown>) => Promise<boolean>; open?: () => void; all?: () => unknown[]; clear?: () => void; requestDesktopPermission?: () => Promise<string>; desktopNotify?: (title: string, message: string) => boolean };
     createWindow?: (title: string, content: string | HTMLElement) => HTMLElement | null;
   }
 }
@@ -97,13 +97,19 @@ const hardwareService = {
   async gpuInfo() { const adapter = await (navigator as any).gpu?.requestAdapter?.(); return adapter ? { supported: true, features: [...adapter.features] } : { supported: false }; },
   async codecSupport(kind: "audio" | "video", config: Record<string, unknown>) { const media = (navigator as any).mediaCapabilities; if (!media) return { supported: false }; return kind === "audio" ? media.decodingInfo({ type: "file", audio: config }) : media.decodingInfo({ type: "file", video: config }); }
 };
+const requestDesktopPermission = async () => {
+  if (typeof Notification === "undefined") return "unsupported";
+  return Notification.requestPermission();
+};
+const desktopNotify = (title: string, message: string) => {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+  new Notification(String(title || "WebOS"), { body: String(message || "") });
+  return true;
+};
 const notify = async (title: string, message: string, options: Record<string, unknown> = {}) => {
   window.dispatchEvent(new CustomEvent("webos:notification", { detail: { title, message, options } }));
-  if (typeof Notification === "undefined") return false;
-  let permission = Notification.permission;
-  if (permission === "default") permission = await Notification.requestPermission();
-  if (permission === "granted") new Notification(title, { body: message, icon: typeof options.icon === "string" ? options.icon : undefined });
-  return permission === "granted";
+  if (options.desktop === true) return desktopNotify(title, message);
+  return true;
 };
 const toBlob = (data: ArrayBuffer | Uint8Array | Blob, mimeType = "application/octet-stream") => {
   if (data instanceof Blob) return data;
@@ -122,7 +128,7 @@ export function installAppCompatibility() {
   window.WebOSPermissions = permissionService;
   window.WebOSFileSystem = fileSystemBridge;
   window.WebOSAppStorage = appStorage;
-  window.WebOSNotifications = { notify };
+  window.WebOSNotifications = { notify, requestDesktopPermission, desktopNotify };
   (window as any).WebOS = {
     ...((window as any).WebOS || {}),
     system: { getInfo: systemInfo },
