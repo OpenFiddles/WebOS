@@ -410,7 +410,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     if(win){const root=createRoot(mount);root.render(createElement(AppManagerApp));const observer=new MutationObserver(()=>{if(!win.isConnected){root.unmount();observer.disconnect();}});observer.observe(document.getElementById("window-workspace")||document.body,{childList:true,subtree:true});}
     return win;
   }
-  if (app.id === "paint") {  if (app.id === "paint") {
+  if (app.id === "paint") {
     const mount = document.createElement("div");
     mount.className = "webos-paint-mount";
     const win = createWindow("Paint", mount);
