@@ -38,16 +38,18 @@ function webosPath(path: string): string {
   return relative === "/" ? "/Linux" : "/Linux" + relative;
 }
 function readDecision(permission: string): "granted" | "denied" | "prompt" {
+  const shared = window.WebOSPermissions?.query(APP_ID, permission);
+  if (shared === "granted" || shared === "denied") return shared;
   try {
     const saved = JSON.parse(localStorage.getItem(PERMISSION_KEY) || "{}");
-    const value = saved[APP_ID + ":" + permission];
-    return value === "granted" || value === "denied" ? value : "prompt";
+    return saved[APP_ID + ":" + permission] === "granted" ? "granted" : "prompt";
   } catch { return "prompt"; }
 }
 async function requestPermission(permission: string, title: string, reason: string): Promise<boolean> {
-  const state = readDecision(permission);
-  if (state === "granted") return true;
-  if (state === "denied") throw new Error("Permission denied: " + permission);
+  if (readDecision(permission) === "granted") return true;
+  if (window.WebOSPermissions) {
+    return window.WebOSPermissions.request(APP_ID, permission, title + "\n\n" + reason);
+  }
   const allowed = window.confirm(title + "\n\n" + reason + "\n\nAllow Unkernel to access this capability?");
   try {
     const saved = JSON.parse(localStorage.getItem(PERMISSION_KEY) || "{}");
