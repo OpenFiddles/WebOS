@@ -59,7 +59,7 @@ function buildCss(profile: Profile): string {
       const safe = safeValue(property.id, value);
       if (safe === null) return [];
       if (property.id === "blur") return ["backdrop-filter:blur(" + safe + "px)", "-webkit-backdrop-filter:blur(" + safe + "px)"];
-      return [cssNames[property.id] + ":" + safe + (property.unit === "px" ? "px" : property.unit === "%" && property.id === "opacity" ? "" : "")];
+      return [cssNames[property.id] + ":" + (property.id === "opacity" ? String(Number(safe) / 100) : safe) + (property.unit === "px" ? "px" : "")];
     });
     return declarations.length ? target.selector + "{" + declarations.join(";") + "}" : "";
   }).filter(Boolean).join("\n");
