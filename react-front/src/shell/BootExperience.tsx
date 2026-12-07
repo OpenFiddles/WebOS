@@ -80,8 +80,14 @@ function loadTurnstile(): Promise<void> {
   return turnstileLoadPromise;
 }
 
+function activateFilesystemProfile(userId: string) {
+  const profile = String(userId || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 96) || "default";
+  try { localStorage.setItem("webos-current-user", profile); } catch { /* Local storage may be unavailable. */ }
+}
+
 function continueWithResult(result: CloudAuthResult, onContinue: () => void): boolean {
   if (!result.user || !result.session) return false;
+  activateFilesystemProfile(result.user.id);
   sessionStorage.setItem("webos-session", result.user.email || result.user.id || "webos-account");
   onContinue();
   return true;
@@ -137,6 +143,7 @@ export function BootExperience({ onContinue }: Props) {
         const next = window.WebOSCloud?.getStatus() || { mode: "local" as const, message: "Cloud services are unavailable." };
         setCloud(next);
         if (next.user) {
+          activateFilesystemProfile(next.user.id);
           sessionStorage.setItem("webos-session", next.user.email || next.user.id);
           onContinue();
           return;
@@ -276,6 +283,7 @@ export function BootExperience({ onContinue }: Props) {
   });
 
   const continueLocal = () => {
+    activateFilesystemProfile("local");
     sessionStorage.setItem("webos-session", "local-session");
     onContinue();
   };
@@ -326,84 +334,66 @@ export function BootExperience({ onContinue }: Props) {
   }
 
   return (
-    <main className="webos-auth-screen webos-auth-screen-new">
-      <section className="webos-auth-layout" aria-label="WebOS account sign in">
-        <aside className="webos-auth-intro">
-          <div className="webos-auth-wordmark">WebOS<span>.</span></div>
-          <div className="webos-auth-intro-content">
-            <div className="webos-auth-kicker"><span /> YOUR SPACE. YOUR SYSTEM.</div>
-            <h1>A whole<br /><em>desktop</em><br />starts here.</h1>
-            <p>Your workspace, apps, and files — brought together in one place.</p>
+    <main className="webos-auth-screen webos-auth-screen-v2">
+      <section className="webos-auth-card-v2" aria-label="WebOS account sign in">
+        <header className="webos-auth-v2-brand-row">
+          <div className="webos-auth-v2-brand">
+            <span className="webos-auth-v2-mark" aria-hidden="true">W</span>
+            <span><strong>WebOS</strong><small>BY OPENFIDDLES</small></span>
           </div>
-          <div className="webos-auth-feature">
-            <div className="webos-auth-feature-icon" aria-hidden="true"><span /><span /><span /></div>
-            <div><strong>One environment.</strong><small>Built around the way you work.</small></div>
-          </div>
-          <div className="webos-auth-intro-footer"><span>WEBOS PLATFORM</span><span>PERSONAL EDITION</span></div>
-          <div className="webos-auth-orbit webos-auth-orbit-one" aria-hidden="true" />
-          <div className="webos-auth-orbit webos-auth-orbit-two" aria-hidden="true" />
-        </aside>
-
-        <div className="webos-auth-panel">
-          <div className="webos-auth-mobile-brand">WebOS<span>.</span></div>
-          <div className="webos-auth-panel-top"><span>ACCOUNT ACCESS</span><span className="webos-auth-secure"><i /> SECURE CONNECTION</span></div>
-          <div className="webos-auth-heading">
-            <div className="webos-auth-step">01 <span>/ 01</span></div>
-            <h2>{mode === "signin" ? "Welcome back." : "Create your account."}</h2>
-            <p>{mode === "signin" ? "Sign in to pick up where you left off." : "Set up your WebOS account to get started."}</p>
-          </div>
-
-          <form className="webos-auth-form-new" onSubmit={submit}>
-            {mode === "signup" && (
-              <label className="webos-auth-field">
-                <span>DISPLAY NAME <small>OPTIONAL</small></span>
-                <input type="text" autoComplete="nickname" maxLength={48} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder="How should WebOS address you?" />
-              </label>
-            )}
-            <label className="webos-auth-field">
-              <span>EMAIL ADDRESS</span>
-              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} placeholder="you@example.com" />
-            </label>
-            <label className="webos-auth-field">
-              <span>PASSWORD</span>
-              <div className="webos-auth-password-wrap">
-                <input type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} placeholder={mode === "signin" ? "Enter your password" : "At least 8 characters"} />
-                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? "HIDE" : "SHOW"}</button>
-              </div>
-            </label>
-            {mode === "signin" && <button className="webos-auth-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
-            <button className="webos-auth-primary webos-auth-submit" type="submit" disabled={busy}>
-              {busy ? "PLEASE WAIT…" : mode === "signin" ? "SIGN IN TO WEBOS" : "CREATE ACCOUNT"}
-              <span aria-hidden="true">→</span>
-            </button>
-          </form>
-
-          <div className="webos-auth-switch">
-            {mode === "signin" ? "New to WebOS?" : "Already have an account?"}
-            <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); setPassword(""); setShowPassword(false); }} disabled={busy}>
-              {mode === "signin" ? "Create an account" : "Sign in instead"}
-            </button>
-          </div>
-
-          <div className="webos-auth-or"><span>OR CONTINUE WITH</span></div>
-          <div className="webos-auth-providers-new">
-            {providers.map((provider) => (
-              <button key={provider.id} type="button" onClick={() => signInWithProvider(provider.id)} disabled={busy}>
-                <span className={`webos-auth-provider-mark provider-${provider.id}`} aria-hidden="true">{provider.mark}</span>
-                {provider.label}
-              </button>
-            ))}
-          </div>
-
-          <p className={`webos-auth-message-new${message ? " has-message" : ""}`} role="status" aria-live="polite">{message}</p>
-          <div className="webos-auth-bottom-actions">
-            <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <span aria-hidden="true">↗</span></button>
-            <button type="button" onClick={continueLocal}>Use local mode</button>
-          </div>
-          <p className="webos-auth-legal">By continuing, you agree to use WebOS in accordance with its applicable terms.</p>
+          <span className="webos-auth-v2-secure"><i /> SECURE</span>
+        </header>
+        <div className="webos-auth-v2-heading">
+          <p className="webos-auth-v2-eyebrow">{mode === "signin" ? "YOUR WORKSPACE AWAITS" : "GET STARTED WITH WEBOS"}</p>
+          <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
+          <p>{mode === "signin" ? "Sign in to continue to your desktop." : "One account for your workspace, apps, and files."}</p>
         </div>
+        <form className="webos-auth-v2-form" onSubmit={submit}>
+          {mode === "signup" && (
+            <label className="webos-auth-v2-field">
+              <span>Display name <small>OPTIONAL</small></span>
+              <input type="text" autoComplete="nickname" maxLength={48} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder="Your name" />
+            </label>
+          )}
+          <label className="webos-auth-v2-field">
+            <span>Email address</span>
+            <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} placeholder="you@example.com" />
+          </label>
+          <label className="webos-auth-v2-field">
+            <span>Password</span>
+            <div className="webos-auth-v2-password">
+              <input type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} placeholder={mode === "signin" ? "Enter your password" : "At least 8 characters"} />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? "Hide" : "Show"}</button>
+            </div>
+          </label>
+          {mode === "signin" && <button className="webos-auth-v2-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
+          <button className="webos-auth-v2-submit" type="submit" disabled={busy}>
+            <span>{busy ? "Please wait…" : mode === "signin" ? "Sign in to WebOS" : "Create account"}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <div className="webos-auth-v2-switch">
+          <span>{mode === "signin" ? "New to WebOS?" : "Already have an account?"}</span>
+          <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); setPassword(""); setShowPassword(false); }} disabled={busy}>
+            {mode === "signin" ? "Create an account" : "Sign in"}
+          </button>
+        </div>
+        <div className="webos-auth-v2-divider"><span>OR CONTINUE WITH</span></div>
+        <div className="webos-auth-v2-providers">
+          {providers.map((provider) => (
+            <button key={provider.id} type="button" onClick={() => signInWithProvider(provider.id)} disabled={busy}>
+              <span className={"webos-auth-v2-provider-mark provider-" + provider.id} aria-hidden="true">{provider.mark}</span>
+              {provider.label}
+            </button>
+          ))}
+        </div>
+        <p className={"webos-auth-v2-message" + (message ? " has-message" : "")} role="status" aria-live="polite">{message}</p>
+        <div className="webos-auth-v2-alternatives">
+          <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <span aria-hidden="true">↗</span></button>
+          <button type="button" onClick={continueLocal} disabled={busy}>Use local mode</button>
+        </div>
+        <p className="webos-auth-v2-legal">A literal OS in the browser. Your workspace, with real Linux.</p>
       </section>
-
       {captchaVisible && (
         <div className="webos-captcha-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCaptcha(); }}>
           <section className="webos-captcha-dialog" role="dialog" aria-modal="true" aria-labelledby="webos-captcha-title">

@@ -286,3 +286,56 @@
 @media(max-width:760px){.webos-auth-screen-new{padding:0;background:#151d26}.webos-auth-layout{grid-template-columns:minmax(0,1fr);width:100%;min-height:100dvh;border:0;border-radius:0;box-shadow:none}.webos-auth-intro{display:none}.webos-auth-panel{justify-content:center;width:min(100%,510px);min-height:100dvh;margin:0 auto;padding:28px clamp(22px,7vw,40px) calc(24px + env(safe-area-inset-bottom))}.webos-auth-mobile-brand{display:block;margin-bottom:34px}.webos-auth-panel-top{font-size:8px}.webos-auth-heading{margin:25px 0 22px}.webos-auth-providers-new{grid-template-columns:repeat(2,minmax(0,1fr))}.webos-auth-providers-new button{height:42px}.webos-auth-legal{margin-top:14px}}
 @media(max-height:700px) and (min-width:761px){.webos-auth-panel{padding-top:24px;padding-bottom:24px}.webos-auth-heading{margin:20px 0 17px}.webos-auth-or{margin:14px 0 9px}.webos-auth-legal{margin-top:10px}.webos-auth-intro-content{margin:28px 0}}
 @media(prefers-reduced-motion:reduce){.webos-auth-submit,.webos-auth-providers-new button{transition:none}}
+
+
+/* WebOS account gateway refresh — compact, responsive and focused. */
+.webos-auth-screen-v2{padding:24px;background:radial-gradient(ellipse at 16% 12%,rgba(89,126,164,.20),transparent 38%),radial-gradient(ellipse at 86% 88%,rgba(199,128,99,.14),transparent 36%),#0b1119;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.webos-auth-card-v2{width:min(100%,470px);max-height:calc(100dvh - 40px);overflow:auto;padding:clamp(24px,4.5vw,38px);border:1px solid rgba(193,211,229,.14);border-radius:22px;background:linear-gradient(155deg,rgba(25,36,49,.98),rgba(17,25,36,.98));box-shadow:0 30px 100px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.035);scrollbar-width:thin;scrollbar-color:#53677b transparent}
+.webos-auth-v2-brand-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.webos-auth-v2-brand{display:flex;align-items:center;gap:11px}
+.webos-auth-v2-mark{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.15);border-radius:13px;background:linear-gradient(145deg,#6d91b5,#395775);color:#fff;font-size:21px;font-weight:850;letter-spacing:-.08em;box-shadow:0 8px 24px rgba(70,116,158,.2)}
+.webos-auth-v2-brand strong,.webos-auth-v2-brand small{display:block}
+.webos-auth-v2-brand strong{color:#f3f6fa;font-size:17px;font-weight:800;letter-spacing:-.055em}
+.webos-auth-v2-brand small{margin-top:3px;color:#8396aa;font:700 8px ui-monospace,monospace;letter-spacing:.14em}
+.webos-auth-v2-secure{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid rgba(125,184,153,.2);border-radius:99px;color:#a9cdb7;font:700 8px ui-monospace,monospace;letter-spacing:.08em}
+.webos-auth-v2-secure i{width:6px;height:6px;border-radius:50%;background:#66c493;box-shadow:0 0 10px #66c49380}
+.webos-auth-v2-heading{margin:31px 0 23px}
+.webos-auth-v2-eyebrow{margin:0 0 10px;color:#91a8bf;font:700 9px ui-monospace,monospace;letter-spacing:.14em}
+.webos-auth-v2-heading h1{margin:0;color:#f2f5f9;font-size:clamp(29px,6vw,36px);font-weight:760;letter-spacing:-.065em;line-height:1.08}
+.webos-auth-v2-heading>p:last-child{margin:9px 0 0;color:#9eacbb;font-size:13px;line-height:1.55}
+.webos-auth-v2-form{display:grid;gap:14px}
+.webos-auth-v2-field{display:grid;gap:7px;color:#d8e1ea;font-size:11px;font-weight:650}
+.webos-auth-v2-field>span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.webos-auth-v2-field>span small{color:#73879a;font-size:8px;font-weight:700;letter-spacing:.08em}
+.webos-auth-v2-field input{width:100%;height:47px;padding:0 13px;border:1px solid #3a4a5b;border-radius:10px;outline:0;background:#0e1721;color:#f4f7fa;font:13px system-ui;transition:border-color .16s,box-shadow .16s}
+.webos-auth-v2-field input::placeholder{color:#718294}
+.webos-auth-v2-field input:focus{border-color:#83a9cc;box-shadow:0 0 0 3px rgba(116,163,204,.16)}
+.webos-auth-v2-field input:disabled{opacity:.65}
+.webos-auth-v2-password{position:relative}
+.webos-auth-v2-password input{padding-right:68px}
+.webos-auth-v2-password button{position:absolute;top:50%;right:9px;transform:translateY(-50%);padding:6px;border:0;background:transparent;color:#a9c6df;font-size:10px;font-weight:700;cursor:pointer}
+.webos-auth-v2-forgot{justify-self:end;margin-top:-7px;padding:1px 0;border:0;background:transparent;color:#a9c6df;font-size:10px;cursor:pointer}
+.webos-auth-v2-submit{display:flex;align-items:center;justify-content:space-between;gap:12px;height:48px;margin-top:3px;padding:0 15px;border:1px solid #a8c5df;border-radius:10px;background:linear-gradient(105deg,#b9d2e7,#8daecc);color:#14202b;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(106,149,188,.16);transition:filter .15s,transform .15s}
+.webos-auth-v2-submit:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.webos-auth-v2-submit>span:last-child{font-size:19px;font-weight:400}
+.webos-auth-v2-submit:disabled{opacity:.55;cursor:wait}
+.webos-auth-v2-switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:15px;color:#94a5b5;font-size:11px}
+.webos-auth-v2-switch button{padding:0;border:0;background:transparent;color:#c0d8ec;font-size:11px;font-weight:700;cursor:pointer}
+.webos-auth-v2-divider{display:flex;align-items:center;gap:11px;margin:21px 0 11px;color:#788b9e;font:700 8px ui-monospace,monospace;letter-spacing:.12em}
+.webos-auth-v2-divider:before,.webos-auth-v2-divider:after{height:1px;flex:1;background:#344454;content:""}
+.webos-auth-v2-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.webos-auth-v2-providers button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;height:42px;padding:0 10px;border:1px solid #3a4a5b;border-radius:10px;background:#1b2937;color:#e3ebf2;font-size:11px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s}
+.webos-auth-v2-providers button:hover:not(:disabled){border-color:#69839b;background:#233548}
+.webos-auth-v2-providers button:disabled{opacity:.5;cursor:wait}
+.webos-auth-v2-provider-mark{width:19px;height:19px;display:grid;place-items:center;border-radius:6px;font-size:10px;font-weight:800}
+.webos-auth-v2-message{margin:11px 0 0;color:#ffc2aa;font-size:11px;line-height:1.5}
+.webos-auth-v2-message:not(.has-message){display:none}
+.webos-auth-v2-alternatives{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;padding-top:13px;border-top:1px solid #2d3d4c}
+.webos-auth-v2-alternatives button{padding:3px 0;border:0;background:transparent;color:#aebdca;font-size:10px;font-weight:600;cursor:pointer}
+.webos-auth-v2-alternatives button:first-child{color:#c2d9ec}
+.webos-auth-v2-alternatives button:disabled,.webos-auth-v2-switch button:disabled{opacity:.5;cursor:wait}
+.webos-auth-v2-legal{margin:16px 0 0;color:#708296;text-align:center;font-size:9px;line-height:1.5}
+.webos-auth-card-v2 button:focus-visible{outline:2px solid #a8c5df;outline-offset:3px}
+@media(max-width:520px){.webos-auth-screen-v2{padding:14px}.webos-auth-card-v2{max-height:calc(100dvh - 28px);padding:23px 20px;border-radius:18px}.webos-auth-v2-heading{margin:25px 0 19px}.webos-auth-v2-providers button{height:43px}}
+@media(max-height:680px){.webos-auth-screen-v2{padding:12px}.webos-auth-card-v2{max-height:calc(100dvh - 24px);padding:20px 24px}.webos-auth-v2-heading{margin:18px 0 14px}.webos-auth-v2-divider{margin:14px 0 9px}.webos-auth-v2-alternatives{margin-top:11px;padding-top:9px}.webos-auth-v2-legal{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){.webos-auth-v2-submit,.webos-auth-v2-providers button{transition:none}}
