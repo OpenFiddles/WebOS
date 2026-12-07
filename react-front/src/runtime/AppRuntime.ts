@@ -28,6 +28,7 @@ type AppRegistry = {
   exportManifest: () => Record<string, unknown>;
   downloadManifest: () => Record<string, unknown>;
   validateManifest: (data: any) => AppDefinition[];
+  restoreWindows: () => Promise<void>;
 };
 declare global {
   interface Window {
