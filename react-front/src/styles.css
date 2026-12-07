@@ -366,3 +366,98 @@
 @media(max-width:430px){.webos-auth-screen-v2{padding:8px}.webos-auth-shell{border-radius:16px}.webos-auth-hero{padding:17px 18px 13px}.webos-auth-hero-copy h1{font-size:23px}.webos-auth-card-v2{padding:21px 18px 23px}.webos-auth-v2-providers{gap:7px}.webos-auth-v2-providers button{height:40px;font-size:10px}.webos-auth-v2-alternatives{align-items:flex-start;flex-direction:column;gap:8px}}
 @media(max-height:720px) and (min-width:821px){.webos-auth-shell{min-height:0}.webos-auth-hero{padding-top:25px}.webos-auth-hero-copy{margin-top:25px}.webos-auth-preview{margin-bottom:12px}.webos-auth-card-v2{padding-top:24px;padding-bottom:24px}.webos-auth-v2-heading{margin:12px 0 15px}.webos-auth-v2-divider{margin:15px 0 9px}.webos-auth-v2-legal{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){.webos-auth-preview{transform:none}}
+
+
+/* Responsive shell contract: boot, account gateway, and verification must fit
+   the actual browser viewport, including mobile browser chrome and safe areas. */
+:root{--webos-vh:100vh}
+@supports(height:100dvh){:root{--webos-vh:100dvh}}
+html,body,#root{min-width:0;min-height:0}
+.webos-boot-screen,.webos-auth-screen{
+  width:100%;width:100vw;min-width:0;min-height:var(--webos-vh);
+  padding:clamp(12px,3vw,32px);
+  padding-top:max(clamp(12px,3vw,32px),env(safe-area-inset-top));
+  padding-right:max(clamp(12px,3vw,32px),env(safe-area-inset-right));
+  padding-bottom:max(clamp(12px,3vw,32px),env(safe-area-inset-bottom));
+  padding-left:max(clamp(12px,3vw,32px),env(safe-area-inset-left));
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.webos-boot-screen{min-height:var(--webos-vh);align-content:center;justify-items:center;gap:clamp(12px,2.5vh,20px)}
+.webos-boot-mark{font-size:clamp(2.25rem,9vw,5rem);line-height:1;max-width:100%;overflow-wrap:anywhere}
+.webos-boot-screen p{max-width:min(90vw,36rem);font-size:clamp(11px,2.5vw,14px);line-height:1.5;overflow-wrap:anywhere}
+.webos-boot-version{max-width:90vw;font-size:clamp(7px,1.8vw,9px);letter-spacing:clamp(.08em,.5vw,.17em);text-align:center;overflow-wrap:anywhere}
+.webos-boot-track{width:min( min(230px,72vw), 32rem);max-width:100%}
+.webos-auth-screen{min-height:var(--webos-vh);align-items:center;justify-content:center}
+.webos-auth-screen-v2{min-height:var(--webos-vh);height:auto}
+.webos-auth-shell{min-width:0;min-height:0;max-width:100%;max-height:calc(var(--webos-vh) - 2 * clamp(12px,3vw,32px))}
+.webos-auth-hero,.webos-auth-card-v2{min-width:0;min-height:0}
+.webos-auth-card-v2{overscroll-behavior:contain;overflow-x:hidden;overflow-y:auto}
+.webos-auth-v2-form,.webos-auth-v2-field,.webos-auth-v2-password{min-width:0}
+.webos-auth-v2-field input{min-width:0;max-width:100%;font-size:16px}
+.webos-auth-v2-providers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.webos-auth-v2-providers button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.webos-auth-screen-local{min-height:var(--webos-vh)}
+.webos-auth-local-card{width:min(100%,440px);max-height:calc(var(--webos-vh) - 24px);overflow-y:auto;overscroll-behavior:contain}
+.webos-captcha-backdrop{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overflow:auto}
+.webos-captcha-dialog{width:min(430px,100%);max-height:calc(var(--webos-vh) - 24px);overflow:auto;overscroll-behavior:contain}
+.webos-captcha-challenge{min-width:0;max-width:100%;overflow-x:auto}
+@media(max-width:820px){
+  .webos-auth-screen-v2{height:auto;min-height:var(--webos-vh);align-items:flex-start}
+  .webos-auth-shell{width:min(100%,560px);height:auto;max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);overflow:visible}
+  .webos-auth-hero,.webos-auth-card-v2{width:100%;min-width:0}
+  .webos-auth-card-v2{max-height:none;overflow:visible}
+}
+@media(max-width:520px){
+  .webos-boot-screen{gap:14px}
+  .webos-auth-screen-v2{padding:0;display:block}
+  .webos-auth-shell{width:100%;min-height:var(--webos-vh);border:0;border-radius:0;box-shadow:none}
+  .webos-auth-hero{border-radius:0}
+  .webos-auth-card-v2{padding-bottom:max(23px,env(safe-area-inset-bottom))}
+  .webos-auth-screen-local{display:flex;align-items:center}
+  .webos-auth-local-card{max-height:calc(var(--webos-vh) - 24px)}
+  .webos-auth-v2-brand-row{flex-wrap:wrap}
+  .webos-auth-v2-secure{max-width:100%;white-space:normal}
+}
+@media(max-width:360px){
+  .webos-auth-hero{padding-left:15px;padding-right:15px}
+  .webos-auth-card-v2{padding-left:15px;padding-right:15px}
+  .webos-auth-v2-providers{grid-template-columns:minmax(0,1fr)}
+  .webos-auth-v2-alternatives{flex-wrap:wrap}
+  .webos-auth-v2-heading h1{font-size:clamp(25px,8vw,32px)}
+}
+@media(max-height:760px) and (min-width:821px){
+  .webos-auth-screen-v2{align-items:flex-start}
+  .webos-auth-shell{height:auto;min-height:0;max-height:calc(var(--webos-vh) - 24px)}
+  .webos-auth-hero{padding-top:clamp(16px,3vh,28px);padding-bottom:16px}
+  .webos-auth-hero-copy{margin:clamp(12px,3vh,28px) 0 14px}
+  .webos-auth-preview{max-height:150px}
+  .webos-auth-preview-body{height:125px}
+  .webos-auth-hero-features{margin-bottom:8px}
+  .webos-auth-card-v2{height:100%;max-height:calc(var(--webos-vh) - 24px);padding-top:clamp(16px,3vh,28px);padding-bottom:clamp(16px,3vh,28px)}
+}
+@media(max-height:620px) and (min-width:521px){
+  .webos-auth-screen-v2{align-items:flex-start}
+  .webos-auth-shell{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);max-height:calc(var(--webos-vh) - 16px);min-height:0}
+  .webos-auth-hero{padding:14px 18px}
+  .webos-auth-hero-copy{margin:12px 0}
+  .webos-auth-preview,.webos-auth-hero-features,.webos-auth-hero-footer{display:none}
+  .webos-auth-card-v2{max-height:calc(var(--webos-vh) - 16px);padding:14px 22px}
+  .webos-auth-v2-brand-row{margin-bottom:8px}
+  .webos-auth-v2-heading{margin:8px 0 12px}
+  .webos-auth-v2-divider{margin:12px 0 8px}
+  .webos-auth-v2-alternatives{margin-top:8px;padding-top:8px}
+  .webos-auth-v2-legal{margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .webos-boot-screen{gap:10px}
+  .webos-boot-mark{font-size:clamp(30px,8vh,52px)}
+  .webos-auth-screen-v2{padding:8px}
+  .webos-auth-shell{max-height:calc(var(--webos-vh) - 16px)}
+  .webos-auth-hero-copy h1{font-size:clamp(22px,6vh,34px)}
+  .webos-auth-card-v2{padding-top:10px;padding-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .webos-boot-track span{animation:none;width:100%}
+  .webos-auth-shell,.webos-auth-card-v2{scroll-behavior:auto}
+}
