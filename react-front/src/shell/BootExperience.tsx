@@ -80,14 +80,20 @@ function loadTurnstile(): Promise<void> {
   return turnstileLoadPromise;
 }
 
-function activateFilesystemProfile(userId: string) {
+async function activateFilesystemProfile(userId: string) {
   const profile = String(userId || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 96) || "default";
-  try { localStorage.setItem("webos-current-user", profile); } catch { /* Local storage may be unavailable. */ }
+  try {
+    const filesystem = await import("../files/FilesystemService");
+    await filesystem.activateProfile(profile);
+  } catch (error) {
+    console.warn("[WebOS filesystem] Profile switch or legacy migration failed:", error);
+    try { localStorage.setItem("webos-current-user", profile); } catch { /* Local storage may be unavailable. */ }
+  }
 }
 
-function continueWithResult(result: CloudAuthResult, onContinue: () => void): boolean {
+async function continueWithResult(result: CloudAuthResult, onContinue: () => void): Promise<boolean> {
   if (!result.user || !result.session) return false;
-  activateFilesystemProfile(result.user.id);
+  await activateFilesystemProfile(result.user.id);
   sessionStorage.setItem("webos-session", result.user.email || result.user.id || "webos-account");
   onContinue();
   return true;
@@ -143,7 +149,7 @@ export function BootExperience({ onContinue }: Props) {
         const next = window.WebOSCloud?.getStatus() || { mode: "local" as const, message: "Cloud services are unavailable." };
         setCloud(next);
         if (next.user) {
-          activateFilesystemProfile(next.user.id);
+          await activateFilesystemProfile(next.user.id);
           sessionStorage.setItem("webos-session", next.user.email || next.user.id);
           onContinue();
           return;
@@ -252,8 +258,8 @@ export function BootExperience({ onContinue }: Props) {
         ? await cloudApi.signIn(email.trim().toLowerCase(), password, token)
         : await cloudApi.signUp(email.trim().toLowerCase(), password, name.trim(), token);
       if (mode === "signin") {
-        if (!continueWithResult(result, onContinue)) throw new Error("Sign-in did not return an active session. Please try again.");
-      } else if (!continueWithResult(result, onContinue)) {
+        if (!await continueWithResult(result, onContinue)) throw new Error("Sign-in did not return an active session. Please try again.");
+      } else if (!await continueWithResult(result, onContinue)) {
         setMessage("Your account was created. Check your email to confirm it, then return here to sign in.");
         setMode("signin");
         setPassword("");
@@ -282,8 +288,8 @@ export function BootExperience({ onContinue }: Props) {
     setMessage("If an account exists for that address, a password reset email will be sent.");
   });
 
-  const continueLocal = () => {
-    activateFilesystemProfile("local");
+  const continueLocal = async () => {
+    await activateFilesystemProfile("local");
     sessionStorage.setItem("webos-session", "local-session");
     onContinue();
   };
