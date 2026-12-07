@@ -26,15 +26,16 @@ export function LiquidGlassSurface({
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     onPointerMove?.(event);
     if (!settings.enabled || !settings.magneticDroplet || !droplet || event.pointerType === "touch") return;
-    const bounds = boundsRef.current?.getBoundingClientRect();
-    if (!bounds) return;
+    const boundsElement = boundsRef.current;
+    if (!boundsElement) return;
+    const bounds = boundsElement.getBoundingClientRect();
     const px = event.clientX - bounds.left;
     const py = event.clientY - bounds.top;
     const threshold = 30 + settings.viscosity * 0.6;
     let targetX = px;
     let targetY = py;
     let stretch = false;
-    const targets = Array.from(boundsRef.current.querySelectorAll<HTMLElement>("[data-liquid-target]"));
+    const targets = Array.from(boundsElement.querySelectorAll<HTMLElement>("[data-liquid-target]"));
     let nearestDistance = Number.POSITIVE_INFINITY;
     for (const target of targets) {
       const rect = target.getBoundingClientRect();
