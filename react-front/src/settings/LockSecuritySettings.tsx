@@ -1,14 +1,14 @@
 import {useEffect,useState} from "react";
 import "./LockSecuritySettings.css";
-type LockApi={configure:(mode:string,secret:string)=>Promise<boolean>;lock:()=>boolean;isConfigured:()=>boolean;getMode:()=>string|null};
+type LockApi={configure:(mode:string,secret:string)=>Promise<boolean>;lock:()=>boolean;isConfigured:()=>boolean;getMode:()=>string|null;remove:()=>void};
 const KEY="webos-lock-config";
 export function LockSecuritySettings(){
  const [mode,setMode]=useState("pin"),[pin,setPin]=useState(""),[pattern,setPattern]=useState<number[]>([]),[startup,setStartup]=useState(false),[configured,setConfigured]=useState(false),[status,setStatus]=useState("This is a local session convenience lock, not device authentication.");
  const api=()=> (window as unknown as {WebOSLock?:LockApi}).WebOSLock;
  useEffect(()=>{setMode(api()?.getMode()||"pin");setConfigured(api()?.isConfigured()||false);setStartup(localStorage.getItem("webos-lock-on-startup")==="true");},[]);
  const toggleStartup=(v:boolean)=>{setStartup(v);localStorage.setItem("webos-lock-on-startup",String(v));};
- const save=async()=>{try{const secret=mode==="pin"?pin:mode==="pattern"?pattern.join("-"):"";if(mode==="pattern"&&pattern.length<4)throw Error("Select at least four different pattern dots.");await api()?.configure(mode,secret);setPin("");setPattern([]);setConfigured(true);setStatus(mode==="swipe"?"Swipe convenience lock saved.":"Lock method saved on this device.");}catch(e){setStatus(e instanceof Error?e.message:"Could not save lock method.");}};
- const remove=()=>{localStorage.removeItem(KEY);localStorage.removeItem("webos-lock-on-startup");setStartup(false);setConfigured(false);setMode("pin");setStatus("Local session lock removed.");};
+ const save=async()=>{try{const service=api();if(!service)throw Error("The session-lock service is unavailable. Reload WebOS and try again.");const secret=mode==="pin"?pin:mode==="pattern"?pattern.join("-"):"";if(mode==="pin"&&pin.trim().length<4)throw Error("PIN must contain at least four characters.");if(mode==="pattern"&&pattern.length<4)throw Error("Select at least four different pattern dots.");if(!await service.configure(mode,secret))throw Error("The session-lock service did not save the configuration.");setPin("");setPattern([]);setConfigured(true);setStatus(mode==="swipe"?"Swipe convenience lock saved.":"Lock method saved on this device.");}catch(e){setStatus(e instanceof Error?e.message:"Could not save lock method.");}};
+ const remove=()=>{try{const service=api();if(!service)throw Error("The session-lock service is unavailable.");service.remove();setStartup(false);setConfigured(false);setMode("pin");setStatus("Local session lock removed.");}catch(e){setStatus(e instanceof Error?e.message:"Could not remove lock.");}};
  const lockNow=()=>{if(!api()?.lock())setStatus("Save a lock method first.");};
  return <section className="wlk-card"><h2>Lock &amp; Security</h2><p>Set a local lock screen for casual privacy when WebOS is left unattended.</p>
  <label>Lock method<select value={mode} onChange={e=>{setMode(e.target.value);setPattern([]);}}><option value="pin">PIN / passcode</option><option value="pattern">3×3 pattern</option><option value="swipe">Swipe to unlock (no passcode)</option></select></label>

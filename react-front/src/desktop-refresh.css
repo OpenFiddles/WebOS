@@ -215,3 +215,22 @@ body[data-webos-motion="off"] .webos-react-desktop *:after{
 .webos-react-desktop #taskbar-right .relative{position:relative}
 .webos-react-desktop .window-shell.is-maximized .window-body{min-height:0}
 @media(max-width:680px){.webos-react-desktop #taskbar-left .system-brand-text{display:none}.webos-react-desktop [data-workspace-switcher]>button{max-width:116px;overflow:hidden;white-space:nowrap}}
+
+/* React shell: make Settings controls affect the live desktop. */
+.webos-react-desktop{font-size:calc(1rem * var(--webos-ui-scale,1))}
+.webos-react-desktop .window-shell{border-radius:var(--webos-window-radius,14px)!important;border-color:var(--webos-window-border,rgba(255,255,255,.14))!important;box-shadow:0 18px 54px rgba(0,0,0,calc(.18 + var(--webos-window-shadow-strength,.45)*.28))!important}
+.webos-react-desktop .window-shell.glass{background-color:color-mix(in srgb,#172330 calc(var(--webos-window-opacity,.92)*100%),transparent)!important;backdrop-filter:blur(var(--webos-window-blur,18px)) saturate(145%)}
+.webos-react-desktop .window-titlebar{min-height:var(--webos-titlebar-height,42px)!important;color:var(--webos-titlebar-color,#fff)!important}
+body[data-taskbar-autohide="true"] .webos-react-desktop #taskbar{transform:translateY(calc(100% - 5px));transition:transform .24s ease}
+body[data-taskbar-autohide="true"] .webos-react-desktop #taskbar:hover,body[data-taskbar-autohide="true"] .webos-react-desktop #taskbar:focus-within{transform:translateY(0)}
+body[data-webos-window-style="compact"] .webos-react-desktop .window-titlebar{min-height:34px!important}
+body[data-webos-window-style="compact"] .webos-react-desktop .window-shell{border-radius:8px!important}
+body[data-desktop-style="macos"] .webos-react-desktop #taskbar{border-radius:18px 18px 0 0}
+body[data-desktop-style="windows"] .webos-react-desktop #taskbar{background:rgba(20,28,40,.96)}
+body[data-desktop-style="chromeos"] .webos-react-desktop #taskbar{justify-content:center}
+body[data-desktop-style="linux"] .webos-react-desktop .window-shell{border-radius:7px!important}
+body[data-desktop-style="floating"] .webos-react-desktop #taskbar{left:12px!important;right:12px!important;bottom:8px!important;border-radius:14px}
+body[data-desktop-style="minimal"] .webos-react-desktop #taskbar{background:rgba(12,18,26,.72);box-shadow:none}
+body[data-desktop-style="tablet"] .webos-react-desktop #dock{bottom:64px!important}
+body.webos-high-contrast .webos-react-desktop :is(.window-shell,.window-titlebar,#taskbar,#dock){border-color:#fff!important}
+body[data-reduced-motion="true"] .webos-react-desktop *,body[data-reduced-motion="true"] .webos-react-desktop *::before,body[data-reduced-motion="true"] .webos-react-desktop *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}

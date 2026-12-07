@@ -7,7 +7,7 @@ import { ExperimentalSettingsPanel } from "./ExperimentalSettingsPanel";
 type Tab = "appearance" | "desktop" | "accessibility" | "system" | "advanced" | "management" | "experimental";
 type Preferences = {
   theme: string; uiTheme: string; accent: string; wallpaper: string; customWallpaper: string;
-  motion: string; reducedMotion: boolean; ambient: string; liquidGlass: boolean;
+  reducedMotion: boolean; ambient: string; liquidGlass: boolean;
   desktopStyle: string; windowStyle: string; customWindowStyle: string; density: string; taskbarPosition: string;
   autoHideTaskbar: boolean; launcherLayout: string; dockVisible: boolean;
   interfaceMode: string; uiScale: number; highContrast: boolean; alwaysFullscreen: boolean;
@@ -16,7 +16,7 @@ type Preferences = {
 };
 const KEYS = {
   theme:"webos-theme",accent:"webos-accent",wallpaper:"webos-wallpaper",customWallpaper:"webos-custom-wallpaper",
-  motion:"webos-motion-style",reducedMotion:"webos-reduced-motion",ambient:"webos-ambient-animation",
+  reducedMotion:"webos-reduced-motion",ambient:"webos-ambient-animation",
   liquidGlass:"webos-liquid-glass",desktopStyle:"webos-desktop-style",windowStyle:"webos-window-style",
   density:"webos-density",taskbarPosition:"webos-taskbar-position",autoHideTaskbar:"webos-taskbar-autohide",
   launcherLayout:"webos-launcher-mode",uiTheme:"webos-ui-theme",customWindowStyle:"webos-custom-window-style",dockVisible:"webos-dock-visible",interfaceMode:"webos.interface-mode.v1",
@@ -25,7 +25,7 @@ const KEYS = {
   brandVersion:"webos-brand-version",customCss:"webos-custom-css"
 } as const;
 const defaults: Preferences = {
-  theme:"ocean",uiTheme:"dark",accent:"#D58B69",wallpaper:"aurora",customWallpaper:"",motion:"smooth",reducedMotion:false,
+  theme:"ocean",uiTheme:"dark",accent:"#D58B69",wallpaper:"aurora",customWallpaper:"",reducedMotion:false,
   ambient:"aurora",liquidGlass:false,desktopStyle:"webos",windowStyle:"auto",customWindowStyle:"custom",density:"comfortable",
   taskbarPosition:"bottom",autoHideTaskbar:false,launcherLayout:"hybrid",dockVisible:true,interfaceMode:"auto",
   uiScale:100,highContrast:false,alwaysFullscreen:false,brandName:"WebOS",brandSubtitle:"A browser-based desktop environment",
@@ -41,7 +41,6 @@ function readPreferences(): Preferences {
     accent:read(KEYS.accent,defaults.accent),
     wallpaper:read(KEYS.wallpaper,defaults.wallpaper),
     customWallpaper:read(KEYS.customWallpaper,""),
-    motion:read(KEYS.motion,defaults.motion),
     reducedMotion:read(KEYS.reducedMotion,"false")==="true",
     ambient:read(KEYS.ambient,defaults.ambient),
     liquidGlass:read(KEYS.liquidGlass,"false")==="true",
@@ -67,7 +66,7 @@ function readPreferences(): Preferences {
 function persist(p:Preferences) {
   const values:Record<string,string> = {
     [KEYS.theme]:p.theme,[KEYS.uiTheme]:p.uiTheme,[KEYS.accent]:p.accent,[KEYS.wallpaper]:p.wallpaper,[KEYS.customWallpaper]:p.customWallpaper,
-    [KEYS.motion]:p.motion,[KEYS.reducedMotion]:String(p.reducedMotion),[KEYS.ambient]:p.ambient,
+    [KEYS.reducedMotion]:String(p.reducedMotion),[KEYS.ambient]:p.ambient,
     [KEYS.liquidGlass]:String(p.liquidGlass),[KEYS.desktopStyle]:p.desktopStyle,[KEYS.windowStyle]:p.windowStyle,[KEYS.customWindowStyle]:p.customWindowStyle,
     [KEYS.density]:p.density,[KEYS.taskbarPosition]:p.taskbarPosition,[KEYS.autoHideTaskbar]:String(p.autoHideTaskbar),
     [KEYS.launcherLayout]:p.launcherLayout,[KEYS.dockVisible]:String(p.dockVisible),[KEYS.interfaceMode]:p.interfaceMode,
@@ -80,12 +79,14 @@ function persist(p:Preferences) {
 }
 function apply(p:Preferences) {
   const body=document.body,root=document.documentElement;
-  body.dataset.theme=p.theme;body.dataset.wallpaper=p.customWallpaper?"custom":p.wallpaper;body.dataset.motion=p.motion;body.dataset.reducedMotion=String(p.reducedMotion);
+  body.dataset.theme=p.theme;body.dataset.wallpaper=p.customWallpaper?"custom":p.wallpaper;body.dataset.reducedMotion=String(p.reducedMotion);
   body.dataset.liquidGlass=String(p.liquidGlass);body.dataset.desktopStyle=p.desktopStyle;body.dataset.windowStyle=p.windowStyle;
-  body.dataset.ambient=p.ambient;body.dataset.webosDensity=p.density;body.dataset.webosTaskbarPosition=p.taskbarPosition;body.dataset.taskbarPosition=p.taskbarPosition;body.dataset.taskbarAutohide=String(p.autoHideTaskbar);body.dataset.webosTheme=p.uiTheme;body.dataset.webosWindowStyle=p.customWindowStyle;body.dataset.webosLauncherMode=p.launcherLayout;body.classList.toggle("webos-refresh-light",p.uiTheme==="light");
+  body.dataset.ambient=p.ambient;body.dataset.webosDensity=p.density;body.dataset.webosTaskbarPosition=p.taskbarPosition;body.dataset.taskbarPosition=p.taskbarPosition;body.dataset.taskbarAutohide=String(p.autoHideTaskbar);body.dataset.webosTheme=p.uiTheme;body.dataset.webosWindowStyle=p.customWindowStyle;body.dataset.webosLauncherMode=p.launcherLayout;body.dataset.webosMode=p.interfaceMode==="auto"?(window.matchMedia("(max-width: 680px)").matches?"mobile":"desktop"):p.interfaceMode;body.classList.toggle("webos-refresh-light",p.uiTheme==="light");
   body.classList.toggle("webos-hide-dock",!p.dockVisible);body.classList.toggle("webos-high-contrast",p.highContrast);
   root.style.setProperty("--accent",p.accent);body.style.setProperty("--accent",p.accent);
   root.style.setProperty("--webos-ui-scale",String(p.uiScale/100));
+  const brand=document.querySelector<HTMLElement>(".system-brand-text");if(brand)brand.textContent=p.brandName||"WebOS";
+  document.title=(p.brandName||"WebOS")+" — Browser Desktop";body.dataset.brandSubtitle=p.brandSubtitle;body.dataset.brandLogo=p.brandLogo;body.dataset.brandVersion=p.brandVersion;
   const desktop=document.getElementById("Desktop");
   const target=desktop||body;
   if(p.customWallpaper){target.style.backgroundImage='linear-gradient(135deg,rgba(4,10,20,.2),rgba(4,10,20,.45)),url("'+p.customWallpaper.replace(/["\\\n\r]/g,"")+'")';target.style.backgroundSize="cover";target.style.backgroundPosition="center";}
@@ -107,7 +108,9 @@ export function SettingsApp() {
   const picker=useRef<HTMLInputElement>(null);
   const update=<K extends keyof Preferences>(key:K,value:Preferences[K])=>setPrefs(current=>({...current,[key]:value}));
   const mounted=useRef(false);
-  useEffect(()=>{if(!mounted.current){mounted.current=true;return;}persist(prefs);apply(prefs);},[prefs]);
+  useEffect(()=>{if(!mounted.current){mounted.current=true;persist(prefs);apply(prefs);return;}persist(prefs);apply(prefs);},[prefs]);
+  useEffect(()=>{const syncMode=()=>{document.body.dataset.webosMode=prefs.interfaceMode==="auto"?(window.matchMedia("(max-width: 680px)").matches?"mobile":"desktop"):prefs.interfaceMode;};window.addEventListener("resize",syncMode);syncMode();return()=>window.removeEventListener("resize",syncMode);},[prefs.interfaceMode]);
+  useEffect(()=>{if(!prefs.alwaysFullscreen)return;const request=()=>{if(!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener("pointerdown",request,true);document.addEventListener("keydown",request,true);return()=>{document.removeEventListener("pointerdown",request,true);document.removeEventListener("keydown",request,true);};},[prefs.alwaysFullscreen]);
   const accentPresets=useMemo(()=>[["Terracotta","#D58B69"],["Ocean","#53b5ff"],["Violet","#8b5cf6"],["Pink","#ec4899"],["Orange","#f97316"],["Amber","#f5b942"],["Green","#22c55e"],["Teal","#14b8a6"],["Cyan","#06b6d4"],["Red","#ef4444"],["Lime","#a3e635"],["Orchid","#e879f9"],["Silver","#e5e7eb"],["Slate","#64748b"],["White","#ffffff"]],[]);
   const field=(label:string,control:React.ReactNode,help?:string)=><label className="ws-field"><span>{label}</span>{control}{help&&<small>{help}</small>}</label>;
   const select=(label:string,value:string,options:string[],key:keyof Preferences)=><select aria-label={label} value={value} onChange={e=>update(key,e.target.value as never)}>{options.map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>)}</select>;
@@ -127,9 +130,7 @@ export function SettingsApp() {
         <div className="ws-field"><span>Accent color</span><div className="ws-swatches">{accentPresets.map(([name,color])=><button key={color} title={name} aria-label={name} className={prefs.accent.toLowerCase()===color.toLowerCase()?"selected":""} style={{background:color}} onClick={()=>update("accent",color)}/>)}</div><input type="color" aria-label="Custom accent color" value={prefs.accent} onChange={e=>update("accent",e.target.value)}/></div>
         {field("Wallpaper",<select aria-label="Wallpaper preset" value={prefs.wallpaper} onChange={e=>{update("wallpaper",e.target.value);update("customWallpaper","");}}>{["aurora","midnight","ember","ocean","sakura","forest","graphite","sunset","desert","alpine","nebula","coral","monochrome","sunrise","prism","glass"].map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\\b\\w/g,c=>c.toUpperCase())}</option>)}</select>)}
         {field("Custom wallpaper",<><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={e=>{wallpaperFile(e.target.files?.[0]);e.currentTarget.value="";}}/><button type="button" className="ws-secondary" onClick={()=>update("customWallpaper","")}>Remove custom image</button></>,"Upload PNG, JPG, WebP, AVIF, or animated GIF (up to 4 MB). GIF animation is preserved; your image stays on this device.")}
-        {field("Animation style",select("Animation style",prefs.motion,["smooth","snappy","cinematic"],"motion"))}
         {field("Desktop atmosphere",select("Desktop atmosphere",prefs.ambient,["none","aurora","stars","mesh","waves","rain","liquid","gradient-shift","orbital"],"ambient"))}
-        {toggle("Reduce motion","reducedMotion",prefs.reducedMotion,"Also respects the device's reduced-motion preference in CSS.")}
         {toggle("Liquid Glass","liquidGlass",prefs.liquidGlass,"Experimental blur and translucent surfaces; performance varies by device.")}
       </section>}
       {tab==="desktop"&&<section><h1>Desktop</h1><p className="ws-intro">Choose how your workspace is arranged.</p>
@@ -142,12 +143,12 @@ export function SettingsApp() {
         {field("Launcher layout",select("Launcher layout",prefs.launcherLayout,["hybrid","grid"],"launcherLayout"))}
         {toggle("Show application dock","dockVisible",prefs.dockVisible)}
         {toggle("Auto-hide taskbar","autoHideTaskbar",prefs.autoHideTaskbar)}
-        {field("Preferred interface",select("Preferred interface",prefs.interfaceMode,["auto","desktop","mobile"],"interfaceMode"),"Automatic selects a layout based on device capabilities. The new shell currently starts in desktop mode.")}
+        {field("Preferred interface",select("Preferred interface",prefs.interfaceMode,["auto","desktop","mobile"],"interfaceMode"),"Automatic follows the current viewport width; desktop and mobile can be selected manually.")}
       </section>}
       {tab==="accessibility"&&<section><h1>Accessibility</h1><p className="ws-intro">Adjust readability and interaction.</p>
         {field("Interface scale",<><input type="range" min="80" max="140" step="5" value={prefs.uiScale} onChange={e=>update("uiScale",Number(e.target.value))}/><output>{prefs.uiScale}%</output></> )}
         {toggle("High contrast","highContrast",prefs.highContrast)}
-        {toggle("Reduce motion","reducedMotion",prefs.reducedMotion)}
+        {toggle("Reduce motion","reducedMotion",prefs.reducedMotion,"Also respects the device's reduced-motion preference in CSS.")}
         {toggle("Always use fullscreen when available","alwaysFullscreen",prefs.alwaysFullscreen,"Browser fullscreen still requires a user gesture.")}
       </section>}
       {tab==="system"&&<section><h1>System</h1><p className="ws-intro">Installation identity and portable preferences.</p>
