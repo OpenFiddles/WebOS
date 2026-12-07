@@ -125,10 +125,10 @@ export function SettingsApp() {
       {tab==="appearance"&&<section><h1>Appearance</h1><p className="ws-intro">Make WebOS feel like your workspace.</p>
         {field("Color theme",select("Color theme",prefs.theme,["ocean","mint","sunset","midnight","lavender","dark","light","system"],"theme"))}
         <div className="ws-field"><span>Accent color</span><div className="ws-swatches">{accentPresets.map(([name,color])=><button key={color} title={name} aria-label={name} className={prefs.accent.toLowerCase()===color.toLowerCase()?"selected":""} style={{background:color}} onClick={()=>update("accent",color)}/>)}</div><input type="color" aria-label="Custom accent color" value={prefs.accent} onChange={e=>update("accent",e.target.value)}/></div>
-        {field("Wallpaper",select("Wallpaper",prefs.wallpaper,["aurora","midnight","ember","ocean","sakura","forest","graphite","sunset","desert","alpine","nebula","coral","monochrome","sunrise","prism"],"wallpaper"))}
-        {field("Custom wallpaper",<><input type="file" accept="image/*" onChange={e=>wallpaperFile(e.target.files?.[0])}/><button type="button" className="ws-secondary" onClick={()=>update("customWallpaper","")}>Remove custom image</button></>,"Custom images are stored locally in this browser (up to 4 MB).")}
+        {field("Wallpaper",select("Wallpaper",prefs.wallpaper,["aurora","midnight","ember","ocean","sakura","forest","graphite","sunset","desert","alpine","nebula","coral","monochrome","sunrise","prism","glass"],"wallpaper"))}
+        {field("Custom wallpaper",<><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={e=>{wallpaperFile(e.target.files?.[0]);e.currentTarget.value="";}}/><button type="button" className="ws-secondary" onClick={()=>update("customWallpaper","")}>Remove custom image</button></>,"Upload PNG, JPG, WebP, AVIF, or animated GIF (up to 4 MB). GIF animation is preserved; your image stays on this device.")}
         {field("Animation style",select("Animation style",prefs.motion,["smooth","snappy","cinematic"],"motion"))}
-        {field("Desktop atmosphere",select("Desktop atmosphere",prefs.ambient,["none","aurora","stars","mesh","waves","rain"],"ambient"))}
+        {field("Desktop atmosphere",select("Desktop atmosphere",prefs.ambient,["none","aurora","stars","mesh","waves","rain","liquid","gradient-shift","orbital"],"ambient"))}
         {toggle("Reduce motion","reducedMotion",prefs.reducedMotion,"Also respects the device's reduced-motion preference in CSS.")}
         {toggle("Liquid Glass","liquidGlass",prefs.liquidGlass,"Experimental blur and translucent surfaces; performance varies by device.")}
       </section>}

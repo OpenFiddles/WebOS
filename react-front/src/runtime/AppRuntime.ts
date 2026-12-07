@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { FilesApp } from "../files/FilesApp";
 import { SettingsApp } from "../settings/SettingsApp";
+import { ExperimentalSettingsProvider } from "../settings/ExperimentalSettingsContext";
 import { NotesApp } from "../notes/NotesApp";
 import { CalendarApp } from "../calendar/CalendarApp";
 import { ChappleApp } from "../chapple/ChappleApp";
@@ -510,7 +511,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     const win = createWindow("Settings", mount);
     if (win) {
       const root = createRoot(mount);
-      root.render(createElement(SettingsApp));
+      root.render(createElement(ExperimentalSettingsProvider, null, createElement(SettingsApp)));
       const observer = new MutationObserver(() => { if (!win.isConnected) { root.unmount(); observer.disconnect(); } });
       observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
     }

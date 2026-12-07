@@ -52,11 +52,26 @@ export function ExperimentalSettingsProvider({ children }: { children: React.Rea
   }, [settings]);
 
   useEffect(() => {
+    const sync = (next: ExperimentalSettings) => {
+      setSettings(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+    };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === EXPERIMENTAL_SETTINGS_KEY) setSettings(readSettings());
+      if (event.key === EXPERIMENTAL_SETTINGS_KEY) sync(readSettings());
+    };
+    const onLocalChange = (event: Event) => {
+      const detail = (event as CustomEvent<ExperimentalSettings>).detail;
+      if (detail && typeof detail === "object") sync({
+        enabled: detail.enabled === true,
+        viscosity: Math.min(100, Math.max(0, Math.round(Number(detail.viscosity) || 0))),
+        magneticDroplet: detail.magneticDroplet !== false,
+      });
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("webos:experimental-settings-changed", onLocalChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("webos:experimental-settings-changed", onLocalChange);
+    };
   }, []);
 
   const value = useMemo(() => ({ settings, updateSettings, resetSettings }), [settings, updateSettings, resetSettings]);

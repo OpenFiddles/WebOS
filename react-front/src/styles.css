@@ -466,3 +466,28 @@ html,body,#root{min-width:0;min-height:0}
 .webos-react-desktop #dock.webos-live-dock{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible;padding:8px 10px;border-radius:16px;}
 .webos-react-desktop #dock.webos-live-dock .DockIcon{transform-origin:bottom center;transition:transform .22s cubic-bezier(.2,.8,.2,1),background .18s,border-color .18s;}
 .webos-react-desktop #dock.webos-live-dock .DockIcon:hover{transform:translateY(-6px) scale(1.12);}
+
+/* WebOS animated wallpaper engine */
+#Desktop{position:relative;isolation:isolate;overflow:hidden;}
+#Desktop>.webos-dynamic-background{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background-repeat:no-repeat;transition:background-image .65s ease,filter .65s ease;}
+#Desktop>.webos-dynamic-background~*{position:relative;z-index:1;}
+#Desktop>.webos-dynamic-background .webos-background-motion,#Desktop>.webos-dynamic-background .webos-background-glow{position:absolute;inset:-18%;pointer-events:none;}
+.webos-background-motion{opacity:.52;mix-blend-mode:screen;will-change:transform,background-position;}
+.webos-background-motion--aurora{background:radial-gradient(ellipse at 20% 30%,#5eead455 0,transparent 42%),radial-gradient(ellipse at 78% 35%,#a78bfa66 0,transparent 45%),radial-gradient(ellipse at 55% 90%,#38bdf855 0,transparent 42%);filter:blur(26px);animation:webos-bg-aurora 20s ease-in-out infinite alternate;}
+.webos-background-motion--stars{inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 70% 65%,#fff 50%,transparent 100%),radial-gradient(1.5px 1.5px at 88% 18%,#d8edff 50%,transparent 100%),radial-gradient(1px 1px at 42% 80%,#fff 50%,transparent 100%);background-size:260px 220px;animation:webos-bg-stars 36s linear infinite;opacity:.7;}
+.webos-background-motion--mesh{background-image:linear-gradient(#78bfff22 1px,transparent 1px),linear-gradient(90deg,#78bfff22 1px,transparent 1px),radial-gradient(ellipse at 50% 50%,#55b9ff33,transparent 65%);background-size:48px 48px,48px 48px,100% 100%;animation:webos-bg-mesh 18s ease-in-out infinite alternate;}
+.webos-background-motion--waves{background:radial-gradient(ellipse at 20% 110%,#39b9d977 0,transparent 55%),radial-gradient(ellipse at 80% 110%,#8c69db77 0,transparent 55%);filter:blur(16px);animation:webos-bg-waves 12s ease-in-out infinite alternate;}
+.webos-background-motion--rain{inset:0;background-image:repeating-linear-gradient(105deg,transparent 0 22px,#a8d7ff44 23px,#a8d7ff44 24px,transparent 25px 46px);background-size:100px 180px;animation:webos-bg-rain 1s linear infinite;opacity:.32;}
+.webos-background-motion--liquid{background:radial-gradient(ellipse at 25% 35%,#67e8f988 0,transparent 38%),radial-gradient(ellipse at 75% 65%,#c084fc88 0,transparent 40%),radial-gradient(ellipse at 50% 50%,#60a5fa55 0,transparent 50%);filter:blur(38px) saturate(1.3);animation:webos-bg-liquid 16s ease-in-out infinite alternate;}
+.webos-background-motion--gradient-shift{inset:0;background:linear-gradient(120deg,#06b6d455,#8b5cf655,#ec489955,#06b6d455);background-size:300% 300%;animation:webos-bg-gradient 18s ease infinite;opacity:.62;}
+.webos-background-motion--orbital{inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 20%,#93c5fd22 20.2%,transparent 20.8%,transparent 35%,#c4b5fd33 35.2%,transparent 35.8%,transparent 52%,#67e8f933 52.2%,transparent 52.8%);transform:scale(1.6);animation:webos-bg-orbit 34s linear infinite;opacity:.8;}
+.webos-background-glow{background:radial-gradient(ellipse at 50% 110%,#0b122755,transparent 65%);opacity:.7;}
+@keyframes webos-bg-aurora{from{transform:translate3d(-3%,1%,0) scale(1);filter:blur(28px) hue-rotate(0deg)}to{transform:translate3d(3%,-2%,0) scale(1.13);filter:blur(36px) hue-rotate(35deg)}}
+@keyframes webos-bg-stars{from{background-position:0 0}to{background-position:0 440px}}
+@keyframes webos-bg-mesh{from{transform:scale(1);opacity:.22}to{transform:scale(1.12);opacity:.55}}
+@keyframes webos-bg-waves{from{transform:translateX(-3%) scaleY(.9)}to{transform:translateX(3%) scaleY(1.12)}}
+@keyframes webos-bg-rain{from{background-position:0 0}to{background-position:-20px 180px}}
+@keyframes webos-bg-liquid{from{transform:translate3d(-4%,-2%,0) rotate(-8deg) scale(.95)}to{transform:translate3d(4%,3%,0) rotate(8deg) scale(1.12)}}
+@keyframes webos-bg-gradient{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes webos-bg-orbit{from{transform:scale(1.6) rotate(0deg)}to{transform:scale(1.6) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.webos-background-motion,.webos-background-glow{animation:none!important;transition:none!important}}
