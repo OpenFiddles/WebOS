@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101722"><meta name="description" content="WebOS developer API reference for app authors."><title>WebOS Developer API</title><style>
+:root{color-scheme:dark;--bg:#0d131d;--panel:#151f2d;--line:#2a3a50;--ink:#edf3fb;--muted:#a6b4c8;--blue:#a9ceff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#4776b32b,transparent 42%),var(--bg);color:var(--ink);font:14px/1.7 Inter,system-ui,sans-serif}a{color:var(--blue)}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 0;background:#0d131deF;border-bottom:1px solid var(--line)}.brand{font-size:18px;font-weight:850;text-decoration:none;color:var(--ink)}nav{display:flex;gap:14px;flex-wrap:wrap;font-size:12px}nav a{text-decoration:none}.hero{padding:55px 0 38px}.eyebrow{font:700 10px ui-monospace,monospace;letter-spacing:.15em;color:var(--blue)}h1{font-size:clamp(36px,6vw,60px);letter-spacing:-.06em;line-height:1.05;margin:12px 0}h2{font-size:25px;letter-spacing:-.04em;margin:0 0 8px}h3{font-size:16px;margin:18px 0 7px}.lead{max-width:800px;color:var(--muted)}main{display:grid;grid-template-columns:220px minmax(0,1fr);gap:34px;padding-bottom:60px}.toc{position:sticky;top:88px;align-self:start;display:grid;gap:7px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#111a27}.toc a{font-size:12px;text-decoration:none;color:var(--muted)}section{padding:22px 0;border-top:1px solid var(--line);scroll-margin-top:85px}.panel{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0}p,li{color:var(--muted)}code,pre{font-family:ui-monospace,SFMono-Regular,monospace}code{color:#c9ddff}pre{overflow:auto;padding:16px;border-radius:10px;border:1px solid #ffffff16;background:#080d15;color:#dce8f7;font-size:12px;line-height:1.65}.badge{display:inline-block;padding:3px 7px;border-radius:6px;background:#527caf25;color:#bcd8ff;font-size:10px;font-weight:700}.warning{padding:13px;border-left:3px solid #d9ad68;background:#d9ad6812;color:#d9c29f;font-size:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid .panel{margin:0}.grid h3{margin-top:0}footer{padding:25px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}@media(max-width:760px){main{grid-template-columns:1fr}.toc{position:static;grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style></head><body><header class="wrap"><a class="brand" href="/">WebOS · Developer</a><nav><a href="/page/">Home</a><a href="/page/what_is.html">Platform overview</a><a href="/">Open desktop</a></nav></header><div class="wrap hero"><span class="eyebrow">APP PLATFORM · API REFERENCE</span><h1>Build for WebOS.</h1><p class="lead">The WebOS app runtime provides an application registry, permission-aware app client, filesystem bridge, app-scoped storage, notifications, window helpers, and selected browser capability access.</p><p><span class="badge">Current API · TypeScript runtime</span>　<a href="https://gitlab.com/openfiddles/WebOS">Source repository ↗</a></p></div><main class="wrap"><aside class="toc"><strong>On this page</strong><a href="#quickstart">Quick start</a><a href="#registry">App registry</a><a href="#client">WebOSAppClient</a><a href="#permissions">Permissions</a><a href="#filesystem">Filesystem</a><a href="#storage">App storage</a><a href="#windows">Windows and UI</a><a href="#notifications">Notifications</a><a href="#hardware">Hardware and browser APIs</a><a href="#security">Security model</a><a href="#status">Support status</a></aside><article>
+<section id="quickstart"><h2>Quick start</h2><p>WebOS exposes the app client constructor after the desktop runtime initializes. Create a client using your registered app ID.</p><pre><code>const client = new window.WebOSAppClient("example-app");
+
+const info = client.system.getInfo();
+console.log(info.name, info.version);
+
+const online = client.network.isOnline();
+console.log({ online });</code></pre><div class="warning">The exact registration and packaging workflow is evolving. This page documents the runtime surface currently present in the TypeScript source, not a promise of a stable external SDK package.</div></section>
+<section id="registry"><h2>App registry</h2><p>Available at <code>window.WebOSAppRegistry</code> after <code>installAppRuntime()</code>.</p><pre><code>WebOSAppRegistry.all()          // list registered apps
+WebOSAppRegistry.launch(id)     // open an app
+WebOSAppRegistry.register({    // register an app definition
+  id: "example-app",
+  name: "Example App",
+  description: "An example",
+  icon: "✦",
+  dock: false
+});
+WebOSAppRegistry.unregister(id) // remove a non-built-in app
+WebOSAppRegistry.isBuiltin(id)
+WebOSAppRegistry.exportManifest()
+WebOSAppRegistry.downloadManifest()
+WebOSAppRegistry.validateManifest(data)</code></pre><p>Built-in IDs are reserved. Unregistering built-in applications is blocked. Registry registration does not itself provide a trusted package installer.</p></section>
+<section id="client"><h2>WebOSAppClient</h2><p>Construct a client with your app ID. It exposes these grouped APIs:</p><div class="grid"><div class="panel"><h3><code>system</code></h3><p><code>getInfo()</code>, <code>capabilities()</code>.</p></div><div class="panel"><h3><code>network</code></h3><p><code>isOnline()</code>, <code>onChange(callback)</code>, <code>resolve(hostname)</code>.</p></div><div class="panel"><h3><code>permissions</code></h3><p><code>request(permission, reason?)</code>, <code>query(permission)</code>, <code>revoke(permission)</code>.</p></div><div class="panel"><h3><code>windows</code></h3><p><code>create(title, content)</code>, <code>focus(window)</code>.</p></div><div class="panel"><h3><code>hardware</code></h3><p><code>capabilities()</code>, <code>gpuInfo()</code>, <code>codecSupport()</code>, and user-initiated hardware request methods.</p></div><div class="panel"><h3><code>notifications</code></h3><p><code>notify(title, message, options?)</code>.</p></div></div></section>
+<section id="permissions"><h2>Permissions</h2><p>Permission requests are app-scoped. Ask only when a feature needs access, explain why, and handle denial or unsupported APIs.</p><pre><code>const allowed = await client.permissions.request(
+  "filesystem.read",
+  "This app needs to open your selected WebOS files."
+);
+if (allowed) {
+  const entries = await client.filesystem.list("/");
+}</code></pre><p>Permission names used in the current runtime include <code>filesystem.read</code>, <code>filesystem.write</code>, <code>filesystem.delete</code>, <code>storage.app</code>, <code>notifications</code>, <code>clipboard.read</code>, <code>clipboard.write</code>, <code>location</code>, and browser hardware capabilities such as <code>hardware.usb</code>.</p></section>
+<section id="filesystem"><h2>Filesystem</h2><p>Filesystem operations are asynchronous and permission-checked through <code>client.filesystem</code>.</p><pre><code>const paths = await client.filesystem.list("/");
+const text = await client.filesystem.read("/Documents/readme.txt");
+await client.filesystem.writeText("/Documents/hello.txt", "Hello WebOS");
+await client.filesystem.makeDirectory("/Projects");
+await client.filesystem.copy("/Documents/hello.txt", "/Projects/hello.txt");
+await client.filesystem.move("/Projects/hello.txt", "/Projects/welcome.txt");
+await client.filesystem.remove("/Projects/welcome.txt");</code></pre><p>Binary methods include <code>readBinary(path)</code> and <code>writeBinary(path, data, mimeType?)</code>. The browser filesystem is origin-scoped; it is not the host OS filesystem. The <code>/Linux</code> mount belongs to the separate Unkernel bridge when configured.</p></section>
+<section id="storage"><h2>App-scoped storage</h2><p>Use <code>client.storage.app</code> for app-owned key/value data:</p><pre><code>await client.storage.app.set("layout", { sidebar: true });
+const layout = await client.storage.app.get("layout");
+const keys = await client.storage.app.keys();
+await client.storage.app.delete("layout");</code></pre><p>Additional storage helpers include <code>client.storage.estimate()</code>, <code>client.storage.persist()</code>, and <code>client.storage.openPrivateRoot()</code> where supported and permission-authorized.</p></section>
+<section id="windows"><h2>Windows and UI</h2><p>Use <code>client.windows.create(title, content)</code> to request a WebOS-managed window. The safe UI helper supports a limited element allowlist through <code>client.ui.createElement(tag, options, children)</code>.</p><pre><code>const heading = client.ui.createElement(
+  "h2",
+  { text: "Hello from my app", className: "app-heading" }
+);
+const win = client.windows.create("Example", heading);</code></pre><p>Supported UI tags include basic structural, text, form, and list elements. Event handlers are intentionally not accepted as arbitrary attributes by this helper.</p></section>
+<section id="notifications"><h2>Notifications</h2><pre><code>await client.notifications.notify(
+  "Task complete",
+  "Your export is ready.",
+  { level: "success", toast: true }
+);</code></pre><p>Notification permission is required. Browser-level notifications may additionally require the user's explicit browser permission and a secure context.</p></section>
+<section id="hardware"><h2>Hardware and browser APIs</h2><p>Capability detection is available through <code>client.hardware.capabilities()</code> and <code>client.system.capabilities()</code>. The current client has user-initiated request helpers for USB, Serial, HID, Bluetooth, GPU, and XR when the browser supports them.</p><p>Camera, geolocation, clipboard, WebGPU, and other web platform features remain subject to browser support, secure-context requirements, user gesture rules, and explicit permission. A capability flag means the browser exposes an API; it does not guarantee the hardware is present or usable.</p></section>
+<section id="security"><h2>Security model</h2><p>WebOS runs inside the browser's origin and sandbox model. App permissions are a product-level authorization layer, not a replacement for browser security. Do not treat app registration as a trusted code-signing system. Never embed secrets in client-side apps.</p><div class="warning">The JavaScript app iframe sandbox is not a virtual machine or a guarantee that untrusted code is safe. Treat third-party app code as untrusted and keep privileged operations behind explicit, narrow permission checks.</div></section>
+<section id="status"><h2>Support and maturity</h2><ul><li><strong>Available in the current source:</strong> app registry, React app mounting, app client, permission service, filesystem facade, app storage, notification bridge, system information, capability detection.</li><li><strong>Browser-dependent:</strong> USB, Serial, HID, Bluetooth, GPU, XR, clipboard, notifications, persistent storage, and geolocation.</li><li><strong>Experimental or evolving:</strong> external app packaging, third-party app trust, stable versioned SDK distribution, and some cloud/runtime integrations.</li></ul><p>For implementation details, consult <a href="https://gitlab.com/openfiddles/WebOS/-/tree/main/react-front/src/runtime">the runtime source ↗</a>.</p></section>
+</article></main><footer class="wrap">© OpenFiddles · WebOS Developer Documentation · <a href="/">Return to WebOS</a></footer></body></html>

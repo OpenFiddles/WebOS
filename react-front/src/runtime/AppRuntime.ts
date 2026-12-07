@@ -16,6 +16,8 @@ import { WASMLabApp } from "../wasm/WASMLabApp";
 import { AppManagerApp } from "../appmanager/AppManagerApp";
 import { WorkspaceManagerApp } from "../shell/WorkspaceManager";
 import { AboutWebOSApp, CalculatorApp, HardwareManagerApp, NetworkManagerApp, StorageManagerApp, SystemMonitorApp, TaskManagerApp } from "../apps/SystemApps";
+import { ReleaseLogApp } from "../apps/ReleaseLogApp";
+import { MigrationGuideApp } from "../apps/MigrationGuideApp";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -371,7 +373,9 @@ const nativeApps: AppDefinition[] = [
   nativeApp("appcreator","App Creator","Create WebOS applications","🛠️"),
   nativeApp("unkernel","Unkernel Linux","Linux environment integration","🐧"),
   nativeApp("wasm","WASM Lab","WebAssembly development tools","🧩"),
-  nativeApp("appmanager","App Manager","Manage installed applications","🗂️")
+  nativeApp("appmanager","App Manager","Manage installed applications","🗂️"),
+  nativeApp("release-log","Release Log","Live updates from the WebOS main branch","📰"),
+  nativeApp("migration-guide","Migration Guide","Explore the new WebOS after the migration","✨")
 ];
 function evaluateMathExpression(source: string): number {
   const input = String(source || "").trim();
@@ -408,6 +412,13 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
       if (result && typeof (result as Promise<unknown>).then === "function") return Promise.resolve(result).then(resolveWindow);
       return resolveWindow(result);
     }
+  }
+  if (app.id === "release-log" || app.id === "migration-guide") {
+    const mount=document.createElement("div");
+    mount.className=app.id==="release-log"?"webos-release-log-mount h-full min-h-0":"webos-migration-guide-mount h-full min-h-0";
+    const win=createWindow(app.id==="release-log"?"Release Log":"Migration Guide",mount);
+    if(win){const root=createRoot(mount);root.render(createElement(app.id==="release-log"?ReleaseLogApp:MigrationGuideApp));const observer=new MutationObserver(()=>{if(!win.isConnected){root.unmount();observer.disconnect();}});observer.observe(document.getElementById("window-workspace")||document.body,{childList:true,subtree:true});}
+    return win;
   }
   if (app.id === "workspaces") { const mount=document.createElement("div"); mount.className="webos-workspaces-mount h-full min-h-0"; const win=createWindow("Workspace Manager",mount); if(win){const root=createRoot(mount);root.render(createElement(WorkspaceManagerApp));const observer=new MutationObserver(()=>{if(!win.isConnected){root.unmount();observer.disconnect();}});observer.observe(document.getElementById("window-workspace")||document.body,{childList:true,subtree:true});} return win; }
   if (app.id === "taskmanager" || app.id === "monitor" || app.id === "hardware" || app.id === "storage" || app.id === "network" || app.id === "calculator" || app.id === "about") {
