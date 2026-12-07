@@ -17,7 +17,7 @@ type Preferences = {
 const KEYS = {
   theme:"webos-theme",accent:"webos-accent",wallpaper:"webos-wallpaper",customWallpaper:"webos-custom-wallpaper",
   reducedMotion:"webos-reduced-motion",ambient:"webos-ambient-animation",
-  liquidGlass:"webos-liquid-glass",desktopStyle:"webos-desktop-style",windowStyle:"webos-window-style",
+  desktopStyle:"webos-desktop-style",windowStyle:"webos-window-style",
   density:"webos-density",taskbarPosition:"webos-taskbar-position",autoHideTaskbar:"webos-taskbar-autohide",
   launcherLayout:"webos-launcher-mode",uiTheme:"webos-ui-theme",customWindowStyle:"webos-custom-window-style",dockVisible:"webos-dock-visible",interfaceMode:"webos.interface-mode.v1",
   uiScale:"webos-ui-scale",highContrast:"webos-high-contrast",alwaysFullscreen:"webos-always-fullscreen",
@@ -26,7 +26,7 @@ const KEYS = {
 } as const;
 const defaults: Preferences = {
   theme:"ocean",uiTheme:"dark",accent:"#D58B69",wallpaper:"aurora",customWallpaper:"",reducedMotion:false,
-  ambient:"aurora",liquidGlass:false,desktopStyle:"webos",windowStyle:"auto",customWindowStyle:"custom",density:"comfortable",
+  ambient:"aurora",desktopStyle:"webos",windowStyle:"auto",customWindowStyle:"custom",density:"comfortable",
   taskbarPosition:"bottom",autoHideTaskbar:false,launcherLayout:"hybrid",dockVisible:true,interfaceMode:"auto",
   uiScale:100,highContrast:false,alwaysFullscreen:false,brandName:"WebOS",brandSubtitle:"A browser-based desktop environment",
   brandLogo:"🖥️",brandVersion:"1.0",customCss:""
@@ -43,7 +43,6 @@ function readPreferences(): Preferences {
     customWallpaper:read(KEYS.customWallpaper,""),
     reducedMotion:read(KEYS.reducedMotion,"false")==="true",
     ambient:read(KEYS.ambient,defaults.ambient),
-    liquidGlass:read(KEYS.liquidGlass,"false")==="true",
     desktopStyle:read(KEYS.desktopStyle,defaults.desktopStyle),
     windowStyle:read(KEYS.windowStyle,defaults.windowStyle),
     customWindowStyle:read(KEYS.customWindowStyle,defaults.customWindowStyle),
@@ -67,7 +66,7 @@ function persist(p:Preferences) {
   const values:Record<string,string> = {
     [KEYS.theme]:p.theme,[KEYS.uiTheme]:p.uiTheme,[KEYS.accent]:p.accent,[KEYS.wallpaper]:p.wallpaper,[KEYS.customWallpaper]:p.customWallpaper,
     [KEYS.reducedMotion]:String(p.reducedMotion),[KEYS.ambient]:p.ambient,
-    [KEYS.liquidGlass]:String(p.liquidGlass),[KEYS.desktopStyle]:p.desktopStyle,[KEYS.windowStyle]:p.windowStyle,[KEYS.customWindowStyle]:p.customWindowStyle,
+    [KEYS.desktopStyle]:p.desktopStyle,[KEYS.windowStyle]:p.windowStyle,[KEYS.customWindowStyle]:p.customWindowStyle,
     [KEYS.density]:p.density,[KEYS.taskbarPosition]:p.taskbarPosition,[KEYS.autoHideTaskbar]:String(p.autoHideTaskbar),
     [KEYS.launcherLayout]:p.launcherLayout,[KEYS.dockVisible]:String(p.dockVisible),[KEYS.interfaceMode]:p.interfaceMode,
     [KEYS.uiScale]:String(p.uiScale),[KEYS.highContrast]:String(p.highContrast),[KEYS.alwaysFullscreen]:String(p.alwaysFullscreen),
@@ -80,13 +79,13 @@ function persist(p:Preferences) {
 function apply(p:Preferences) {
   const body=document.body,root=document.documentElement;
   body.dataset.theme=p.theme;body.dataset.wallpaper=p.customWallpaper?"custom":p.wallpaper;body.dataset.reducedMotion=String(p.reducedMotion);
-  body.dataset.liquidGlass=String(p.liquidGlass);body.dataset.desktopStyle=p.desktopStyle;body.dataset.windowStyle=p.windowStyle;
+  body.dataset.desktopStyle=p.desktopStyle;body.dataset.windowStyle=p.windowStyle;
   body.dataset.ambient=p.ambient;body.dataset.webosDensity=p.density;body.dataset.webosTaskbarPosition=p.taskbarPosition;body.dataset.taskbarPosition=p.taskbarPosition;body.dataset.taskbarAutohide=String(p.autoHideTaskbar);body.dataset.webosTheme=p.uiTheme;body.dataset.webosWindowStyle=p.customWindowStyle;body.dataset.webosLauncherMode=p.launcherLayout;body.dataset.webosMode=p.interfaceMode==="auto"?(window.matchMedia("(max-width: 680px)").matches?"mobile":"desktop"):p.interfaceMode;body.classList.toggle("webos-refresh-light",p.uiTheme==="light");
   body.classList.toggle("webos-hide-dock",!p.dockVisible);body.classList.toggle("webos-high-contrast",p.highContrast);
   root.style.setProperty("--accent",p.accent);body.style.setProperty("--accent",p.accent);
   root.style.setProperty("--webos-ui-scale",String(p.uiScale/100));
   const brand=document.querySelector<HTMLElement>(".system-brand-text");if(brand)brand.textContent=p.brandName||"WebOS";
-  document.title=(p.brandName||"WebOS")+" — Browser Desktop";body.dataset.brandSubtitle=p.brandSubtitle;body.dataset.brandLogo=p.brandLogo;body.dataset.brandVersion=p.brandVersion;
+  document.title=(p.brandName||"WebOS")+" — Browser Desktop";body.dataset.brandSubtitle=p.brandSubtitle;body.dataset.brandLogo=p.brandLogo;body.dataset.brandVersion=p.brandVersion;if(brand){brand.dataset.brandLogo=p.brandLogo;brand.dataset.brandVersion=p.brandVersion;brand.title=p.brandSubtitle;brand.setAttribute("aria-label",p.brandName+" — "+p.brandSubtitle+" — "+p.brandVersion);} 
   const desktop=document.getElementById("Desktop");
   const target=desktop||body;
   if(p.customWallpaper){target.style.backgroundImage='linear-gradient(135deg,rgba(4,10,20,.2),rgba(4,10,20,.45)),url("'+p.customWallpaper.replace(/["\\\n\r]/g,"")+'")';target.style.backgroundSize="cover";target.style.backgroundPosition="center";}
@@ -117,7 +116,7 @@ export function SettingsApp() {
   const toggle=(label:string,key:keyof Preferences,value:boolean,help?:string)=><label className="ws-toggle"><span><strong>{label}</strong>{help&&<small>{help}</small>}</span><input type="checkbox" checked={value} onChange={e=>update(key,e.target.checked as never)}/></label>;
   const saveProfile=()=>download({format:"webos-appearance-profile",version:2,values:Object.fromEntries(Object.entries(KEYS).map(([,key])=>[key,localStorage.getItem(key)]).filter(([,value])=>value!==null))},"webos-settings-profile.json");
   const importProfile=async(file:File)=>{try{const data=JSON.parse(await file.text());if(![1,2].includes(data.version)||!["webos-appearance-profile","webos-settings-profile"].includes(data.format)||!data.values||typeof data.values!=="object"||Array.isArray(data.values))throw new Error("This is not a supported WebOS settings profile.");const allowed=new Set(Object.values(KEYS));Object.entries(data.values as Record<string,unknown>).forEach(([key,value])=>{if(allowed.has(key as never)&&typeof value==="string"&&value.length<3_000_000)localStorage.setItem(key,value);});setPrefs(readPreferences());setStatus("Settings profile imported.");}catch(error){setStatus("Import failed: "+(error instanceof Error?error.message:String(error)));}};
-  const reset=()=>{Object.values(KEYS).forEach(key=>localStorage.removeItem(key));localStorage.removeItem("webos-desktop-preferences-v1");setPrefs(defaults);setStatus("Settings restored to WebOS defaults.");};
+  const reset=()=>{Object.values(KEYS).forEach(key=>localStorage.removeItem(key));localStorage.removeItem("webos-liquid-glass");localStorage.removeItem("webos-desktop-preferences-v1");setPrefs(defaults);setStatus("Settings restored to WebOS defaults.");};
   const wallpaperFile=(file?:File)=>{if(!file)return;if(file.size>4*1024*1024){setStatus("Choose an image smaller than 4 MB.");return;}const reader=new FileReader();reader.onload=()=>update("customWallpaper",String(reader.result||""));reader.onerror=()=>setStatus("Could not read that image.");reader.readAsDataURL(file);};
   return <div className="ws-app">
     <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark">⚙</span><div><strong>Settings</strong><small>WebOS preferences</small></div></div>
@@ -131,7 +130,6 @@ export function SettingsApp() {
         {field("Wallpaper",<select aria-label="Wallpaper preset" value={prefs.wallpaper} onChange={e=>{update("wallpaper",e.target.value);update("customWallpaper","");}}>{["aurora","midnight","ember","ocean","sakura","forest","graphite","sunset","desert","alpine","nebula","coral","monochrome","sunrise","prism","glass"].map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\\b\\w/g,c=>c.toUpperCase())}</option>)}</select>)}
         {field("Custom wallpaper",<><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={e=>{wallpaperFile(e.target.files?.[0]);e.currentTarget.value="";}}/><button type="button" className="ws-secondary" onClick={()=>update("customWallpaper","")}>Remove custom image</button></>,"Upload PNG, JPG, WebP, AVIF, or animated GIF (up to 4 MB). GIF animation is preserved; your image stays on this device.")}
         {field("Desktop atmosphere",select("Desktop atmosphere",prefs.ambient,["none","aurora","stars","mesh","waves","rain","liquid","gradient-shift","orbital"],"ambient"))}
-        {toggle("Liquid Glass","liquidGlass",prefs.liquidGlass,"Experimental blur and translucent surfaces; performance varies by device.")}
       </section>}
       {tab==="desktop"&&<section><h1>Desktop</h1><p className="ws-intro">Choose how your workspace is arranged.</p>
         {field("UI theme",select("UI theme",prefs.uiTheme,["dark","light","system"],"uiTheme"))}
@@ -146,7 +144,7 @@ export function SettingsApp() {
         {field("Preferred interface",select("Preferred interface",prefs.interfaceMode,["auto","desktop","mobile"],"interfaceMode"),"Automatic follows the current viewport width; desktop and mobile can be selected manually.")}
       </section>}
       {tab==="accessibility"&&<section><h1>Accessibility</h1><p className="ws-intro">Adjust readability and interaction.</p>
-        {field("Interface scale",<><input type="range" min="80" max="140" step="5" value={prefs.uiScale} onChange={e=>update("uiScale",Number(e.target.value))}/><output>{prefs.uiScale}%</output></> )}
+        {field("Text scale",<><input type="range" min="80" max="140" step="5" value={prefs.uiScale} onChange={e=>update("uiScale",Number(e.target.value))}/><output>{prefs.uiScale}%</output></> )}
         {toggle("High contrast","highContrast",prefs.highContrast)}
         {toggle("Reduce motion","reducedMotion",prefs.reducedMotion,"Also respects the device's reduced-motion preference in CSS.")}
         {toggle("Always use fullscreen when available","alwaysFullscreen",prefs.alwaysFullscreen,"Browser fullscreen still requires a user gesture.")}

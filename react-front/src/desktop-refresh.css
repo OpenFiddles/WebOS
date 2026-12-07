@@ -234,3 +234,11 @@ body[data-desktop-style="minimal"] .webos-react-desktop #taskbar{background:rgba
 body[data-desktop-style="tablet"] .webos-react-desktop #dock{bottom:64px!important}
 body.webos-high-contrast .webos-react-desktop :is(.window-shell,.window-titlebar,#taskbar,#dock){border-color:#fff!important}
 body[data-reduced-motion="true"] .webos-react-desktop *,body[data-reduced-motion="true"] .webos-react-desktop *::before,body[data-reduced-motion="true"] .webos-react-desktop *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+/* Additional current-shell presentation choices. */
+body[data-window-style="flat"] .webos-react-desktop .window-shell.glass{backdrop-filter:none!important;background:rgba(24,35,49,.98)!important}
+body[data-window-style="glass"] .webos-react-desktop .window-shell.glass{backdrop-filter:blur(var(--webos-window-blur,18px)) saturate(155%)!important}
+body[data-window-style="compact"] .webos-react-desktop .window-shell{border-radius:8px!important}
+body[data-webos-launcher-mode="grid"] .webos-react-desktop .LauncherGrid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+.webos-react-desktop .system-brand-text::before{content:attr(data-brand-logo);margin-right:6px}
+.webos-react-desktop .system-brand-text::after{content:attr(data-brand-version);margin-left:6px;font-size:9px;opacity:.55;font-weight:500}
