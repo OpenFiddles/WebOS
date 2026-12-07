@@ -39,7 +39,7 @@ export function TaskManagerApp() {
   const processes = ((window as any).WebOS?.processes?.list?.() || []) as Array<Record<string, unknown>>;
   const activate = (entry: WindowInfo) => {
     const win = document.getElementById(entry.id); if (!win) return;
-    if (win.hidden) { const ws = window.WebOSWorkspaces; if (ws?.switchTo) ws.switchTo(entry.workspace); }
+    if (win.hidden) { const ws = (window as any).WebOSWorkspaces; if (ws?.switchTo) ws.switchTo(entry.workspace); }
     win.hidden = false; win.inert = false; win.classList.remove("is-minimized"); win.removeAttribute("aria-hidden");
     window.focusWindow?.(win); window.dispatchEvent(new CustomEvent("webos:windows-changed"));
   };
@@ -83,7 +83,7 @@ export function HardwareManagerApp() {
   const [capabilities, setCapabilities] = useState<Record<string, boolean>>(() => (window as any).WebOS?.hardware?.capabilities?.() || {});
   const [gpu, setGpu] = useState("Not queried");
   const [busy, setBusy] = useState(false);
-  const refresh = () => setCapabilities(window.WebOS?.hardware?.capabilities?.() || {});
+  const refresh = () => setCapabilities((window as any).WebOS?.hardware?.capabilities?.() || {});
   const inspectGpu = async () => { setBusy(true); try { const result = await (window as any).WebOS?.hardware?.gpuInfo?.(); setGpu(result ? JSON.stringify(result) : "No GPU adapter exposed."); } catch (error) { setGpu(error instanceof Error ? error.message : String(error)); } finally { setBusy(false); } };
   return <div className="webos-system-app">
     <Panel title="Browser hardware capabilities" subtitle="Availability is reported by this browser and may depend on permissions, secure context, and device support.">
@@ -176,7 +176,7 @@ export function CalculatorApp() {
 }
 
 export function AboutWebOSApp() {
-  const info = window.WebOS?.system?.getInfo?.() || {};
+  const info = (window as any).WebOS?.system?.getInfo?.() || {};
   const apps = (window as any).WebOSAppRegistry?.all?.() || [];
   return <div className="webos-system-app">
     <div className="webos-about-hero"><span>◈</span><h2>WebOS</h2><p>A literal OS in the browser.</p><small>Built as a web-native desktop environment.</small></div>
