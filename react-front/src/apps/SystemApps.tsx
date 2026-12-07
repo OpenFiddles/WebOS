@@ -4,15 +4,6 @@ import * as FS from "../files/FilesystemService";
 import "./SystemApps.css";
 
 type WindowInfo = { id: string; title: string; appId: string; minimized: boolean; active: boolean; workspace: string; memory?: number };
-declare global {
-  interface Window {
-    WebOSAppRegistry?: { all: () => Array<{ id: string; name?: string; icon?: string }> };
-    WebOSWorkspaces?: { list?: () => Array<{ id: string; name: string }>; activeId?: () => string; switchTo?: (id: string) => void };
-    WebOS?: { system?: { getInfo?: () => Record<string, unknown> }; hardware?: { capabilities?: () => Record<string, boolean>; gpuInfo?: () => Promise<unknown> }; processes?: { list?: () => Array<Record<string, unknown>> } };
-    WebOSNotifications?: { notify?: (title: string, message: string, options?: Record<string, unknown>) => Promise<boolean> };
-    focusWindow?: (win: HTMLElement) => void;
-  }
-}
 const readWindowInfo = (): WindowInfo[] => [...document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")]
   .filter(win => !win.classList.contains("is-closing"))
   .map(win => ({ id: win.id, title: win.querySelector(".window-title-text")?.textContent?.trim() || "Application", appId: win.dataset.webosAppId || "unknown", minimized: win.classList.contains("is-minimized"), active: !win.classList.contains("is-minimized") && win.getAttribute("aria-hidden") !== "true", workspace: win.dataset.workspaceId || "workspace-1" }));
@@ -45,7 +36,7 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 
 export function TaskManagerApp() {
   const windows = useWindows();
-  const processes = window.WebOS?.processes?.list?.() || [];
+  const processes = ((window as any).WebOS?.processes?.list?.() || []) as Array<Record<string, unknown>>;
   const activate = (entry: WindowInfo) => {
     const win = document.getElementById(entry.id); if (!win) return;
     if (win.hidden) { const ws = window.WebOSWorkspaces; if (ws?.switchTo) ws.switchTo(entry.workspace); }
@@ -54,7 +45,7 @@ export function TaskManagerApp() {
   };
   const close = (entry: WindowInfo) => document.getElementById(entry.id)?.querySelector<HTMLButtonElement>(".win-btn.close")?.click();
   return <div className="webos-system-app">
-    <div className="webos-system-summary"><Metric label="Open windows" value={String(windows.length)}/><Metric label="Background processes" value={String(processes.length)}/><Metric label="Workspaces" value={String(window.WebOSWorkspaces?.list?.().length || 1)}/></div>
+    <div className="webos-system-summary"><Metric label="Open windows" value={String(windows.length)}/><Metric label="Background processes" value={String(processes.length)}/><Metric label="Workspaces" value={String((window as any).WebOSWorkspaces?.list?.().length || 1)}/></div>
     <Panel title="Running applications" subtitle="Manage windows in your current WebOS session.">
       {windows.length ? <div className="webos-system-table">{windows.map(item => <div className="webos-system-row" key={item.id}><div><strong>{item.title}</strong><small>{item.appId} · {item.workspace}</small></div><span className={"webos-system-state " + (item.minimized ? "muted" : "active")}>{item.minimized ? "Minimized" : "Running"}</span><button type="button" onClick={() => activate(item)}>{item.minimized ? "Restore" : "Focus"}</button><button type="button" className="danger" onClick={() => close(item)}>Close</button></div>)}</div> : <p className="webos-system-empty">No application windows are open.</p>}
     </Panel>
@@ -70,7 +61,7 @@ export function SystemMonitorApp() {
   useEffect(() => { const timer = window.setInterval(() => setTick(value => value + 1), 2500); return () => window.clearInterval(timer); }, []);
   const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
   const connection = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number; rtt?: number; saveData?: boolean } }).connection;
-  const info = window.WebOS?.system?.getInfo?.() || {};
+  const info = (window as any).WebOS?.system?.getInfo?.() || {};
   const online = navigator.onLine;
   return <div className="webos-system-app">
     <div className="webos-system-summary">
@@ -89,11 +80,11 @@ export function SystemMonitorApp() {
 }
 
 export function HardwareManagerApp() {
-  const [capabilities, setCapabilities] = useState<Record<string, boolean>>(() => window.WebOS?.hardware?.capabilities?.() || {});
+  const [capabilities, setCapabilities] = useState<Record<string, boolean>>(() => (window as any).WebOS?.hardware?.capabilities?.() || {});
   const [gpu, setGpu] = useState("Not queried");
   const [busy, setBusy] = useState(false);
   const refresh = () => setCapabilities(window.WebOS?.hardware?.capabilities?.() || {});
-  const inspectGpu = async () => { setBusy(true); try { const result = await window.WebOS?.hardware?.gpuInfo?.(); setGpu(result ? JSON.stringify(result) : "No GPU adapter exposed."); } catch (error) { setGpu(error instanceof Error ? error.message : String(error)); } finally { setBusy(false); } };
+  const inspectGpu = async () => { setBusy(true); try { const result = await (window as any).WebOS?.hardware?.gpuInfo?.(); setGpu(result ? JSON.stringify(result) : "No GPU adapter exposed."); } catch (error) { setGpu(error instanceof Error ? error.message : String(error)); } finally { setBusy(false); } };
   return <div className="webos-system-app">
     <Panel title="Browser hardware capabilities" subtitle="Availability is reported by this browser and may depend on permissions, secure context, and device support.">
       <div className="webos-capability-grid">{Object.entries(capabilities).map(([name, available]) => <div className="webos-capability" key={name}><span className={available ? "available" : ""}/><div><strong>{name.replace(/([A-Z])/g, " $1")}</strong><small>{available ? "Available" : "Unavailable"}</small></div></div>)}</div>
@@ -114,7 +105,7 @@ export function StorageManagerApp() {
   const refresh = useCallback(async () => {
     setBusy(true);
     try { const [local, browser] = await Promise.all([FS.usage(), navigator.storage?.estimate?.() || Promise.resolve(null)]); setUsage(local); setEstimate(browser); setPersisted(await navigator.storage?.persisted?.() ?? null); }
-    catch (error) { void window.WebOSNotifications?.notify?.("Storage inspection failed", error instanceof Error ? error.message : String(error), { level: "warning", source: "Storage Manager" }); }
+    catch (error) { void (window as any).WebOSNotifications?.notify?.("Storage inspection failed", error instanceof Error ? error.message : String(error), { level: "warning", source: "Storage Manager" }); }
     finally { setBusy(false); }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -186,7 +177,7 @@ export function CalculatorApp() {
 
 export function AboutWebOSApp() {
   const info = window.WebOS?.system?.getInfo?.() || {};
-  const apps = window.WebOSAppRegistry?.all?.() || [];
+  const apps = (window as any).WebOSAppRegistry?.all?.() || [];
   return <div className="webos-system-app">
     <div className="webos-about-hero"><span>◈</span><h2>WebOS</h2><p>A literal OS in the browser.</p><small>Built as a web-native desktop environment.</small></div>
     <Panel title="Platform information"><div className="webos-system-kv">{Object.entries(info).map(([key, value]) => <div key={key}><span>{key}</span><strong>{String(value)}</strong></div>)}</div></Panel>
