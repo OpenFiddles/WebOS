@@ -26,9 +26,10 @@ export function Desktop(){
   document.body.dataset.webosMode=mobileMode?"mobile":new URLSearchParams(location.search).get("mode")==="hybrid"?"hybrid":"desktop";
   document.body.dataset.webosFormFactor=mobileMode?(window.innerWidth<=600?"phone":"tablet"):"desktop";
   installAppRuntime();
-  try{await loadWasmRuntime();await window.WebOSWASM?.restoreApps?.();}catch(error){console.warn("[WebOS WASM] Runtime restore unavailable:",error);}
+  let wasmReady=false;
+  try{await loadWasmRuntime();await window.WebOSWASM?.restoreApps?.();wasmReady=true;}catch(error){console.warn("[WebOS WASM] Runtime restore unavailable; saved app windows are being preserved:",error);}
   if(cancelled)return;
-  await window.WebOSAppRegistry?.restoreWindows?.();
+  if(wasmReady)await window.WebOSAppRegistry?.restoreWindows?.();
   if(cancelled)return;
   window.WebOSAppRegistry?.render();
   setRuntimeReady(true);

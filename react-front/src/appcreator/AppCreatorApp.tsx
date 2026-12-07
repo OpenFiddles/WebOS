@@ -13,6 +13,8 @@ type WasmApi = {
   saveModule:(module:ModuleRecord)=>Promise<ModuleRecord>;
   getModule:(id:string)=>Promise<ModuleRecord|null>;
   uninstallApp:(id:string)=>Promise<void>;
+  restoreApps?:()=>Promise<number>;
+  launch?:(id:string)=>Promise<HTMLElement|null>;
 };
 declare global { interface Window { WebOSWASM?:WasmApi; WabtModule?:any; } }
 
