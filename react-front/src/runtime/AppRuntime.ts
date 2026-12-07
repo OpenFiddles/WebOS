@@ -10,7 +10,7 @@ import { ChappleApp } from "../chapple/ChappleApp";
 import { AppCreatorApp } from "../appcreator/AppCreatorApp";
 import { PaintApp } from "../paint/PaintApp";
 import { WASMLabApp } from "../wasm/WASMLabApp";
-import { AppManagerApp } from "../appmanager/AppManagerApp";import { PaintApp } from "../paint/PaintApp";
+import { AppManagerApp } from "../appmanager/AppManagerApp";
 type AppDefinition = {
   id: string;
   name?: string;
