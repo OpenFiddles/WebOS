@@ -12,7 +12,8 @@ export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
   const[launcherOpen,setLauncherOpen]=useState(false);
   const[query,setQuery]=useState("");
   const[filter,setFilter]=useState("all");
-  const[recent,setRecent]=useState<string[]>([]);\n  const[powerOpen,setPowerOpen]=useState(false),[sleeping,setSleeping]=useState(false);
+  const[recent,setRecent]=useState<string[]>([]);
+  const[powerOpen,setPowerOpen]=useState(false),[sleeping,setSleeping]=useState(false);
   const closeLauncher=useCallback(()=>setLauncherOpen(false),[]);
   useEffect(()=>{window.closeLauncher=closeLauncher;return()=>{if(window.closeLauncher===closeLauncher)delete window.closeLauncher;}},[closeLauncher]);
   useEffect(()=>{
@@ -60,7 +61,8 @@ export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
     <section id="Launcher" className={"LauncherFS "+(launcherOpen?"active":"hidden")} role="dialog" aria-modal={launcherOpen} aria-label="Application Launcher Grid" aria-hidden={!launcherOpen} onMouseDown={event=>{if(event.target===event.currentTarget)setLauncherOpen(false);}}>
       <div className="LauncherInner glass"><header className="LauncherHeader"><h1>Launcher</h1><kbd className="sys-shortcut-hint">Press Esc to exit</kbd></header><div className="search-wrapper"><input className="LauncherSearch" id="launcher-search" type="search" placeholder="Search applications..." autoComplete="off" aria-controls="launcher-grid" value={query} onChange={event=>setQuery(event.target.value)}/></div><nav className="LauncherFilters" aria-label="Filter applications">{[["all","All apps"],["pinned","Pinned"],["recent","Recent"]].map(([id,label])=><button key={id} type="button" className={"LauncherFilter "+(filter===id?"active":"")} aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}</nav><p className="LauncherCount" aria-live="polite">{visibleApps.length} application{visibleApps.length===1?"":"s"}</p><div className="LauncherGrid" id="launcher-grid" role="list" aria-busy={!runtimeReady}>{visibleApps.map(app=><button key={app.id} className="AppIcon" type="button" data-app={app.id} data-search={[app.name,app.description,app.id].join(" ").toLowerCase()} aria-label={(app.name||app.id)+": "+(app.description||"Open application")} onClick={()=>launch(app.id)}><strong>{app.icon||"▣"}</strong><span>{app.name||app.id}</span><small>{app.description||""}</small></button>)}</div></div>
     </section>
-    {sleeping&&<div className="fixed inset-0 z-[200000] flex flex-col items-center justify-center gap-4 bg-slate-950/95 text-white backdrop-blur-2xl"><div className="text-4xl font-black tracking-tight">WebOS</div><p className="text-sm text-slate-400">Sleeping · Your session is paused</p><button className="rounded-xl bg-sky-400 px-5 py-3 text-sm font-bold text-slate-950" onClick={()=>setSleeping(false)}>Wake WebOS</button></div>}\n    {!runtimeReady&&<div className="webos-runtime-loading is-starting" role="status" aria-live="polite"><span className="webos-runtime-dot" aria-hidden="true"/><span>Starting WebOS…</span></div>}
+    {sleeping&&<div className="fixed inset-0 z-[200000] flex flex-col items-center justify-center gap-4 bg-slate-950/95 text-white backdrop-blur-2xl"><div className="text-4xl font-black tracking-tight">WebOS</div><p className="text-sm text-slate-400">Sleeping · Your session is paused</p><button className="rounded-xl bg-sky-400 px-5 py-3 text-sm font-bold text-slate-950" onClick={()=>setSleeping(false)}>Wake WebOS</button></div>}
+    {!runtimeReady&&<div className="webos-runtime-loading is-starting" role="status" aria-live="polite"><span className="webos-runtime-dot" aria-hidden="true"/><span>Starting WebOS…</span></div>}
     {bootError&&<div className="webos-runtime-error" role="alert">{bootError}</div>}
   </div>;
 }

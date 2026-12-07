@@ -41,7 +41,8 @@ declare global {
     WebOSIsolatedApps?: { launch: (app: any, argument?: unknown, api?: unknown) => HTMLElement | null };
     createWindow?: (title: string, content: string | HTMLElement) => HTMLElement | null;
     focusWindow?: (win: HTMLElement) => void;
-    setWindowMaximized?: (win: HTMLElement, maximize: boolean) => void;\n    WebOSWorkspaces?: {activeId:()=>string;list:()=>Array<{id:string;name:string}>;switchTo:(id:string)=>void};
+    setWindowMaximized?: (win: HTMLElement, maximize: boolean) => void;
+    WebOSWorkspaces?: {activeId:()=>string;list:()=>Array<{id:string;name:string}>;switchTo:(id:string)=>void};
   }
 }
 
