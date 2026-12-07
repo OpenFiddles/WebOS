@@ -75,10 +75,13 @@ export function WASMLabApp() {
     catch(error){setStatus(error instanceof Error?error.message:"Could not save the binary.");}
   };
   const saveWatModule=async()=>{
-    if(!window.WebOSWASM)throw new Error("WASM package runtime is unavailable.");
-    const id=(fileName.replace(/\.wat$/i,"")||"wat-module").toLowerCase().replace(/[^a-z0-9._-]/g,"-").slice(0,64);
-    await window.WebOSWASM.saveModule({id,name:fileName||"WAT Module",kind:"wat",source:watSource,description:"Saved from WASM Lab"});
-    setStatus("Saved WAT module: "+id);await refresh();
+    try{
+      if(!window.WebOSWASM)throw new Error("WASM package runtime is unavailable.");
+      let id=(fileName.replace(/\\.wat$/i,"").replace(/\\.wasm$/i,"")||"wat-module").toLowerCase().replace(/[^a-z0-9._-]/g,"-").slice(0,64);
+      if(id.length<2)id="wat-"+id;
+      await window.WebOSWASM.saveModule({id,name:fileName||"WAT Module",kind:"wat",source:watSource,description:"Saved from WASM Lab"});
+      setStatus("Saved WAT module: "+id);await refresh();
+    }catch(error){setStatus(error instanceof Error?error.message:"Could not save WAT module.");}
   };
   const launchApp=(id:string)=>{window.WebOSAppRegistry?.launch(id);};
   return <section className="webos-wasm-lab">
