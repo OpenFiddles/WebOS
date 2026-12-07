@@ -277,7 +277,7 @@ export function BootExperience({ onContinue }: Props) {
     const cloudApi = window.WebOSCloud;
     if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
     const result = await cloudApi.signInAsGuest(token);
-    if (!continueWithResult(result, onContinue)) throw new Error("WebOS could not start an active guest session.");
+    if (!await continueWithResult(result, onContinue)) throw new Error("WebOS could not start an active guest session.");
   });
 
   const resetPassword = () => runAuth(async (token) => {
