@@ -348,6 +348,28 @@ const nativeApps: AppDefinition[] = [
   nativeApp("wasm","WASM Lab","WebAssembly development tools","🧩"),
   nativeApp("appmanager","App Manager","Manage installed applications","🗂️")
 ];
+function evaluateMathExpression(source: string): number {
+  const input = String(source || "").trim();
+  if (!input || input.length > 128) throw new Error("Enter a calculation up to 128 characters.");
+  const tokens = input.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%^]/g) || [];
+  if (tokens.join("") !== input.replace(/\s+/g, "")) throw new Error("Use numbers, parentheses, and + − × ÷ % ^ only.");
+  let index = 0;
+  const primary = (): number => {
+    const token = tokens[index];
+    if (token === "(") { index++; const value = additive(); if (tokens[index] !== ")") throw new Error("Missing closing parenthesis."); index++; return value; }
+    if (token && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) { index++; return Number(token); }
+    throw new Error("Expected a number.");
+  };
+  const power = (): number => { const base = primary(); if (tokens[index] === "^") { index++; return Math.pow(base, unary()); } return base; };
+  const unary = (): number => { if (tokens[index] === "+") { index++; return unary(); } if (tokens[index] === "-") { index++; return -unary(); } return power(); };
+  const multiplicative = (): number => { let value = unary(); while (["*","/","%"].includes(tokens[index] || "")) { const operator = tokens[index++]; const right = unary(); if (operator === "*") value *= right; else if (operator === "/") value /= right; else value %= right; } return value; };
+  const additive = (): number => { let value = multiplicative(); while (tokens[index] === "+" || tokens[index] === "-") { const operator = tokens[index++]; const right = multiplicative(); value = operator === "+" ? value + right : value - right; } return value; };
+  const result = additive();
+  if (index !== tokens.length) throw new Error("Unexpected input in calculation.");
+  if (!Number.isFinite(result)) throw new Error("The result is not a finite number.");
+  return Number(result.toPrecision(12));
+}
+
 function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | null {
   if (app.id === "unkernel") return launchUnkernel(createWindow);
   if (app.id === "files") {
@@ -442,15 +464,11 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
   } else if (app.id === "calculator") {
     const display = document.createElement("input");
     display.type = "text"; display.inputMode = "decimal"; display.placeholder = "Enter a calculation";
-    const result = document.createElement("output");
-    const calculate = document.createElement("button");
-    calculate.type = "button"; calculate.textContent = "Calculate";
-    calculate.addEventListener("click", () => {
-      const expression = display.value.trim();
-      if (!/^[\d\s()+\-*/%.]+$/.test(expression)) { result.textContent = "Use numbers and basic arithmetic operators."; return; }
-      try { const value = Function('"use strict";return (' + expression + ')')(); result.textContent = Number.isFinite(value) ? String(value) : "Invalid result"; }
-      catch { result.textContent = "Invalid calculation"; }
-    });
+    display.setAttribute("aria-label", "Calculation");
+    const result = document.createElement("output"); result.setAttribute("aria-live", "polite");
+    const calculate = document.createElement("button"); calculate.type = "button"; calculate.textContent = "Calculate";
+    calculate.addEventListener("click", () => { try { result.textContent = String(evaluateMathExpression(display.value)); } catch (error) { result.textContent = error instanceof Error ? error.message : "Invalid calculation"; } });
+    display.addEventListener("keydown", event => { if (event.key === "Enter") calculate.click(); });
     root.append(display,calculate,result);
   } else if (app.id === "settings") {
     status.textContent = "Settings are provided by the React settings application."; 

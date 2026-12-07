@@ -4,7 +4,7 @@ import { WindowRuntime } from "./WindowRuntime";
 type AppDefinition={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type DesktopSurfaceProps={runtimeReady:boolean;bootError:string};
 declare global { interface Window { closeLauncher?: () => void; openLauncher?: () => void } }
-const shortcuts:[string,string,string][]=[["files","📁","Files"],["paint","🎨","Paint"],["calendar","📅","Calendar"],["chapple","💬","Chapple"],["notes","📝","Notes"],["alpine","🖥️","FlairOS"],["appcreator","🧩","App Creator"]];
+const shortcuts:[string,string,string][]=[["files","📁","Files"],["paint","🎨","Paint"],["calendar","📅","Calendar"],["chapple","💬","Chapple"],["notes","📝","Notes"],["unkernel","🐧","Unkernel Linux"],["appcreator","🧩","App Creator"]];
 const RECENT_KEY="webos-launcher-recent-v1";
 export function DesktopSurface({runtimeReady,bootError}:DesktopSurfaceProps){
   const[apps,setApps]=useState<AppDefinition[]>([]);
