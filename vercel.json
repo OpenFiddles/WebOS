@@ -16,8 +16,8 @@
     { "source": "/.well-known/change-password", "destination": "/?app=settings&tab=security", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/vm", "destination": "/index.html" },
-    { "source": "/vm/:path*", "destination": "/index.html" }
+    { "source": "/vm", "destination": "/vm/index.html" },
+    { "source": "/vm/:path*", "destination": "/vm/index.html" }
   ],
   "headers": [
     {

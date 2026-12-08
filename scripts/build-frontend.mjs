@@ -38,7 +38,14 @@ run(npm, ["test"], "Platform contract tests");
 run(npm, ["exec", "--", "tsc", "--noEmit", "-p", "react-front/tsconfig.json"], "React typecheck");
 run(npm, ["exec", "--", "vite", "build", "--config", "react-front/vite.config.ts"], "Production Vite build");
 
-for (const file of ["index.html", "site.webmanifest", "sw.js", "images/icons/1.png", "images/icons/2.png", "images/icons/3.png", "page/dev.api.html"]) {
+// Publish a physical SPA entrypoint for direct navigation to the VM manager.
+// This avoids relying on an edge rewrite for a nested route on the static output.
+const vmRoute = path.join(output, "vm");
+mkdirSync(vmRoute, { recursive: true });
+cpSync(path.join(output, "index.html"), path.join(vmRoute, "index.html"));
+console.log("[SparkOS] VM manager route entrypoint published at /vm/.");
+
+for (const file of ["index.html", "vm/index.html", "site.webmanifest", "sw.js", "images/icons/1.png", "images/icons/2.png", "images/icons/3.png", "page/dev.api.html"]) {
   if (!existsSync(path.join(output, file))) throw new Error("Production output missing " + file);
 }
 for (const retired of ["static/index.html", "html/BootScreen_popcorn.html", "html/DisplayManager_PopIT.html", "html/Launcher_Popo.html"]) {
