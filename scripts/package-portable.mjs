@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,6 +84,8 @@ html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>
   if (!type.includes("module") || inlinedEntry) return "";
   const found = localFile(src, "index.html");
   if (!found || !found.relative.endsWith(".js")) throw new Error("Portable application entry module is missing: " + src);
+  const syntax = spawnSync(process.execPath, ["--check", found.file], { encoding: "utf8" });
+  if (syntax.status !== 0) throw new Error("Portable JavaScript failed syntax validation: " + (syntax.stderr || syntax.stdout || "unknown parser error"));
   inlinedEntry = true;
   return "<script>" + safeScript(readFileSync(found.file, "utf8")) + "</script>";
 });
