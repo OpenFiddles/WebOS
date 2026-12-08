@@ -84,10 +84,11 @@ html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>
   if (!type.includes("module") || inlinedEntry) return "";
   const found = localFile(src, "index.html");
   if (!found || !found.relative.endsWith(".js")) throw new Error("Portable application entry module is missing: " + src);
-  const syntax = spawnSync(process.execPath, ["--check", found.file], { encoding: "utf8" });
-  if (syntax.status !== 0) throw new Error("Portable JavaScript failed syntax validation: " + (syntax.stderr || syntax.stdout || "unknown parser error"));
+  const entrySource = readFileSync(found.file, "utf8");
+  const syntax = spawnSync(process.execPath, ["--check", "--input-type=commonjs"], { input: entrySource, encoding: "utf8" });
+  if (syntax.status !== 0) throw new Error("Portable classic-script JavaScript failed syntax validation: " + (syntax.stderr || syntax.stdout || "unknown parser error"));
   inlinedEntry = true;
-  return "<script>" + safeScript(readFileSync(found.file, "utf8")) + "</script>";
+  return "<script>" + safeScript(entrySource) + "</script>";
 });
 if (!inlinedEntry) throw new Error("Portable build did not contain a module entrypoint.");
 html = html.replace(/<link\b[^>]*rel=["'](?:modulepreload|manifest|canonical|search|apple-touch-icon|icon)["'][^>]*>/gi, "");
