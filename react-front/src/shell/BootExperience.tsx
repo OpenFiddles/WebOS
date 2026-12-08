@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { CloudAuthResult, CloudStatus } from "../auth/types";
+import { ArrowRight, ArrowUpRight, CalendarDays, Code2, Eye, EyeOff, Files, GitBranch, Globe, Grid2X2, Home, MessagesSquare, Minus, Settings, Sparkle, Square, TerminalSquare, UsersRound, X } from "lucide-react";
 
 type Props = { onContinue: () => void };
 type AuthMode = "signin" | "signup";
 type OAuthProvider = "google" | "discord" | "github" | "gitlab";
 
-const providers: Array<{ id: OAuthProvider; label: string; mark: string }> = [
-  { id: "google", label: "Google", mark: "G" },
-  { id: "discord", label: "Discord", mark: "D" },
-  { id: "github", label: "GitHub", mark: "⌘" },
-  { id: "gitlab", label: "GitLab", mark: "◆" },
+const providers = [
+  { id: "google" as const, label: "Google", icon: Globe },
+  { id: "discord" as const, label: "Discord", icon: MessagesSquare },
+  { id: "github" as const, label: "GitHub", icon: Code2 },
+  { id: "gitlab" as const, label: "GitLab", icon: GitBranch },
 ];
 
 function getErrorMessage(error: unknown): string {
@@ -315,7 +316,7 @@ export function BootExperience({ onContinue }: Props) {
   if (stage === "boot") {
     return (
       <main className="webos-boot-screen" aria-live="polite">
-        <div className="webos-boot-mark">SparkOS</div>
+        <div className="webos-boot-mark"><Sparkle size={26} strokeWidth={2.2} aria-hidden="true" /> SparkOS</div>
         <div className="webos-boot-track"><span /></div>
         <p>{cloud.message || "Starting your SparkOS environment…"}</p>
         <span className="webos-boot-version">PERSONAL WEB ENVIRONMENT</span>
@@ -327,12 +328,12 @@ export function BootExperience({ onContinue }: Props) {
     return (
       <main className="webos-auth-screen webos-auth-screen-local">
         <section className="webos-auth-card webos-auth-local-card">
-          <div className="webos-auth-brand">SparkOS<span className="webos-auth-brand-dot">.</span></div>
+          <div className="webos-auth-brand"><Sparkle size={24} strokeWidth={2.2} aria-hidden="true" /> SparkOS<span className="webos-auth-brand-dot">.</span></div>
           <div className="webos-auth-eyebrow">LOCAL SESSION</div>
           <h1>Your desktop is ready.</h1>
           <p className="webos-auth-copy">Cloud accounts are unavailable right now. You can still use SparkOS locally on this device.</p>
           <div className="webos-auth-local-status"><span />{cloud.message || "Cloud services are unavailable."}</div>
-          <button className="webos-auth-primary" type="button" onClick={continueLocal}>Continue in local mode <span aria-hidden="true">→</span></button>
+          <button className="webos-auth-primary" type="button" onClick={continueLocal}>Continue in local mode <ArrowRight size={17} aria-hidden="true" /></button>
           <p className="webos-auth-footnote">Your local files and preferences stay on this device.</p>
         </section>
       </main>
@@ -344,7 +345,7 @@ export function BootExperience({ onContinue }: Props) {
       <section className="webos-auth-shell" aria-label="SparkOS account sign in">
         <aside className="webos-auth-hero">
           <div className="webos-auth-hero-brand">
-            <span className="webos-auth-hero-mark" aria-hidden="true">⚡</span>
+            <span className="webos-auth-hero-mark" aria-hidden="true"><Sparkle size={26} strokeWidth={2.3} /></span>
             <span><strong>SparkOS</strong><small>BY OPENFIDDLES</small></span>
           </div>
           <div className="webos-auth-hero-copy">
@@ -355,20 +356,20 @@ export function BootExperience({ onContinue }: Props) {
           <div className="webos-auth-preview" aria-hidden="true">
             <div className="webos-auth-preview-top"><span className="webos-auth-preview-lights"><i /><i /><i /></span><b>SparkOS Desktop</b><span className="webos-auth-preview-clock">09:41</span></div>
             <div className="webos-auth-preview-body">
-              <div className="webos-auth-preview-rail"><span>⌂</span><span>▦</span><span>▤</span><span>⚙</span></div>
+              <div className="webos-auth-preview-rail"><span><Home size={15} /></span><span><Grid2X2 size={15} /></span><span><Files size={15} /></span><span><Settings size={15} /></span></div>
               <div className="webos-auth-preview-workspace">
                 <div className="webos-auth-preview-window">
-                  <div className="webos-auth-preview-windowbar"><span>Workspace</span><span>— □ ×</span></div>
+                  <div className="webos-auth-preview-windowbar"><span>Workspace</span><span className="webos-auth-preview-controls"><Minus size={12} /><Square size={11} /><X size={12} /></span></div>
                   <div className="webos-auth-preview-windowbody">
                     <div className="webos-auth-preview-sidebar"><i /><i /><i /><i /></div>
                     <div className="webos-auth-preview-content"><div className="webos-auth-preview-title" /><div className="webos-auth-preview-cards"><i /><i /><i /></div><div className="webos-auth-preview-line" /><div className="webos-auth-preview-line short" /></div>
                   </div>
                 </div>
-                <div className="webos-auth-preview-dock"><i>▦</i><i>◉</i><i>▤</i><i>⚙</i></div>
+                <div className="webos-auth-preview-dock"><i><Grid2X2 size={15} /></i><i><CalendarDays size={15} /></i><i><Files size={15} /></i><i><Settings size={15} /></i></div>
               </div>
             </div>
           </div>
-          <div className="webos-auth-hero-features"><span><i>▦</i> Your apps</span><span><i>▤</i> Your files</span><span><i>⌘</i> Real Linux</span></div>
+          <div className="webos-auth-hero-features"><span><i><Grid2X2 size={14} /></i> Your apps</span><span><i><Files size={14} /></i> Your files</span><span><i><TerminalSquare size={14} /></i> Real Linux</span></div>
           <footer className="webos-auth-hero-footer">A literal OS in the browser <span>·</span> OpenFiddles</footer>
         </aside>
         <div className="webos-auth-card-v2">
@@ -396,7 +397,7 @@ export function BootExperience({ onContinue }: Props) {
             <span>Password</span>
             <div className="webos-auth-v2-password">
               <input type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} placeholder={mode === "signin" ? "Enter your password" : "At least 8 characters"} />
-              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? "Hide" : "Show"}</button>
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? <><EyeOff size={15} /> Hide</> : <><Eye size={15} /> Show</>}</button>
             </div>
           </label>
           {mode === "signin" && <button className="webos-auth-v2-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
@@ -415,14 +416,14 @@ export function BootExperience({ onContinue }: Props) {
         <div className="webos-auth-v2-providers">
           {providers.map((provider) => (
             <button key={provider.id} type="button" onClick={() => signInWithProvider(provider.id)} disabled={busy}>
-              <span className={"webos-auth-v2-provider-mark provider-" + provider.id} aria-hidden="true">{provider.mark}</span>
+              <span className={"webos-auth-v2-provider-mark provider-" + provider.id} aria-hidden="true">{<provider.icon size={17} strokeWidth={1.9} />}</span>
               {provider.label}
             </button>
           ))}
         </div>
         <p className={"webos-auth-v2-message" + (message ? " has-message" : "")} role="status" aria-live="polite">{message}</p>
         <div className="webos-auth-v2-alternatives">
-          <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <span aria-hidden="true">↗</span></button>
+          <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <ArrowUpRight size={15} aria-hidden="true" /></button>
           <button type="button" onClick={continueLocal} disabled={busy}>Use local mode</button>
         </div>
         <p className="webos-auth-v2-legal">A browser-based operating environment. Your workspace, with real Linux.</p>
