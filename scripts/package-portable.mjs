@@ -159,6 +159,12 @@ html = html.replace("</head>", '<meta name="sparkos-portable-build" content="' +
 html = html.replace("<body", '<body data-sparkos-portable="true"');
 html = html.replace("<div id=\"root\"></div>", '<div id="sparkos-portable-banner" role="status">SPARKOS PORTABLE · RECOVERY MODE · ' + buildStamp.slice(0, 10) + '</div><div id="root"></div>');
 html = html.replace("</head>", '<style>#sparkos-portable-banner{position:fixed;z-index:2147483000;top:8px;right:10px;padding:6px 10px;border:1px solid rgba(125,211,252,.35);border-radius:999px;background:rgba(8,20,38,.82);color:#bae6fd;font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.12em;pointer-events:none;backdrop-filter:blur(12px)}@media(max-width:600px){#sparkos-portable-banner{top:5px;right:5px;font-size:8px}}</style></head>');
+for (const match of html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+  const source = match[1].trim();
+  if (!source) continue;
+  const syntax = spawnSync(process.execPath, ["--check", "--input-type=commonjs"], { input: source, encoding: "utf8" });
+  if (syntax.status !== 0) throw new Error("An embedded portable HTML script failed syntax validation: " + (syntax.stderr || syntax.stdout || "unknown parser error"));
+}
 const markupOnly = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
 if (/<script\b[^>]*\bsrc=/i.test(markupOnly) || /<link\b[^>]*rel=["']stylesheet["'][^>]*href=/i.test(markupOnly)) {
   throw new Error("Portable HTML still contains an external script or stylesheet.");
