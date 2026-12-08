@@ -16,7 +16,7 @@ function loadWasmRuntime(): Promise<void> {
   document.head.append(script);
  });
 }
-declare global{interface Window{WebOSInterfaceMode?:{apply:(mode:string)=>{layout:string;formFactor:string}};launchQueue?:{setConsumer:(consumer:(params:LaunchParams)=>void|Promise<void>)=>void};WebOSHostImport?:{importFiles:(files:File[])=>Promise<unknown>}}}
+declare global{interface Window{__SPARKOS_PORTABLE__?:boolean;WebOSInterfaceMode?:{apply:(mode:string)=>{layout:string;formFactor:string}};launchQueue?:{setConsumer:(consumer:(params:LaunchParams)=>void|Promise<void>)=>void};WebOSHostImport?:{importFiles:(files:File[])=>Promise<unknown>}}}
 export function Desktop(){
  const pendingFiles=useRef<File[]>([]);
  const[desktopReady,setDesktopReady]=useState(false),[bootError,setBootError]=useState(""),[runtimeReady,setRuntimeReady]=useState(false);
@@ -34,6 +34,6 @@ export function Desktop(){
   window.WebOSAppRegistry?.render();
   setRuntimeReady(true);
  }catch(error){if(!cancelled)setBootError(error instanceof Error?error.message:String(error));}};void start();return()=>{cancelled=true;};},[desktopReady,mobileMode]);
- useEffect(()=>{if(window.launchQueue?.setConsumer)window.launchQueue.setConsumer(async params=>{const files:File[]=[];for(const handle of params.files||[]){try{files.push(await handle.getFile());}catch(error){console.warn("WebOS file launch failed",error);}}await importFiles(files);});const p=new URLSearchParams(location.search);if(p.has("title")||p.has("text")||p.has("url")){const text=["Title: "+(p.get("title")||""),p.get("text")||"",p.get("url")||""].filter(Boolean).join("\n");void importFiles([new File([text],"Shared-content.txt",{type:"text/plain"})]);}if("serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("[WebOS PWA]",error));navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!sessionStorage.getItem("webos-sw-reloaded")){sessionStorage.setItem("webos-sw-reloaded","1");location.reload();}});}},[importFiles]);
+ useEffect(()=>{if(window.launchQueue?.setConsumer)window.launchQueue.setConsumer(async params=>{const files:File[]=[];for(const handle of params.files||[]){try{files.push(await handle.getFile());}catch(error){console.warn("WebOS file launch failed",error);}}await importFiles(files);});const p=new URLSearchParams(location.search);if(p.has("title")||p.has("text")||p.has("url")){const text=["Title: "+(p.get("title")||""),p.get("text")||"",p.get("url")||""].filter(Boolean).join("\n");void importFiles([new File([text],"Shared-content.txt",{type:"text/plain"})]);}if(!window.__SPARKOS_PORTABLE__&&"serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>console.warn("[WebOS PWA]",error));navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!sessionStorage.getItem("webos-sw-reloaded")){sessionStorage.setItem("webos-sw-reloaded","1");location.reload();}});}},[importFiles]);
  return <>{!desktopReady&&<BootExperience onContinue={()=>setDesktopReady(true)}/ >}{desktopReady&&(mobileMode?<MobileSurface runtimeReady={runtimeReady} bootError={bootError}/>:<DesktopSurface runtimeReady={runtimeReady} bootError={bootError}/>)}</>;
 }

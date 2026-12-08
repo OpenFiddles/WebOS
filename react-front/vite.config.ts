@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
       assetsDir: "assets",
       assetsInlineLimit: portable ? Number.MAX_SAFE_INTEGER : 4096,
       cssCodeSplit: !portable,
-      ...(portable ? { rollupOptions: { output: { inlineDynamicImports: true } } } : {}),
+      ...(portable ? { rollupOptions: { output: { inlineDynamicImports: true, format: "iife", name: "SparkOSPortable" } } } : {}),
     },
     server: { port: 5173, strictPort: true },
     preview: { port: 4173, strictPort: true },

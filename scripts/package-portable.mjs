@@ -84,7 +84,7 @@ html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>
   const found = localFile(src, "index.html");
   if (!found || !found.relative.endsWith(".js")) throw new Error("Portable application entry module is missing: " + src);
   inlinedEntry = true;
-  return "<script type=\"module\">" + safeScript(readFileSync(found.file, "utf8")) + "</script>";
+  return "<script>" + safeScript(readFileSync(found.file, "utf8")) + "</script>";
 });
 if (!inlinedEntry) throw new Error("Portable build did not contain a module entrypoint.");
 html = html.replace(/<link\b[^>]*rel=["'](?:modulepreload|manifest|canonical|search|apple-touch-icon|icon)["'][^>]*>/gi, "");
