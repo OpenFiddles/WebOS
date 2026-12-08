@@ -21,6 +21,7 @@ type UnkernelConfig = { cpus: number; memoryMiB: number; network: boolean; worke
 declare global {
   interface Window {
     WebOSUnkernelRuntime?: Record<string, unknown> | null;
+    WebOSUnkernelRuntimes?: Map<string, Record<string, unknown>>;
     WebOS?: { processes?: { register?: (info: Record<string, unknown>) => { end?: () => void } } };
   }
 }
@@ -36,8 +37,8 @@ const DEBIAN_HTTP_ROUTES: Record<string, string> = {
   "security.debian.org": "https://security.debian.org",
   "ftp.debian.org": "https://ftp.debian.org"
 };
-function readConfig(): UnkernelConfig {
-  try { return { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}") }; }
+function readConfig(storageKey = CONFIG_KEY): UnkernelConfig {
+  try { return { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem(storageKey) || "{}") }; }
   catch { return { ...DEFAULT_CONFIG }; }
 }
 function appendStyle() {
@@ -85,7 +86,11 @@ async function resolveIPv4(hostname: string): Promise<string> {
     }
   }
 }
-export function launchUnkernel(createWindow: (title: string, content: HTMLElement) => HTMLElement | null): HTMLElement | null {
+export type UnkernelLaunchOptions = { instanceId?: string; configKey?: string; persistentDisk?: boolean; name?: string };
+export function launchUnkernel(createWindow: (title: string, content: HTMLElement) => HTMLElement | null, options: UnkernelLaunchOptions = {}): HTMLElement | null {
+  const instanceId = options.instanceId || "default";
+  const configKey = options.configKey || CONFIG_KEY;
+  const guestName = options.name || "Unkernel · Debian 13";
   const root = document.createElement("section");
   root.className = "webos-unkernel";
   root.style.cssText = "height:100%;min-height:0;display:flex;flex-direction:column;background:#171a1c;color:#e6e6e6;overflow:hidden";
@@ -103,7 +108,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   terminalHost.className = "webos-unkernel-terminal";
   terminalHost.style.cssText = "flex:1;min-height:0;padding:8px;overflow:hidden";
   root.append(toolbar, terminalHost);
-  const win = createWindow("Unkernel · Debian 13", root);
+  const win = createWindow(guestName, root);
   if (!win) return null;
   win.classList.add("UnkernelWindow");
   win.style.width = Math.min(960, Math.max(560, window.innerWidth - 48)) + "px";
@@ -139,6 +144,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     state.style.color = running ? "#55e69b" : "#9ba9b5";
     start.disabled = running || starting;
     stop.disabled = !running;
+    window.dispatchEvent(new CustomEvent("webos:vm-state", { detail: { id: instanceId, state: value, running } }));
   };
   async function stopGuest() {
     if (!vm || shuttingDown) return;
@@ -200,7 +206,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       if (disposed || runId !== generation) return;
       mount = createUnkernelMount(access);
       say("[WebOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
-      const config = readConfig();
+      const config = readConfig(configKey);
       const servers = String(config.wispServers || DEFAULT_WISP).split(/[\r\n,]+/).map(value => value.trim()).filter(Boolean);
       if (config.network && !servers.length) throw new Error("Enter at least one Wisp server in Unkernel Settings.");
       if (typeof sdk.wispBackend !== "function") throw new Error("This Unkernel SDK build does not expose wispBackend().");
@@ -217,7 +223,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         distro: DEBIAN_IMAGE,
         memoryMiB: Math.max(128, Math.min(4096, Number(config.memoryMiB) || 768)),
         jit: config.jit !== false,
-        disks: [{ kind: "data", template: "bundled", backend: "opfs" }],
+        ...(options.persistentDisk === false ? {} : { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] }),
         net,
         mounts: { "/mnt/webos": mount.fs }
       };
@@ -243,27 +249,10 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         }
       });
       task = window.WebOS?.processes?.register?.({
-        id: "linux-guest", name: "Unkernel · Debian 13", kind: "virtual-machine",
+        id: instanceId === "default" ? "linux-guest" : "linux-guest-" + instanceId, name: guestName, kind: "virtual-machine",
         detail: "Linux guest with Wisp networking and the permissioned /mnt/webos ↔ Explorer /Linux mount"
       }) || null;
-      window.WebOSUnkernelRuntime = {
-        getConfig: () => ({ ...config, wispServers: servers.join(",") }),
-        getStats: () => { try { return vm?.stats?.() || null; } catch { return null; } },
-        getTelemetry: async () => {
-          if (!vm?.exec) return null;
-          const read = async (file: string) => {
-            const result = await vm!.exec!("cat", [file]);
-            const value = result?.stdout;
-            return value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value || "");
-          };
-          try {
-            const [cpuStat, memInfo, loadAvg] = await Promise.all([read("/proc/stat"), read("/proc/meminfo"), read("/proc/loadavg")]);
-            return { cpuStat, memInfo, loadAvg, sampledAt: Date.now() };
-          } catch { return null; }
-        },
-        isRunning: () => !!vm,
-        getState: () => ({ running: !!vm, cpus: config.cpus, memoryMiB: config.memoryMiB, wispServers: servers.join(",") })
-      };
+      // Each VM publishes its own runtime handle below.
       setState("Running · Debian 13", true);
       say("[Debian guest started]");
       created.exited.then(result => {
@@ -291,6 +280,32 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       else if (!disposed && !vm) start.disabled = false;
     }
   }
+  const runtimeApi: Record<string, unknown> = {
+    id: instanceId,
+    name: guestName,
+    start: () => { if (!vm && !starting && !disposed) void boot(); },
+    shutdown: () => stopGuest(),
+    restart: async () => { await stopGuest(); if (!disposed) await boot(); },
+    isRunning: () => !!vm,
+    getConfig: () => readConfig(configKey),
+    getStats: () => { try { return vm?.stats?.() || null; } catch { return null; } },
+    getTelemetry: async () => {
+      if (!vm?.exec) return null;
+      const read = async (file: string) => {
+        const result = await vm!.exec!("cat", [file]);
+        const value = result?.stdout;
+        return value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value || "");
+      };
+      try {
+        const [cpuStat, memInfo, loadAvg] = await Promise.all([read("/proc/stat"), read("/proc/meminfo"), read("/proc/loadavg")]);
+        return { cpuStat, memInfo, loadAvg, sampledAt: Date.now() };
+      } catch { return null; }
+    },
+    getState: () => ({ id: instanceId, running: !!vm, state: state.textContent, ...readConfig(configKey) })
+  };
+  window.WebOSUnkernelRuntimes ||= new Map();
+  window.WebOSUnkernelRuntimes.set(instanceId, runtimeApi);
+  if (instanceId === "default") window.WebOSUnkernelRuntime = runtimeApi;
   settings.addEventListener("click", () => {
     const current = readConfig();
     const server = window.prompt("Wisp server URL(s), separated by commas:", current.wispServers);
@@ -313,7 +328,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     endTask();
     mount?.dispose();
     mount = null;
-    window.WebOSUnkernelRuntime = null;
+    if (window.WebOSUnkernelRuntimes?.get(instanceId) === runtimeApi) window.WebOSUnkernelRuntimes.delete(instanceId);
+    if (instanceId === "default" && window.WebOSUnkernelRuntime === runtimeApi) window.WebOSUnkernelRuntime = null;
     try { terminal?.dispose(); } catch { /* Ignore terminal teardown failures. */ }
   }, { once: true });
   void boot();
