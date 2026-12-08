@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { CloudAuthResult, CloudStatus } from "../auth/types";
-import { ArrowRight, ArrowUpRight, CalendarDays, Code2, Eye, EyeOff, Files, GitBranch, Globe, Grid2X2, Home, MessagesSquare, Minus, Settings, Sparkle, Square, TerminalSquare, UsersRound, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Code2, Eye, EyeOff, Files, GitBranch, Globe, Grid2X2, Home, MessagesSquare, Minus, Settings, Sparkle, Square, TerminalSquare, X } from "lucide-react";
 
 type Props = { onContinue: () => void };
 type AuthMode = "signin" | "signup";
