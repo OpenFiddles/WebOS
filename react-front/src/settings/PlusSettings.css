@@ -1,0 +1,27 @@
+.ws-plus{display:grid;gap:14px}
+.ws-plus-card{margin:0;padding:18px;border:1px solid #ffffff16;border-radius:12px;background:#1b2836}
+.ws-plus-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.ws-plus-eyebrow{color:#8d9aaa;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ws-plus-head h2{margin:2px 0 0;font-size:22px;letter-spacing:-.03em}
+.ws-plus-price{display:grid;justify-items:end;gap:2px;text-align:right}
+.ws-plus-price strong{font-size:24px;letter-spacing:-.04em;color:var(--accent,#d58b69)}
+.ws-plus-price small{color:#8d9aaa;font-size:10px}
+.ws-plus-lede{margin:12px 0 16px;color:#b9c5d2;font-size:12px;line-height:1.6}
+.ws-plus-features{display:grid;gap:10px;margin:0 0 18px;padding:0;list-style:none}
+.ws-plus-features li{display:flex;gap:10px;padding:10px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff05}
+.ws-plus-features li>span{width:16px;text-align:center;color:#8d9aaa;font-size:12px;line-height:1.5}
+.ws-plus-features li.unlocked{border-color:color-mix(in srgb,var(--accent,#d58b69) 40%,transparent)}
+.ws-plus-features li.unlocked>span{color:var(--accent,#d58b69)}
+.ws-plus-features strong{display:block;font-size:12px}
+.ws-plus-features small{display:block;margin-top:2px;color:#8d9aaa;font-size:10px;line-height:1.5}
+.ws-plus-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ws-plus-actions button{padding:10px 16px;border:1px solid color-mix(in srgb,var(--accent,#d58b69) 55%,#405061);border-radius:8px;background:var(--accent,#d58b69);color:#1a2027;font:700 12px system-ui;cursor:pointer}
+.ws-plus-actions button:disabled{opacity:.6;cursor:progress}
+.ws-plus-actions small{flex:1 1 180px;color:#8d9aaa;font-size:10px;line-height:1.5}
+.ws-plus-badge{padding:7px 11px;border:1px solid color-mix(in srgb,var(--accent,#d58b69) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--accent,#d58b69) 16%,#1b2836);color:#f3f7fb;font:700 11px system-ui}
+.ws-plus-note{margin:14px 0 0;padding:10px 12px;border:1px solid #8a714b66;border-radius:9px;background:#8a714b12;color:#c8bba4;font-size:10px;line-height:1.6}
+.ws-plus-status{margin:12px 0 0;color:#9ba9b8;font-size:10px}
+.ws-plus-quiet{background:#182430}
+.ws-plus-quiet h3{margin:0 0 6px;font-size:13px}
+.ws-plus-quiet p{margin:0;color:#8d9aaa;font-size:11px;line-height:1.6}
+@media(max-width:560px){.ws-plus-head{display:grid}.ws-plus-price{justify-items:start;text-align:left}}

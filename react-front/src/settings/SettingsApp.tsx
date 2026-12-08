@@ -3,8 +3,9 @@ import "./SettingsApp.css";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { SystemToolsSettings } from "./SystemToolsSettings";
 import { ExperimentalSettingsPanel } from "./ExperimentalSettingsPanel";
+import { PlusSettings } from "./PlusSettings";
 
-type Tab = "appearance" | "desktop" | "accessibility" | "system" | "advanced" | "management" | "experimental";
+type Tab = "appearance" | "desktop" | "accessibility" | "system" | "plan" | "advanced" | "management" | "experimental";
 type Preferences = {
   theme: string; uiTheme: string; accent: string; wallpaper: string; customWallpaper: string;
   reducedMotion: boolean; ambient: string;
@@ -112,7 +113,7 @@ export function SettingsApp() {
   useEffect(()=>{if(!prefs.alwaysFullscreen)return;const request=()=>{if(!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener("pointerdown",request,true);document.addEventListener("keydown",request,true);return()=>{document.removeEventListener("pointerdown",request,true);document.removeEventListener("keydown",request,true);};},[prefs.alwaysFullscreen]);
   const accentPresets=useMemo(()=>[["Terracotta","#D58B69"],["Ocean","#53b5ff"],["Violet","#8b5cf6"],["Pink","#ec4899"],["Orange","#f97316"],["Amber","#f5b942"],["Green","#22c55e"],["Teal","#14b8a6"],["Cyan","#06b6d4"],["Red","#ef4444"],["Lime","#a3e635"],["Orchid","#e879f9"],["Silver","#e5e7eb"],["Slate","#64748b"],["White","#ffffff"]],[]);
   const field=(label:string,control:React.ReactNode,help?:string)=><label className="ws-field"><span>{label}</span>{control}{help&&<small>{help}</small>}</label>;
-  const select=(label:string,value:string,options:string[],key:keyof Preferences)=><select aria-label={label} value={value} onChange={e=>update(key,e.target.value as never)}>{options.map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>)}</select>;
+  const select=(label:string,value:string,options:string[],key:keyof Preferences)=><select aria-label={label} value={value} onChange={e=>update(key,e.target.value as never)}>{options.map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\\b\\w/g,c=>c.toUpperCase())}</option>)}</select>;
   const toggle=(label:string,key:keyof Preferences,value:boolean,help?:string)=><label className="ws-toggle"><span><strong>{label}</strong>{help&&<small>{help}</small>}</span><input type="checkbox" checked={value} onChange={e=>update(key,e.target.checked as never)}/></label>;
   const saveProfile=()=>download({format:"webos-appearance-profile",version:2,values:Object.fromEntries(Object.entries(KEYS).map(([,key])=>[key,localStorage.getItem(key)]).filter(([,value])=>value!==null))},"webos-settings-profile.json");
   const importProfile=async(file:File)=>{try{const data=JSON.parse(await file.text());if(![1,2].includes(data.version)||!["webos-appearance-profile","webos-settings-profile"].includes(data.format)||!data.values||typeof data.values!=="object"||Array.isArray(data.values))throw new Error("This is not a supported WebOS settings profile.");const allowed=new Set(Object.values(KEYS));Object.entries(data.values as Record<string,unknown>).forEach(([key,value])=>{if(allowed.has(key as never)&&typeof value==="string"&&value.length<3_000_000)localStorage.setItem(key,value);});setPrefs(readPreferences());setStatus("Settings profile imported.");}catch(error){setStatus("Import failed: "+(error instanceof Error?error.message:String(error)));}};
@@ -120,7 +121,7 @@ export function SettingsApp() {
   const wallpaperFile=(file?:File)=>{if(!file)return;if(file.size>4*1024*1024){setStatus("Choose an image smaller than 4 MB.");return;}const reader=new FileReader();reader.onload=()=>update("customWallpaper",String(reader.result||""));reader.onerror=()=>setStatus("Could not read that image.");reader.readAsDataURL(file);};
   return <div className="ws-app">
     <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark">⚙</span><div><strong>Settings</strong><small>WebOS preferences</small></div></div>
-      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["advanced","Advanced","⚙"],["management","Management","▣"],["experimental","Experimental Labs","✧"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
+      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["plan","Plus plan","✦"],["advanced","Advanced","⚙"],["management","Management","▣"],["experimental","Experimental Labs","✧"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
       <div className="ws-sidebar-foot">Changes save automatically</div>
     </aside>
     <main className="ws-content">
@@ -157,6 +158,7 @@ export function SettingsApp() {
         {field("Custom CSS",<textarea rows={8} spellCheck={false} value={prefs.customCss} onChange={e=>update("customCss",e.target.value)} placeholder="/* Your custom WebOS styles */"/>,"Custom CSS is injected into this browser session. Avoid untrusted CSS.")}
         <div className="ws-actions"><button onClick={saveProfile}>Export settings</button><button className="ws-secondary" onClick={()=>picker.current?.click()}>Import settings</button><button className="ws-danger" onClick={reset}>Reset all settings</button><input ref={picker} hidden type="file" accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];if(f)void importProfile(f);e.currentTarget.value="";}}/></div>
       </section>}
+      {tab==="plan"&&<section><h1>Plus plan</h1><p className="ws-intro">Your SparkOS plan, and what Plus unlocks on top of the free tier.</p><PlusSettings /></section>}
       {tab==="advanced"&&<section><h1>Advanced</h1><p className="ws-intro">Window design, notifications, privacy, and developer controls.</p><AdvancedSettings /></section>}
       {tab==="management"&&<section><h1>Management</h1><p className="ws-intro">Backups, apps, device capabilities, browser permissions, storage, and update controls.</p><SystemToolsSettings /></section>}
       {tab==="experimental"&&<ExperimentalSettingsPanel />}
