@@ -51,8 +51,8 @@ function inlineCss(source, currentFile, seen = new Set()) {
   });
 }
 function attr(tag, name) {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*([\\"'])(.*?)\\1", "i"));
-  return match?.[2] || "";
+  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*['\"]([^'\"]*)['\"]", "i"));
+  return match?.[1] || "";
 }
 function safeScript(source) { return source.replace(/<\/script/gi, "<\\/script"); }
 
