@@ -78,7 +78,7 @@ html = html.replace(/<link\b[^>]*>/gi, tag => {
 });
 
 let inlinedEntry = false;
-html = html.replace(/<script\\b([^>]*)\\bsrc=["']([^"']+)["']([^>]*)>\\s*<\\/script>/gi, (whole, before, src) => {
+html = html.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (whole, before, src) => {
   const type = (before + " " + (whole.match(/type=["']([^"']+)["']/i)?.[1] || "")).toLowerCase();
   if (!type.includes("module") || inlinedEntry) return "";
   const found = localFile(src, "index.html");
@@ -88,7 +88,7 @@ html = html.replace(/<script\\b([^>]*)\\bsrc=["']([^"']+)["']([^>]*)>\\s*<\\/scr
 });
 if (!inlinedEntry) throw new Error("Portable build did not contain a module entrypoint.");
 html = html.replace(/<link\b[^>]*rel=["'](?:modulepreload|manifest|canonical|search|apple-touch-icon|icon)["'][^>]*>/gi, "");
-html = html.replace(/<script\\b[^>]*\\bsrc=["'][^"']+["'][^>]*>\\s*<\\/script>/gi, "");
+html = html.replace(/<script\b[^>]*\bsrc=["'][^"']+["'][^>]*>\s*<\/script>/gi, "");
 
 const assetFiles = [
   ...walk(path.join(buildDir, "css")),
