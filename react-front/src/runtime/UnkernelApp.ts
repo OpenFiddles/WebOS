@@ -131,6 +131,19 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     outputQueue.push(bytes);
     if (!outputFrame) outputFrame = window.requestAnimationFrame(flushOutput);
   };
+  let outputFrame = 0;
+  const outputQueue: Uint8Array[] = [];
+  const flushOutput = () => {
+    outputFrame = 0;
+    if (disposed || !terminal || !outputQueue.length) { outputQueue.length = 0; return; }
+    const chunks = outputQueue.splice(0, outputQueue.length);
+    for (const chunk of chunks) terminal.write(chunk);
+  };
+  const queueOutput = (bytes: Uint8Array) => {
+    if (disposed) return;
+    outputQueue.push(bytes);
+    if (!outputFrame) outputFrame = window.requestAnimationFrame(flushOutput);
+  };
   const say = (message: string) => terminal?.writeln("\r\n" + message);
   const fit = () => { try { fitAddon?.fit(); } catch { /* Terminal may not be ready yet. */ } };
   const endTask = () => { try { task?.end?.(); } catch { /* Ignore process cleanup errors. */ } task = null; };

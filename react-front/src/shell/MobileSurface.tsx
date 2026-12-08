@@ -1,6 +1,7 @@
 import "./mobile-surface.css";
 import { WindowRuntime } from "./WindowRuntime";
 import {useCallback,useEffect,useMemo,useState} from "react";
+import { AdaptiveExperience } from "./AdaptiveExperience";
 type App={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
 type RunningWindow={id:string;title:string;minimized:boolean;active:boolean};
 type DeviceSnapshot={online:boolean;battery:string;storage:string;display:string;install:string};
@@ -35,7 +36,7 @@ export function MobileSurface({runtimeReady,bootError}:{runtimeReady:boolean;boo
  const favourites=apps.filter(a=>a.dock);
  const dock=(favourites.length?favourites:apps).slice(0,4);
  const dateLabel=new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"}).format(clock);
- return <div className="webos-mobile" id="webos-mobile">
+ return <div className="webos-mobile" id="webos-mobile"><AdaptiveExperience/>
   <header className="mobile-status"><span>{clock.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</span><div><span className={snapshot.online?"mobile-online":"mobile-offline"}>{snapshot.online?"● Online":"● Offline"}</span><button type="button" onClick={()=>{setQuickOpen(true);void refreshDevice();}} aria-label="Open quick settings">☷</button></div></header>
   <main className="mobile-home-content">
    <section className="mobile-greeting"><div><span className="mobile-eyebrow">OPENFIDDLES · WEBOS</span><h1>{clock.getHours()<12?"Good morning.":clock.getHours()<18?"Good afternoon.":"Good evening."}</h1></div><span className="mobile-date">{dateLabel}</span></section>
