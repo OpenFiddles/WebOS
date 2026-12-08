@@ -118,6 +118,19 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let disposed = false, starting = false, shuttingDown = false;
   let resizeObserver: ResizeObserver | null = null;
   let generation = 0;
+  let outputFrame = 0;
+  const outputQueue: Uint8Array[] = [];
+  const flushOutput = () => {
+    outputFrame = 0;
+    if (disposed || !terminal || !outputQueue.length) { outputQueue.length = 0; return; }
+    const chunks = outputQueue.splice(0, outputQueue.length);
+    for (const chunk of chunks) terminal.write(chunk);
+  };
+  const queueOutput = (bytes: Uint8Array) => {
+    if (disposed) return;
+    outputQueue.push(bytes);
+    if (!outputFrame) outputFrame = window.requestAnimationFrame(flushOutput);
+  };
   const say = (message: string) => terminal?.writeln("\r\n" + message);
   const fit = () => { try { fitAddon?.fit(); } catch { /* Terminal may not be ready yet. */ } };
   const endTask = () => { try { task?.end?.(); } catch { /* Ignore process cleanup errors. */ } task = null; };
@@ -158,9 +171,9 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       const Terminal = xtermModule.Terminal;
       const FitAddon = fitModule.FitAddon;
       const term = new Terminal({
-        cursorBlink: true, convertEol: true, scrollback: 5000,
+        cursorBlink: true, convertEol: true, scrollback: 3000,
         fontFamily: 'ui-monospace, "Cascadia Code", Consolas, monospace',
-        fontSize: 14, lineHeight: 1.2,
+        fontSize: Math.max(11, Math.min(14, Math.round(terminalHost.clientWidth / 58))), lineHeight: 1.15,
         theme: { background: "#171a1c", foreground: "#e6e6e6", cursor: "#f2f2f2", selectionBackground: "#46515d", green: "#35d07f", brightGreen: "#55e69b" }
       });
       terminal = term;
@@ -223,7 +236,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         return;
       }
       vm = created;
-      created.onOutput(bytes => { if (!disposed && runId === generation) terminal?.write(bytes); });
+      created.onOutput(bytes => { if (!disposed && runId === generation) queueOutput(bytes); });
       term.onData((data: string) => {
         if (vm === created && !shuttingDown) {
           try { created.write(data); } catch (error) { say("[Input error: " + (error instanceof Error ? error.message : String(error)) + "]"); }
