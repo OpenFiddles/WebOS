@@ -179,9 +179,9 @@ export function AboutWebOSApp() {
   const info = (window as any).WebOS?.system?.getInfo?.() || {};
   const apps = (window as any).WebOSAppRegistry?.all?.() || [];
   return <div className="webos-system-app">
-    <div className="webos-about-hero"><span>◈</span><h2>WebOS</h2><p>A literal OS in the browser.</p><small>Built as a web-native desktop environment.</small></div>
+    <div className="webos-about-hero"><span>◈</span><h2>SparkOS</h2><p>A browser-based operating environment.</p><small>Built as a web-native desktop environment by OpenFiddles.</small></div>
     <Panel title="Platform information"><div className="webos-system-kv">{Object.entries(info).map(([key, value]) => <div key={key}><span>{key}</span><strong>{String(value)}</strong></div>)}</div></Panel>
     <Panel title="Installed applications"><div className="webos-system-summary"><Metric label="Registered apps" value={String(apps.length)}/><Metric label="Runtime" value="React + TypeScript"/></div></Panel>
-    <p className="webos-system-note">WebOS uses browser APIs and a profile-scoped virtual filesystem. Hardware and operating-system access is limited by the browser security model.</p>
+    <p className="webos-system-note">SparkOS uses browser APIs and a profile-scoped virtual filesystem. Hardware and operating-system access is limited by the browser security model.</p>
   </div>;
 }
