@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@webos/icons"],
+  transpilePackages: ["@sparkos/icons"],
   poweredByHeader: false,
   async headers() {
     return [{
