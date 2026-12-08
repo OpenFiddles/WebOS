@@ -91,10 +91,12 @@ html = html.replace(/<link\b[^>]*rel=["'](?:modulepreload|manifest|canonical|sea
 html = html.replace(/<script\b[^>]*\bsrc=["'][^"']+["'][^>]*>\s*<\/script>/gi, "");
 
 const assetFiles = [
-  ...walk(path.join(buildDir, "css")),
-  ...walk(path.join(buildDir, "images")),
-  ...walk(path.join(buildDir, "js/os/desktop")),
-  ...walk(path.join(buildDir, "assets")).filter(file => !file.endsWith(".map") && !file.endsWith(".css")),
+  ...walk(path.join(buildDir, "css")).map(file => "css/" + file),
+  ...walk(path.join(buildDir, "images")).map(file => "images/" + file),
+  ...walk(path.join(buildDir, "js/os/desktop")).map(file => "js/os/desktop/" + file),
+  ...walk(path.join(buildDir, "assets"))
+    .filter(file => !file.endsWith(".map") && !file.endsWith(".css"))
+    .map(file => "assets/" + file),
 ];
 const assetMap = {};
 let rawAssetBytes = 0;
