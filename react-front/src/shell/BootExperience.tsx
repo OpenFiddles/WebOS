@@ -100,7 +100,7 @@ async function continueWithResult(result: CloudAuthResult, onContinue: () => voi
 }
 
 export function BootExperience({ onContinue }: Props) {
-  const [cloud, setCloud] = useState<CloudStatus>({ mode: "starting", message: "Initializing WebOS services…" });
+  const [cloud, setCloud] = useState<CloudStatus>({ mode: "starting", message: "Initializing SparkOS services…" });
   const [stage, setStage] = useState<"boot" | "auth" | "local">("boot");
   const [mode, setMode] = useState<AuthMode>("signin");
   const [name, setName] = useState("");
@@ -253,7 +253,7 @@ export function BootExperience({ onContinue }: Props) {
     event.preventDefault();
     await runAuth(async (token) => {
       const cloudApi = window.WebOSCloud;
-      if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+      if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
       const result = mode === "signin"
         ? await cloudApi.signIn(email.trim().toLowerCase(), password, token)
         : await cloudApi.signUp(email.trim().toLowerCase(), password, name.trim(), token);
@@ -269,20 +269,20 @@ export function BootExperience({ onContinue }: Props) {
 
   const signInWithProvider = (provider: OAuthProvider) => runAuth(async (token) => {
     const cloudApi = window.WebOSCloud;
-    if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+    if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
     await cloudApi.signInWithOAuth(provider, token);
   });
 
   const continueAsGuest = () => runAuth(async (token) => {
     const cloudApi = window.WebOSCloud;
-    if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+    if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
     const result = await cloudApi.signInAsGuest(token);
-    if (!await continueWithResult(result, onContinue)) throw new Error("WebOS could not start an active guest session.");
+    if (!await continueWithResult(result, onContinue)) throw new Error("SparkOS could not start an active guest session.");
   });
 
   const resetPassword = () => runAuth(async (token) => {
     const cloudApi = window.WebOSCloud;
-    if (!cloudApi) throw new Error("The WebOS account service is unavailable.");
+    if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
     if (!email.trim()) throw new Error("Enter your email address first.");
     await cloudApi.resetPassword(email.trim().toLowerCase(), token);
     setMessage("If an account exists for that address, a password reset email will be sent.");
@@ -315,9 +315,9 @@ export function BootExperience({ onContinue }: Props) {
   if (stage === "boot") {
     return (
       <main className="webos-boot-screen" aria-live="polite">
-        <div className="webos-boot-mark">WebOS</div>
+        <div className="webos-boot-mark">SparkOS</div>
         <div className="webos-boot-track"><span /></div>
-        <p>{cloud.message || "Starting your WebOS environment…"}</p>
+        <p>{cloud.message || "Starting your SparkOS environment…"}</p>
         <span className="webos-boot-version">PERSONAL WEB ENVIRONMENT</span>
       </main>
     );
@@ -327,10 +327,10 @@ export function BootExperience({ onContinue }: Props) {
     return (
       <main className="webos-auth-screen webos-auth-screen-local">
         <section className="webos-auth-card webos-auth-local-card">
-          <div className="webos-auth-brand">WebOS<span className="webos-auth-brand-dot">.</span></div>
+          <div className="webos-auth-brand">SparkOS<span className="webos-auth-brand-dot">.</span></div>
           <div className="webos-auth-eyebrow">LOCAL SESSION</div>
           <h1>Your desktop is ready.</h1>
-          <p className="webos-auth-copy">Cloud accounts are unavailable right now. You can still use WebOS locally on this device.</p>
+          <p className="webos-auth-copy">Cloud accounts are unavailable right now. You can still use SparkOS locally on this device.</p>
           <div className="webos-auth-local-status"><span />{cloud.message || "Cloud services are unavailable."}</div>
           <button className="webos-auth-primary" type="button" onClick={continueLocal}>Continue in local mode <span aria-hidden="true">→</span></button>
           <p className="webos-auth-footnote">Your local files and preferences stay on this device.</p>
@@ -341,11 +341,11 @@ export function BootExperience({ onContinue }: Props) {
 
   return (
     <main className="webos-auth-screen webos-auth-screen-v2">
-      <section className="webos-auth-shell" aria-label="WebOS account sign in">
+      <section className="webos-auth-shell" aria-label="SparkOS account sign in">
         <aside className="webos-auth-hero">
           <div className="webos-auth-hero-brand">
-            <span className="webos-auth-hero-mark" aria-hidden="true">W</span>
-            <span><strong>WebOS</strong><small>BY OPENFIDDLES</small></span>
+            <span className="webos-auth-hero-mark" aria-hidden="true">⚡</span>
+            <span><strong>SparkOS</strong><small>BY OPENFIDDLES</small></span>
           </div>
           <div className="webos-auth-hero-copy">
             <span>PERSONAL COMPUTING, REIMAGINED</span>
@@ -353,7 +353,7 @@ export function BootExperience({ onContinue }: Props) {
             <p>One place for your apps, files, ideas, and Linux workspace.</p>
           </div>
           <div className="webos-auth-preview" aria-hidden="true">
-            <div className="webos-auth-preview-top"><span className="webos-auth-preview-lights"><i /><i /><i /></span><b>WebOS Desktop</b><span className="webos-auth-preview-clock">09:41</span></div>
+            <div className="webos-auth-preview-top"><span className="webos-auth-preview-lights"><i /><i /><i /></span><b>SparkOS Desktop</b><span className="webos-auth-preview-clock">09:41</span></div>
             <div className="webos-auth-preview-body">
               <div className="webos-auth-preview-rail"><span>⌂</span><span>▦</span><span>▤</span><span>⚙</span></div>
               <div className="webos-auth-preview-workspace">
@@ -374,10 +374,10 @@ export function BootExperience({ onContinue }: Props) {
         <div className="webos-auth-card-v2">
           <header className="webos-auth-v2-brand-row">
             <span className="webos-auth-v2-access">ACCOUNT ACCESS</span>
-            <span className="webos-auth-v2-secure"><i /> WEBOS ACCOUNT</span>
+            <span className="webos-auth-v2-secure"><i /> SPARKOS ACCOUNT</span>
           </header>
         <div className="webos-auth-v2-heading">
-          <p className="webos-auth-v2-eyebrow">{mode === "signin" ? "YOUR WORKSPACE AWAITS" : "GET STARTED WITH WEBOS"}</p>
+          <p className="webos-auth-v2-eyebrow">{mode === "signin" ? "YOUR WORKSPACE AWAITS" : "GET STARTED WITH SPARKOS"}</p>
           <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
           <p>{mode === "signin" ? "Sign in to continue to your desktop." : "One account for your workspace, apps, and files."}</p>
         </div>
@@ -401,12 +401,12 @@ export function BootExperience({ onContinue }: Props) {
           </label>
           {mode === "signin" && <button className="webos-auth-v2-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
           <button className="webos-auth-v2-submit" type="submit" disabled={busy}>
-            <span>{busy ? "Please wait…" : mode === "signin" ? "Sign in to WebOS" : "Create account"}</span>
+            <span>{busy ? "Please wait…" : mode === "signin" ? "Sign in to SparkOS" : "Create account"}</span>
             <span aria-hidden="true">→</span>
           </button>
         </form>
         <div className="webos-auth-v2-switch">
-          <span>{mode === "signin" ? "New to WebOS?" : "Already have an account?"}</span>
+          <span>{mode === "signin" ? "New to SparkOS?" : "Already have an account?"}</span>
           <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); setPassword(""); setShowPassword(false); }} disabled={busy}>
             {mode === "signin" ? "Create an account" : "Sign in"}
           </button>
@@ -425,7 +425,7 @@ export function BootExperience({ onContinue }: Props) {
           <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <span aria-hidden="true">↗</span></button>
           <button type="button" onClick={continueLocal} disabled={busy}>Use local mode</button>
         </div>
-        <p className="webos-auth-v2-legal">A literal OS in the browser. Your workspace, with real Linux.</p>
+        <p className="webos-auth-v2-legal">A browser-based operating environment. Your workspace, with real Linux.</p>
         </div>
       </section>
       {captchaVisible && (
