@@ -17,7 +17,7 @@ WebOS provides a desktop-style computing environment inside a modern browser. It
 - **Filesystem:** FilesystemService.ts stores per-profile files in IndexedDB. Explorer exposes Home, Documents, Downloads, Linux, Pictures, Music, Videos, and Trash.
 - **Unkernel:** A separate Debian Linux guest with its own runtime and networking. WebOS access is optional and permission-controlled; Unkernel is not restricted to the WebOS application API.
 - **Linux file bridge:** With permission, Unkernel's /mnt/webos mount maps directly to Explorer's /Linux folder. Both sides use the same IndexedDB-backed files; there is no separate periodic sync job.
-- **Cloud:** Supabase provides accounts, per-user cloud backups, and Chapple global chat. See **supabase/schema.sql** and **supabase/SETUP.md**.
+- **Cloud:** Supabase provides accounts, per-user cloud backups, and Chapple global chat. See **supabase/schema.sql** and **supabase/SETUP.md**. Stale guest accounts are pruned daily; see **docs/ANONYMOUS-USER-RETENTION.md**.
 - **Deployment:** Vercel serves the built frontend from **public/** and API endpoints from **api/**.
 
 ## Features
