@@ -1,7 +1,51 @@
-import {cpSync,existsSync,mkdirSync,rmSync} from "node:fs";import path from "node:path";import {spawnSync} from "node:child_process";import {fileURLToPath} from "node:url";const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),".."),legacy=path.join(root,"archive/at/public"),output=path.join(root,"public");if(!existsSync(legacy))throw new Error("Legacy public archive missing: "+legacy);rmSync(output,{recursive:true,force:true});mkdirSync(output,{recursive:true});cpSync(legacy,output,{recursive:true,force:true});
-// Keep the legacy CloudSync and WASM runtime as compatibility bridges while their TypeScript replacements are completed.
-for (const retired of ["js/app.js","js/boot","js/os/core","js/os/mobile","js/os/window"]) rmSync(path.join(output,retired),{recursive:true,force:true});
-for (const file of ["AppStorage.js","Appearance.js","Branding.js","CloudSync.js","Core.js","DecemberRefresh.js","DesktopInteractions.js","DeviceInfo.js","HostFileBridge.js","Notifications.js","Permissions.js","PlatformCompat.js","SessionManager.js","WASMRuntime.js","Workspaces.js","app-registry.js","filesystem.js"]) { if (file !== "CloudSync.js" && file !== "WASMRuntime.js") rmSync(path.join(output,"js/os/desktop",file),{force:true}); }
-// The React shell owns startup and authentication; do not publish the retired WebPopcorn HTML gate.
-for (const retired of ["index.html","static/index.html","html/BootScreen_popcorn.html","html/DisplayManager_PopIT.html","html/Launcher_Popo.html"]) rmSync(path.join(output,retired),{force:true});
-console.log("[WebOS] Shared legacy assets copied; retired desktop HTML entrypoints excluded from deployment output.");const npm=process.platform==="win32"?"npm.cmd":"npm";const tests=spawnSync(npm,["test"],{cwd:root,env:process.env,stdio:"inherit",shell:process.platform==="win32"});if(tests.error)throw tests.error;if(tests.status!==0)process.exit(tests.status||1);console.log("[WebOS] Platform contract smoke tests passed.");const typecheck=spawnSync(npm,["exec","--","tsc","--noEmit","-p","react-front/tsconfig.json"],{cwd:root,env:process.env,stdio:"inherit",shell:process.platform==="win32"});if(typecheck.error)throw typecheck.error;if(typecheck.status!==0)process.exit(typecheck.status||1);const result=spawnSync(npm,["exec","--","vite","build","--config","react-front/vite.config.ts"],{cwd:root,env:process.env,stdio:"inherit",shell:process.platform==="win32"});if(result.error)throw result.error;if(result.status!==0)process.exit(result.status||1);for(const file of ["index.html","site.webmanifest","sw.js","images/icons/1.png","images/icons/2.png","images/icons/3.png","page/dev.api.html"])if(!existsSync(path.join(output,file)))throw new Error("Production output missing "+file);for(const retired of ["static/index.html","html/BootScreen_popcorn.html","html/DisplayManager_PopIT.html","html/Launcher_Popo.html"])if(existsSync(path.join(output,retired)))throw new Error("Retired HTML entrypoint was published: "+retired);console.log("[WebOS] React frontend and PWA output verified.");
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const legacy = path.join(root, "archive/at/public");
+const output = path.join(root, "public");
+const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+
+function run(command, args, label) {
+  const result = spawnSync(command, args, { cwd: root, env: process.env, stdio: "inherit", shell: process.platform === "win32" });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    console.error("[SparkOS] " + label + " failed.");
+    process.exit(result.status || 1);
+  }
+}
+
+if (!existsSync(legacy)) throw new Error("Legacy public archive missing: " + legacy);
+rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+cpSync(legacy, output, { recursive: true, force: true });
+
+// Keep only the two compatibility bridges still used by the TypeScript runtime.
+for (const retired of ["js/app.js", "js/boot", "js/os/core", "js/os/mobile", "js/os/window"]) {
+  rmSync(path.join(output, retired), { recursive: true, force: true });
+}
+for (const file of ["AppStorage.js", "Appearance.js", "Branding.js", "Core.js", "DecemberRefresh.js", "DesktopInteractions.js", "DeviceInfo.js", "HostFileBridge.js", "Notifications.js", "Permissions.js", "PlatformCompat.js", "SessionManager.js", "Workspaces.js", "app-registry.js", "filesystem.js"]) {
+  rmSync(path.join(output, "js/os/desktop", file), { force: true });
+}
+for (const retired of ["index.html", "static/index.html", "html/BootScreen_popcorn.html", "html/DisplayManager_PopIT.html", "html/Launcher_Popo.html"]) {
+  rmSync(path.join(output, retired), { force: true });
+}
+console.log("[SparkOS] Shared legacy assets copied; retired desktop entrypoints excluded.");
+
+run(npm, ["test"], "Platform contract tests");
+run(npm, ["exec", "--", "tsc", "--noEmit", "-p", "react-front/tsconfig.json"], "React typecheck");
+run(npm, ["exec", "--", "vite", "build", "--config", "react-front/vite.config.ts"], "Production Vite build");
+
+for (const file of ["index.html", "site.webmanifest", "sw.js", "images/icons/1.png", "images/icons/2.png", "images/icons/3.png", "page/dev.api.html"]) {
+  if (!existsSync(path.join(output, file))) throw new Error("Production output missing " + file);
+}
+for (const retired of ["static/index.html", "html/BootScreen_popcorn.html", "html/DisplayManager_PopIT.html", "html/Launcher_Popo.html"]) {
+  if (existsSync(path.join(output, retired))) throw new Error("Retired HTML entrypoint was published: " + retired);
+}
+console.log("[SparkOS] Production React frontend and PWA output verified.");
+
+// Produce a second, isolated Vite build with one inlined application module for file:// recovery.
+run(npm, ["exec", "--", "vite", "build", "--config", "react-front/vite.config.ts", "--mode", "portable"], "Portable desktop build");
+run(process.execPath, [path.join(root, "scripts/package-portable.mjs")], "Portable HTML packaging");
