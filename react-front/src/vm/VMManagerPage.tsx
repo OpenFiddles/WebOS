@@ -10,7 +10,7 @@ type VMStatus = { state: string; running: boolean };
 type VMRuntimeHandle = { start: () => void; shutdown: () => Promise<void>; restart: () => Promise<void>; isRunning: () => boolean; getStats: () => unknown };
 const STORAGE_KEY = "sparkos-vm-instances-v1";
 const CONFIG_PREFIX = "sparkos-vm-config-";
-declare global { interface Window { WebOSUnkernelRuntimes?: Map<string, VMRuntimeHandle> } }
+function getVMRuntime(id: string): VMRuntimeHandle | undefined { return window.WebOSUnkernelRuntimes?.get(id) as unknown as VMRuntimeHandle | undefined; }
 function readVMs(): VMRecord[] {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -72,7 +72,7 @@ export function VMManagerPage() {
 
   const openVM = (vm: VMRecord) => {
     registerVMApp(vm);
-    const runtime = window.WebOSUnkernelRuntimes?.get(vm.id);
+    const runtime = getVMRuntime(vm.id);
     if (runtime) {
       if (!runtime.isRunning()) runtime.start();
       const existing = document.querySelector<HTMLElement>("#window-workspace .window-shell[data-webos-app-id='" + appId(vm) + "']");
@@ -82,19 +82,19 @@ export function VMManagerPage() {
     window.WebOSAppRegistry?.launch(appId(vm));
   };
   const stopVM = async (vm: VMRecord) => {
-    const runtime = window.WebOSUnkernelRuntimes?.get(vm.id);
+    const runtime = getVMRuntime(vm.id);
     if (!runtime) return;
     await runtime.shutdown();
     setNotice(vm.name + " has shut down.");
   };
   const restartVM = async (vm: VMRecord) => {
-    const runtime = window.WebOSUnkernelRuntimes?.get(vm.id);
+    const runtime = getVMRuntime(vm.id);
     if (!runtime) { openVM(vm); return; }
     await runtime.restart();
     setNotice(vm.name + " restarted.");
   };
   const deleteVM = async (vm: VMRecord) => {
-    const runtime = window.WebOSUnkernelRuntimes?.get(vm.id);
+    const runtime = getVMRuntime(vm.id);
     if (runtime) await runtime.shutdown();
     window.WebOSAppRegistry?.unregister(appId(vm));
     try { localStorage.removeItem(CONFIG_PREFIX + vm.id); } catch { /* Ignore storage cleanup errors. */ }

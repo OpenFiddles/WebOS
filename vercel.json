@@ -15,6 +15,10 @@
     { "source": "/desktop/:path*", "destination": "/", "permanent": true },
     { "source": "/.well-known/change-password", "destination": "/?app=settings&tab=security", "permanent": false }
   ],
+  "rewrites": [
+    { "source": "/vm", "destination": "/index.html" },
+    { "source": "/vm/:path*", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -167,6 +167,11 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     starting = true;
     const runId = ++generation;
     setState("Loading Unkernel…");
+    try { terminal?.dispose(); } catch { /* Reboot releases the previous terminal instance. */ }
+    terminal = null;
+    fitAddon = null;
+    resizeObserver?.disconnect();
+    resizeObserver = null;
     terminalHost.replaceChildren();
     try {
       if (!window.isSecureContext) throw new Error("Unkernel requires HTTPS or localhost.");
@@ -204,6 +209,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       say("[Requesting WebOS filesystem permissions…]");
       const access = await requestUnkernelAccess();
       if (disposed || runId !== generation) return;
+      mount?.dispose();
       mount = createUnkernelMount(access);
       say("[WebOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
       const config = readConfig(configKey);
