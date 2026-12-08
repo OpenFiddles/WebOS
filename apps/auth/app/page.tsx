@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { AppWindowIcon, CloudIcon, FilesIcon, LinuxIcon } from "@webos/icons";
+import { AppWindowIcon, CloudIcon, FilesIcon, LinuxIcon } from "@sparkos/icons";
 
 type Mode = "signin" | "signup";
 
@@ -36,7 +36,7 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) { setMessage("Account services are not configured here yet. You can still use the legacy offline WebOS at /static/."); return; }
+    if (!supabase) { setMessage("Account services are not configured here yet. You can still use the legacy offline SparkOS at /static/."); return; }
     setBusy(true); setMessage(""); setSuccess(false);
     try {
       const result = mode === "signin"
@@ -46,7 +46,7 @@ export default function LoginPage() {
       if (mode === "signup" && !result.data.session) {
         setSuccess(true); setMessage("Account created. Check your email to confirm your address.");
       } else {
-        setSuccess(true); setMessage("Signed in. Opening WebOS…");
+        setSuccess(true); setMessage("Signed in. Opening SparkOS…");
         window.location.assign(getReturnTarget());
       }
     } catch (error) {
@@ -74,7 +74,7 @@ export default function LoginPage() {
     <div className="auth-glow auth-glow-one"/><div className="auth-glow auth-glow-two"/>
     <section className="auth-card">
       <div className="brand-mark"><AppWindowIcon size={25}/></div>
-      <p className="eyebrow">OPENFIDDLES · WEBOS</p>
+      <p className="eyebrow">OPENFIDDLES · SPARKOS</p>
       <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
       <p className="subtitle">A literal OS in the browser!! <span>| With real Linux.</span></p>
       <div className="feature-row"><span><FilesIcon size={15}/> Your workspace</span><span><LinuxIcon size={15}/> Real Linux</span><span><CloudIcon size={15}/> Cloud sync</span></div>
@@ -89,9 +89,9 @@ export default function LoginPage() {
         {(["google","github","discord","gitlab"] as const).map(provider=><button key={provider} type="button" disabled={busy} onClick={()=>oauth(provider)}>{provider[0].toUpperCase()+provider.slice(1)}</button>)}
       </div>
       {message && <p className={success?"status success":"status"} role="status">{message}</p>}
-      <p className="switch-mode">{mode==="signin"?"New to WebOS?":"Already have an account?"} <button type="button" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?"Create an account":"Sign in"}</button></p>
-      <a className="offline-link" href="https://web-os-iota.vercel.app/static/">Use legacy WebOS (HTML)</a>
+      <p className="switch-mode">{mode==="signin"?"New to SparkOS?":"Already have an account?"} <button type="button" onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?"Create an account":"Sign in"}</button></p>
+      <a className="offline-link" href="https://web-os-iota.vercel.app/static/">Use legacy SparkOS (HTML)</a>
     </section>
-    <footer>OpenFiddles · WebOS account services</footer>
+    <footer>OpenFiddles · SparkOS account services</footer>
   </main>;
 }
