@@ -18,6 +18,7 @@ import { WorkspaceManagerApp } from "../shell/WorkspaceManager";
 import { AboutWebOSApp, CalculatorApp, HardwareManagerApp, NetworkManagerApp, StorageManagerApp, SystemMonitorApp, TaskManagerApp } from "../apps/SystemApps";
 import { ReleaseLogApp } from "../apps/ReleaseLogApp";
 import { MigrationGuideApp } from "../apps/MigrationGuideApp";
+import { AppGlyph } from "../shell/AppGlyph";
 type AppDefinition = {
   id: string;
   name?: string;
@@ -278,10 +279,9 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
   titlebar.className = "window-titlebar";
   const titleContent = document.createElement("div");
   titleContent.className = "window-title-content";
-  const icon = document.createElement("img");
+  const icon = document.createElement("span");
   icon.className = "window-icon";
-  icon.src = "";
-  icon.alt = "";
+  icon.style.cssText = "display:inline-flex;vertical-align:-2px;margin-right:6px;opacity:.85";
   icon.setAttribute("aria-hidden", "true");
   const titleText = document.createElement("span");
   titleText.className = "window-title-text";
@@ -322,7 +322,7 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
     frame.sandbox.add("allow-scripts", "allow-forms", "allow-downloads");
     frame.referrerPolicy = "no-referrer";
     frame.className = "webos-html-app-frame";
-    frame.title = String(title || "WebOS HTML application");
+    frame.title = String(title || "SparkOS HTML application");
     body.appendChild(frame);
   } else if (content instanceof HTMLElement) {
     body.appendChild(content);
@@ -342,6 +342,19 @@ function createWindow(title: string, content: string | HTMLElement | null = ""):
   return win;
 }
 
+function mountTitlebarGlyph(win: HTMLElement, appId: string) {
+  const slot = win.querySelector<HTMLElement>(".window-title-content .window-icon");
+  if (!slot || slot.dataset.glyphMounted) return;
+  slot.dataset.glyphMounted = "1";
+  const root = createRoot(slot);
+  root.render(createElement(AppGlyph, { id: appId, size: 15 }));
+  const observer = new MutationObserver(() => {
+    if (win.isConnected) return;
+    root.unmount();
+    observer.disconnect();
+  });
+  observer.observe(document.getElementById("window-workspace") || document.body, { childList: true, subtree: true });
+}
 function panel(title: string, description: string): HTMLElement {
   const root = document.createElement("section");
   root.className = "webos-native-app";
@@ -356,13 +369,13 @@ function nativeApp(id: string, name: string, description: string, icon: string, 
   return { id, name, description, icon, dock, builtin: true };
 }
 const nativeApps: AppDefinition[] = [
-  nativeApp("files","File Explorer","Browse your WebOS files","📁",true),
+  nativeApp("files","File Explorer","Browse your SparkOS files","📁",true),
   nativeApp("notes","Notes","Write and organize notes","📝"),
-  nativeApp("settings","Settings","Configure your WebOS environment","⚙️",true),
+  nativeApp("settings","Settings","Configure your SparkOS environment","⚙️",true),
   nativeApp("calendar","Calendar","Dates and events","📅",true),
   nativeApp("chapple","Chapple","Global realtime chat","💬",true),
   nativeApp("calculator","Calculator","Everyday calculations","🧮"),
-  nativeApp("about","About WebOS","System information","ℹ️"),
+  nativeApp("about","About SparkOS","System information","ℹ️"),
   nativeApp("monitor","System Monitor","Inspect runtime status","📊"),
   nativeApp("taskmanager","Task Manager","Manage open application windows","📋"),
   nativeApp("hardware","Hardware Manager","Browser-supported hardware capabilities","🔌"),
@@ -370,12 +383,12 @@ const nativeApps: AppDefinition[] = [
   nativeApp("network","Network Manager","Inspect network connectivity","🌐"),
   nativeApp("workspaces","Workspace Manager","Manage virtual desktops","▦"),
   nativeApp("paint","Paint","Create simple drawings","🎨"),
-  nativeApp("appcreator","App Creator","Create WebOS applications","🛠️"),
+  nativeApp("appcreator","App Creator","Create SparkOS applications","🛠️"),
   nativeApp("unkernel","Unkernel Linux","Linux environment integration","🐧"),
   nativeApp("wasm","WASM Lab","WebAssembly development tools","🧩"),
   nativeApp("appmanager","App Manager","Manage installed applications","🗂️"),
-  nativeApp("release-log","Release Log","Live updates from the WebOS main branch","📰"),
-  nativeApp("migration-guide","Migration Guide","Explore the new WebOS after the migration","✨")
+  nativeApp("release-log","Release Log","Live updates from the SparkOS main branch","📰"),
+  nativeApp("migration-guide","Migration Guide","Explore the new SparkOS after the migration","✨")
 ];
 function evaluateMathExpression(source: string): number {
   const input = String(source || "").trim();
@@ -429,7 +442,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
       storage: { title: "Storage Manager", component: StorageManagerApp },
       network: { title: "Network Manager", component: NetworkManagerApp },
       calculator: { title: "Calculator", component: CalculatorApp },
-      about: { title: "About WebOS", component: AboutWebOSApp }
+      about: { title: "About SparkOS", component: AboutWebOSApp }
     };
     const definition = mounts[app.id];
     const mount = document.createElement("div");
@@ -529,7 +542,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     return win;
   }
   const name = String(app.name || app.id);
-  const root = panel(name, String(app.description || "WebOS application"));
+  const root = panel(name, String(app.description || "SparkOS application"));
   const status = document.createElement("p");
   status.className = "webos-native-app-status";
   status.textContent = "Running in the native TypeScript application runtime.";
@@ -570,7 +583,7 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     status.textContent = "Settings are provided by the React settings application."; 
   } else if (app.id === "about") {
     const details = document.createElement("pre");
-    details.textContent = ["WebOS","React + TypeScript platform","Runtime: native","Rendering: React","Build: Vite"].join("\n");
+    details.textContent = ["SparkOS","React + TypeScript platform","Runtime: native","Rendering: React","Build: Vite"].join("\n");
     root.append(details);
   } else if (app.id === "taskmanager" || app.id === "monitor") {
     const refresh = document.createElement("button"); refresh.type="button"; refresh.textContent="Refresh";
@@ -586,11 +599,12 @@ function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLEle
     const date = document.createElement("input"); date.type="date"; date.value=new Date().toISOString().slice(0,10);root.append(date);
   } else {
     const info=document.createElement("p");
-    info.textContent=app.id==="unkernel"?"The Linux integration is being rebuilt as a native WebOS service.": "This application now opens through the TypeScript runtime. Its full feature implementation is the next migration step.";
+    info.textContent=app.id==="unkernel"?"The Linux integration is being rebuilt as a native SparkOS service.": "This application now opens through the TypeScript runtime. Its full feature implementation is the next migration step.";
     root.append(info);
   }
   const win = createWindow(name,root);
   if (win) win.dataset.webosAppId = app.id;
+  if (win) mountTitlebarGlyph(win,app.id);
   return win;
 }
 
@@ -600,7 +614,7 @@ export function installAppRuntime() {
   const register = (definition: AppDefinition) => {
     if (!definition || typeof definition.id !== "string" || !definition.id.trim()) throw new TypeError("App registration requires a valid id.");
     const id=definition.id.trim();
-    if (builtInIds.has(id)) throw new Error("The application ID is reserved by a built-in WebOS app: " + id);
+    if (builtInIds.has(id)) throw new Error("The application ID is reserved by a built-in SparkOS app: " + id);
     appDefinitions.set(id,Object.freeze({...definition,id}));
     if (definition.builtin) builtInIds.add(id);
     publishApps();
@@ -629,6 +643,7 @@ export function installAppRuntime() {
       const finish=(win:HTMLElement|null)=>{
         if(!win)throw new Error("The native window manager could not create an application window.");
         win.dataset.webosAppId=appId;
+        mountTitlebarGlyph(win,appId);
         window.dispatchEvent(new CustomEvent("webos:windows-changed"));
         return win;
       };
@@ -646,7 +661,7 @@ export function installAppRuntime() {
     anchor.href=url;anchor.download="webos-app-registry.json";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1200);return data;
   };
   const validateManifest=(data:unknown):AppDefinition[]=>{
-    if(!data||typeof data!=="object"||!("format" in data)||data.format!=="webos-app-registry-manifest"||!("version" in data)||data.version!==1||!("apps" in data)||!Array.isArray(data.apps))throw new TypeError("Unsupported WebOS app registry manifest.");
+    if(!data||typeof data!=="object"||!("format" in data)||data.format!=="webos-app-registry-manifest"||!("version" in data)||data.version!==1||!("apps" in data)||!Array.isArray(data.apps))throw new TypeError("Unsupported SparkOS app registry manifest.");
     if(data.apps.length>500)throw new RangeError("Manifest contains too many app records.");
     const ids=new Set<string>();
     return data.apps.map((value:unknown)=>{
