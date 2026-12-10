@@ -60,16 +60,16 @@ async function requestPermission(permission: string, title: string, reason: stri
   return true;
 }
 export async function requestUnkernelAccess(): Promise<Access> {
-  await requestPermission("filesystem.read", "Read WebOS Linux files", "Debian can browse files stored in Explorer's /Linux folder through /mnt/webos.");
+  await requestPermission("filesystem.read", "Read SparkOS Linux files", "Debian can browse files stored in Explorer's /Linux folder through /mnt/webos.");
   let write = false;
   let remove = false;
   try {
-    await requestPermission("filesystem.write", "Edit WebOS Linux files", "Debian can create folders and edit files inside Explorer's /Linux folder.");
+    await requestPermission("filesystem.write", "Edit SparkOS Linux files", "Debian can create folders and edit files inside Explorer's /Linux folder.");
     write = true;
   } catch { /* Read-only access remains available. */ }
   if (write) {
     try {
-      await requestPermission("filesystem.delete", "Delete WebOS Linux files", "Debian can rename and delete files inside Explorer's /Linux folder.");
+      await requestPermission("filesystem.delete", "Delete SparkOS Linux files", "Debian can rename and delete files inside Explorer's /Linux folder.");
       remove = true;
     } catch { /* Write access remains available without deletion. */ }
   }
@@ -97,7 +97,7 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
     }
   }
   async function saveBytes(path: string, data: Uint8Array, mimeType: string) {
-    if (!access.write) throw fsError("EROFS", "The WebOS filesystem mount is read-only.");
+    if (!access.write) throw fsError("EROFS", "The SparkOS filesystem mount is read-only.");
     const target = webosPath(path);
     let text: string;
     try {
@@ -122,10 +122,10 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
         return content.slice(start, start + Math.max(0, Number(length) || 0));
       },
       async write(offset, data) {
-        if (!access.write) throw fsError("EROFS", "The WebOS filesystem mount is read-only.");
+        if (!access.write) throw fsError("EROFS", "The SparkOS filesystem mount is read-only.");
         const start = Math.max(0, Number(offset) || 0);
         const chunk = asBytes(data);
-        if (start + chunk.length > 256 * 1024 * 1024) throw fsError("EFBIG", "WebOS file limit exceeded (256 MiB).");
+        if (start + chunk.length > 256 * 1024 * 1024) throw fsError("EFBIG", "SparkOS file limit exceeded (256 MiB).");
         const latest = await WebOSFS.read(target);
         const current = latest ? new Uint8Array(await bytesFromRecord(latest, target)) : content;
         const next = new Uint8Array(Math.max(current.length, start + chunk.length));
@@ -136,9 +136,9 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
         return chunk.length;
       },
       async truncate(size) {
-        if (!access.write) throw fsError("EROFS", "The WebOS filesystem mount is read-only.");
+        if (!access.write) throw fsError("EROFS", "The SparkOS filesystem mount is read-only.");
         const length = Math.max(0, Number(size) || 0);
-        if (length > 256 * 1024 * 1024) throw fsError("EFBIG", "WebOS file limit exceeded (256 MiB).");
+        if (length > 256 * 1024 * 1024) throw fsError("EFBIG", "SparkOS file limit exceeded (256 MiB).");
         const latest = await WebOSFS.read(target);
         const current = latest ? new Uint8Array(await bytesFromRecord(latest, target)) : content;
         const next = new Uint8Array(length);
@@ -150,7 +150,7 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
     };
   }
   async function create(path: string) {
-    if (!access.write) throw fsError("EROFS", "The WebOS filesystem mount is read-only.");
+    if (!access.write) throw fsError("EROFS", "The SparkOS filesystem mount is read-only.");
     const normalized = guestPath(path);
     const target = webosPath(normalized);
     if (await WebOSFS.read(target)) throw fsError("EEXIST", "File already exists: " + normalized);
@@ -177,7 +177,7 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
     open,
     create,
     async mkdir(path) {
-      if (!access.write) throw fsError("EROFS", "The WebOS filesystem mount is read-only.");
+      if (!access.write) throw fsError("EROFS", "The SparkOS filesystem mount is read-only.");
       const normalized = guestPath(path);
       const target = webosPath(normalized);
       if (await WebOSFS.read(target)) throw fsError("EEXIST", "Path already exists: " + normalized);
@@ -185,14 +185,14 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
       await WebOSFS.makeDirectory(target);
     },
     async rename(from, to) {
-      if (!access.write || !access.remove) throw fsError("EROFS", "WebOS filesystem rename is not permitted.");
+      if (!access.write || !access.remove) throw fsError("EROFS", "SparkOS filesystem rename is not permitted.");
       const source = guestPath(from), destination = guestPath(to);
       if (source === "/" || destination === "/") throw fsError("EBUSY", "The filesystem root cannot be moved.");
       await ensureParents(destination);
       await WebOSFS.move(webosPath(source), webosPath(destination));
     },
     async unlink(path) {
-      if (!access.remove) throw fsError("EROFS", "WebOS filesystem deletion is not permitted.");
+      if (!access.remove) throw fsError("EROFS", "SparkOS filesystem deletion is not permitted.");
       const normalized = guestPath(path);
       if (normalized === "/") throw fsError("EBUSY", "The filesystem root cannot be deleted.");
       const target = webosPath(normalized);
@@ -202,7 +202,7 @@ export function createUnkernelMount(access: Access): { fs: GuestFS; dispose: () 
       await WebOSFS.remove(target);
     },
     async rmdir(path) {
-      if (!access.remove) throw fsError("EROFS", "WebOS filesystem deletion is not permitted.");
+      if (!access.remove) throw fsError("EROFS", "SparkOS filesystem deletion is not permitted.");
       const normalized = guestPath(path);
       if (normalized === "/") throw fsError("EBUSY", "The filesystem root cannot be deleted.");
       const target = webosPath(normalized);
