@@ -1,19 +1,16 @@
 "use strict";
 
-// POST /api/plus/webhook
+// SparkOS Plus API — one serverless function for three public URLs.
 //
-// Stripe webhook for SparkOS Plus. Verifies the Stripe-Signature header against
-// the raw request body, then mirrors the subscription onto public.user_plans:
+//   POST /api/plus/checkout      create a Stripe Checkout Session (subscription mode)
+//   GET  /api/plus/entitlements  answer "is this user on Plus?" plus the extras
+//   POST /api/plus/webhook       verify a Stripe webhook and mirror the plan
 //
-//   checkout.session.completed      -> Plus when the new subscription is active
-//   customer.subscription.updated   -> follow the subscription status
-//   customer.subscription.deleted   -> back to free
-//
-// Other event types are acknowledged and ignored. Without
-// STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET this answers 503 rather than
-// crashing, so the deployment keeps working before Stripe is connected.
+// The URLs above are unchanged; Vercel maps the last path segment onto `action`.
+// Each action keeps the behaviour, methods, response shapes, status codes and
+// messages it had as a separate file.
 
-const { verifyWebhookSignature, readStripeConfig, readSubscription } = require("../../lib/stripe");
+const { readUserFromRequest, getUserEntitlements, freeEntitlements } = require("../../lib/plus");
 const {
   PLAN_FREE,
   PLAN_PLUS,
@@ -21,10 +18,117 @@ const {
   writePlanRow,
   findPlanRowByStripe
 } = require("../../lib/plus");
+const {
+  readStripeConfig,
+  createPlusCheckoutSession,
+  verifyWebhookSignature,
+  readSubscription
+} = require("../../lib/stripe");
 
 // Stripe signs the exact bytes it sent, so the JSON body parser has to stay out
-// of the way for this one route.
+// of the way. Checkout and entitlements never read the body, so this is safe
+// for all three actions.
 module.exports.config = { api: { bodyParser: false } };
+
+function actionFromRequest(req) {
+  const query = req && req.query;
+  if (query && typeof query.action === "string") return query.action.toLowerCase();
+  const path = String((req && req.url) || "").split("?")[0].replace(/\/+$/, "");
+  const segment = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
+  return segment || "";
+}
+
+const NOT_CONFIGURED =
+  "SparkOS Plus checkout is not configured on this deployment yet. No payment has been taken.";
+
+function siteOrigin(req) {
+  const configured = String(process.env.SPARKOS_SITE_URL || "").replace(/\/+$/, "");
+  if (/^https?:\/\/[^/]+$/.test(configured)) return configured;
+  const host = String((req.headers && (req.headers["x-forwarded-host"] || req.headers.host)) || "")
+    .split(",")[0]
+    .trim();
+  const proto = String((req.headers && req.headers["x-forwarded-proto"]) || "https")
+    .split(",")[0]
+    .trim();
+  if (!host) return "https://sparkos-xistu.vercel.app";
+  return (proto === "http" ? "http" : "https") + "://" + host;
+}
+
+async function checkout(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ ok: false, code: "METHOD_NOT_ALLOWED", message: "Method not allowed." });
+  }
+
+  const stripe = readStripeConfig();
+  if (!stripe.checkoutConfigured) {
+    return res.status(503).json({ ok: false, code: "PAYMENTS_NOT_CONFIGURED", message: NOT_CONFIGURED });
+  }
+
+  const user = await readUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({
+      ok: false,
+      code: "SIGN_IN_REQUIRED",
+      message: "Sign in to SparkOS in the desktop app before upgrading to Plus."
+    });
+  }
+  if (user.isAnonymous) {
+    return res.status(403).json({
+      ok: false,
+      code: "ACCOUNT_REQUIRED",
+      message: "Upgrade needs an account with an email address. Sign in with email or a linked provider first."
+    });
+  }
+
+  const origin = siteOrigin(req);
+  try {
+    const session = await createPlusCheckoutSession({
+      userId: user.id,
+      email: user.email,
+      successUrl: origin + "/?plus=checkout-success",
+      cancelUrl: origin + "/?plus=checkout-cancelled"
+    });
+    if (!session || typeof session.url !== "string") {
+      throw new Error("Stripe did not return a checkout URL.");
+    }
+    return res.status(200).json({ ok: true, url: session.url, sessionId: session.id || null });
+  } catch (error) {
+    console.error("[SparkOS Plus] Checkout session failed:", error && error.message);
+    return res.status(502).json({
+      ok: false,
+      code: "CHECKOUT_FAILED",
+      message: "Could not start checkout. No payment has been taken. Please try again in a moment."
+    });
+  }
+}
+
+async function entitlements(req, res) {
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ ok: false, message: "Method not allowed." });
+  }
+
+  const paymentsConfigured = readStripeConfig().checkoutConfigured;
+  const user = await readUserFromRequest(req);
+
+  if (!user) {
+    return res.status(200).json({
+      ok: true,
+      signedIn: false,
+      user: null,
+      ...freeEntitlements({ paymentsConfigured })
+    });
+  }
+
+  const entitlementsResult = await getUserEntitlements(user.id, { paymentsConfigured });
+  return res.status(200).json({
+    ok: true,
+    signedIn: true,
+    user: { id: user.id, email: user.email, isAnonymous: user.isAnonymous },
+    ...entitlementsResult
+  });
+}
 
 async function readRawBody(req) {
   if (typeof req.body === "string") return req.body;
@@ -127,8 +231,7 @@ async function handleEvent(event) {
   }
 }
 
-module.exports = async (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
+async function webhook(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ ok: false, message: "Method not allowed." });
@@ -163,4 +266,16 @@ module.exports = async (req, res) => {
     console.error("[SparkOS Plus] Webhook failed for", event && event.type, "-", error && error.message);
     return res.status(500).json({ ok: false, code: "WEBHOOK_FAILED", message: "Webhook handling failed." });
   }
+}
+
+const ACTIONS = { checkout, entitlements, webhook };
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const action = actionFromRequest(req);
+  const handler = Object.prototype.hasOwnProperty.call(ACTIONS, action) ? ACTIONS[action] : null;
+  if (!handler) {
+    return res.status(404).json({ ok: false, code: "NOT_FOUND", message: "Unknown Plus action." });
+  }
+  return handler(req, res);
 };
