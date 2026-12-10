@@ -132,7 +132,7 @@ export function VisualCSSInspector() {
   };
 
   return <section className="wvc-card">
-    <header className="wvc-heading"><div><h2>Visual CSS Inspector</h2><p>Inspect and style WebOS surfaces with a controlled set of CSS properties.</p></div><span className="wvc-count">{matched} found</span></header>
+    <header className="wvc-heading"><div><h2>Visual CSS Inspector</h2><p>Inspect and style SparkOS surfaces with a controlled set of CSS properties.</p></div><span className="wvc-count">{matched} found</span></header>
     <div className="wvc-toolbar">
       <label>Element<select value={selected} onChange={event => setSelected(event.target.value as TargetId)}>{targets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       <div className="wvc-actions"><button type="button" onClick={() => setRefresh(value => value + 1)}>Refresh</button><button type="button" onClick={exportProfile}>Export</button><label className="wvc-import">Import<input type="file" accept="application/json,.json" onChange={event => { void importProfile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label></div>
@@ -141,6 +141,6 @@ export function VisualCSSInspector() {
     <div className="wvc-properties">{properties.map(property => <label className="wvc-property" key={property.id}><span>{property.label}</span>{property.kind === "color" ? <input type="color" value={values[property.id] || "#ffffff"} onChange={event => update(property.id, event.target.value)}/> : <div className="wvc-number"><input type="range" min={property.min} max={property.max} step={property.step || 1} value={Number(values[property.id] ?? (property.id === "opacity" ? 100 : property.min))} onChange={event => update(property.id, event.target.value)}/><output>{values[property.id] ?? "Default"}{values[property.id] ? property.unit : ""}</output></div>}</label>)}</div>
     <div className="wvc-bottom"><div className="wvc-presets"><span>Presets</span><button type="button" onClick={() => applyPreset("soft")}>Soft glass</button><button type="button" onClick={() => applyPreset("compact")}>Compact</button><button type="button" onClick={() => applyPreset("contrast")}>High contrast</button></div><button type="button" className="wvc-reset" onClick={resetTarget}>Reset selected</button></div>
     <p className="wvc-status" role="status">{status}</p>
-    <small className="wvc-note">Only listed WebOS elements and validated values are editable. Changes are stored in this browser profile; no scripts or arbitrary selectors are accepted.</small>
+    <small className="wvc-note">Only listed SparkOS elements and validated values are editable. Changes are stored in this browser profile; no scripts or arbitrary selectors are accepted.</small>
   </section>;
 }
