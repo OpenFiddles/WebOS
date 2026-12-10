@@ -5,6 +5,7 @@ import {
   FALLBACK_PRICE,
   fetchPlusEntitlements,
   startPlusCheckout,
+  createPlusOrderRequest,
   type PlusEntitlements
 } from "../plus/plusClient";
 
@@ -12,6 +13,7 @@ export function PlusSettings() {
   const [entitlements, setEntitlements] = useState<PlusEntitlements | null>(null);
   const [status, setStatus] = useState("Checking your plan…");
   const [busy, setBusy] = useState(false);
+  const [orderId, setOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -34,6 +36,18 @@ export function PlusSettings() {
 
   const upgrade = async () => {
     setBusy(true);
+    if (!entitlements?.paymentsConfigured) {
+      setStatus("Creating a pending order request…");
+      const request = await createPlusOrderRequest();
+      setBusy(false);
+      if (request.ok && request.orderId) {
+        setOrderId(request.orderId);
+        setStatus("Order request created. No payment has been taken and Plus is not active.");
+      } else {
+        setStatus(request.message || "Could not create an order request.");
+      }
+      return;
+    }
     setStatus("Opening Stripe checkout…");
     const result = await startPlusCheckout();
     if (result.ok && result.url) {
@@ -86,7 +100,7 @@ export function PlusSettings() {
             <span className="ws-plus-badge">Plus active{renews}</span>
           ) : (
             <button type="button" onClick={() => void upgrade()} disabled={busy}>
-              {busy ? "Opening checkout…" : "Upgrade to Plus"}
+              {busy ? "Please wait…" : paymentsConfigured ? "Upgrade to Plus" : "Request Plus"}
             </button>
           )}
           {entitlements?.signedIn === false && (
@@ -98,6 +112,7 @@ export function PlusSettings() {
             Payments are not configured on this deployment yet, so checkout is closed. Nothing is charged.
           </p>
         )}
+        {orderId && <p className="ws-plus-status">Order ID: <strong>{orderId}</strong></p>}
         <p className="ws-plus-status" role="status" aria-live="polite">
           {status}
         </p>
