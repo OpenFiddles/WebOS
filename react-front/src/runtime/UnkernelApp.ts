@@ -82,7 +82,7 @@ async function resolveIPv4(hostname: string): Promise<string> {
   } catch (apiError) {
     try { return await resolveWithDoH(name); }
     catch (fallbackError) {
-      throw new Error("DNS resolution failed for " + name + ". WebOS API: " + (apiError instanceof Error ? apiError.message : "unavailable") + "; direct resolver: " + (fallbackError instanceof Error ? fallbackError.message : "unavailable"));
+      throw new Error("DNS resolution failed for " + name + ". SparkOS API: " + (apiError instanceof Error ? apiError.message : "unavailable") + "; direct resolver: " + (fallbackError instanceof Error ? fallbackError.message : "unavailable"));
     }
   }
 }
@@ -206,12 +206,12 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         const support = await sdk.checkSupport();
         if (!support.ok) throw new Error((support.problems || ["Required WebAssembly features are unavailable."]).join("\n"));
       }
-      say("[Requesting WebOS filesystem permissions…]");
+      say("[Requesting SparkOS filesystem permissions…]");
       const access = await requestUnkernelAccess();
       if (disposed || runId !== generation) return;
       mount?.dispose();
       mount = createUnkernelMount(access);
-      say("[WebOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
+      say("[SparkOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
       const config = readConfig(configKey);
       const servers = String(config.wispServers || DEFAULT_WISP).split(/[\r\n,]+/).map(value => value.trim()).filter(Boolean);
       if (config.network && !servers.length) throw new Error("Enter at least one Wisp server in Unkernel Settings.");
