@@ -65,7 +65,7 @@ export function launchIsolatedJavaScriptApp(
         case "permissions.request": value = await client.permissions.request(String(args[0] || ""), String(args[1] || "")); break;
         case "permissions.query": value = client.permissions.query(String(args[0] || "")); break;
         case "notifications.notify": value = await client.notifications.notify(String(args[0] || title), String(args[1] || ""), args[2] || {}); break;
-        default: throw new Error("This WebOS host capability is not available to isolated apps: " + data.method);
+        default: throw new Error("This SparkOS host capability is not available to isolated apps: " + data.method);
       }
       respond(true, value);
     } catch (error) {
@@ -97,7 +97,7 @@ export function launchIsolatedJavaScriptApp(
       addEventListener("message", event => {
         if (event.source !== parent || event.data?.channel !== "webos-isolated-app" || event.data?.token !== token || event.data?.type !== "response") return;
         const item = pending.get(event.data.id); if (!item) return; pending.delete(event.data.id);
-        event.data.ok ? item.resolve(event.data.value) : item.reject(new Error(event.data.error || "WebOS host request failed."));
+        event.data.ok ? item.resolve(event.data.value) : item.reject(new Error(event.data.error || "SparkOS host request failed."));
       });
       const titleWindow = (nextTitle, content) => {
         parent.postMessage({ channel: "webos-isolated-app", token, type: "title", title: String(nextTitle || app.name) }, "*");
