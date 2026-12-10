@@ -82,7 +82,7 @@ const processService = {
   subscribe(callback: (items: Record<string, unknown>[]) => void) { const listener=()=>callback([...processes.values()]);window.addEventListener("webos:processes-changed",listener);return()=>window.removeEventListener("webos:processes-changed",listener); }
 };
 
-const systemInfo = () => ({ name: "WebOS", version: "2.0", runtime: "React + TypeScript", platform: navigator.platform || "browser", userAgent: navigator.userAgent, formFactor: document.body.dataset.webosFormFactor || "desktop", profile: activeProfile() });
+const systemInfo = () => ({ name: "SparkOS", version: "2.0", runtime: "React + TypeScript", platform: navigator.platform || "browser", userAgent: navigator.userAgent, formFactor: document.body.dataset.webosFormFactor || "desktop", profile: activeProfile() });
 const capabilities = () => {
   const nav = navigator as any;
   return { indexedDB: !!window.indexedDB, serviceWorker: "serviceWorker" in navigator, webAssembly: typeof WebAssembly !== "undefined", webGPU: !!nav.gpu, webUSB: !!nav.usb, webSerial: !!nav.serial, webHID: !!nav.hid, bluetooth: !!nav.bluetooth, camera: !!navigator.mediaDevices?.getUserMedia, geolocation: !!navigator.geolocation, clipboard: !!navigator.clipboard };
@@ -103,7 +103,7 @@ const requestDesktopPermission = async () => {
 };
 const desktopNotify = (title: string, message: string) => {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
-  new Notification(String(title || "WebOS"), { body: String(message || "") });
+  new Notification(String(title || "SparkOS"), { body: String(message || "") });
   return true;
 };
 const notify = async (title: string, message: string, options: Record<string, unknown> = {}) => {
@@ -197,13 +197,13 @@ export class WebOSAppClient {
     this.network = Object.freeze({
       isOnline: () => navigator.onLine,
       onChange: (callback: (state: { online: boolean }) => void) => { const online=()=>callback({online:true}),offline=()=>callback({online:false});window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);}; },
-      resolve: async (hostname: string) => { await requirePermission("network.resolve");const response=await fetch("/api/network/v1/resolve",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({hostname})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.message||"WebOS DNS resolution failed.");return result; }
+      resolve: async (hostname: string) => { await requirePermission("network.resolve");const response=await fetch("/api/network/v1/resolve",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({hostname})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.message||"SparkOS DNS resolution failed.");return result; }
     });
     this.notifications = Object.freeze({ notify: async (title: string,message: string,options?: Record<string, unknown>) => { await requirePermission("notifications");return notify(title,message,options); } });
   }
   fs() {
     const fs = window.WebOSFileSystem;
-    if (!fs) throw new Error("WebOS filesystem is unavailable.");
+    if (!fs) throw new Error("SparkOS filesystem is unavailable.");
     const require = (permission: string) => this.require(permission);
     return {
       list: async (path = "/") => { await require("filesystem.read"); return fs.list(path); },
