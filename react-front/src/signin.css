@@ -1,0 +1,194 @@
+/* Sign-in screen: flat surfaces, one soft glow, no drawn fake window.
+   Loaded after styles.css, so these rules win over the older gateway layers. */
+
+/* One flat background with a single soft clay glow at the top. */
+.webos-auth-screen-v2 {
+  background: radial-gradient(ellipse at 50% -8%, rgba(213, 139, 105, 0.16), transparent 46%), #0c1219;
+}
+
+/* Solid card: one border, one radius, one shadow. No translucency, no inset highlight. */
+.webos-auth-shell {
+  border: 1px solid #26313c;
+  border-radius: 18px;
+  background: #101822;
+  box-shadow: 0 24px 70px #0007;
+}
+
+/* Flat hero. The blurred orbs and the rings are gone. */
+.webos-auth-hero {
+  background: #101822;
+  border-right: 1px solid #26313c;
+}
+.webos-auth-hero::before,
+.webos-auth-hero::after {
+  display: none;
+  content: none;
+}
+.webos-auth-card-v2 {
+  background: #101822;
+  box-shadow: none;
+}
+.webos-auth-screen-local {
+  background: #0c1219;
+}
+
+/* Brand */
+.webos-auth-hero-mark {
+  border: 1px solid #d58b69;
+  background: #d58b69;
+  color: #1b1210;
+  box-shadow: none;
+}
+.webos-auth-hero-brand strong {
+  letter-spacing: -0.02em;
+}
+.webos-auth-hero-brand small,
+.webos-auth-v2-brand small {
+  font: 700 11px ui-monospace, monospace;
+  letter-spacing: 0.12em;
+}
+
+/* Hero copy: quieter tracking, no kicker. */
+.webos-auth-hero-copy {
+  margin: 36px 0 22px;
+  max-width: 390px;
+}
+.webos-auth-hero-copy > span {
+  display: none;
+}
+.webos-auth-hero-copy h1 {
+  margin: 0 0 14px;
+  color: #f4f8fc;
+  font-size: 35px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+.webos-auth-hero-copy p {
+  max-width: 360px;
+  margin: 0;
+  color: #afc0cf;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.webos-auth-hero-features span {
+  font-size: 13px;
+}
+.webos-auth-hero-features i {
+  font-size: 14px;
+}
+.webos-auth-hero-footer {
+  font: 11px ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+/* Card: heading, fields, buttons. Nothing under 11px. */
+.webos-auth-v2-heading {
+  margin: 0 0 22px;
+}
+.webos-auth-v2-heading h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.webos-auth-v2-heading > p:last-child {
+  font-size: 14px;
+}
+.webos-auth-v2-eyebrow,
+.webos-auth-v2-brand-row,
+.webos-auth-v2-legal {
+  display: none;
+}
+.webos-auth-v2-field {
+  font-size: 13px;
+}
+.webos-auth-v2-field > span small {
+  font-size: 11px;
+}
+.webos-auth-v2-field input {
+  height: 46px;
+  background: #0a121b;
+  font-size: 16px;
+}
+.webos-auth-v2-forgot {
+  font-size: 13px;
+}
+.webos-auth-v2-submit {
+  height: 46px;
+  border-color: #d58b69;
+  background: #d58b69;
+  color: #1b1210;
+  font-size: 13px;
+  font-weight: 750;
+  box-shadow: none;
+  transition: filter 0.15s;
+}
+.webos-auth-v2-submit:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: none;
+}
+.webos-auth-v2-switch {
+  font-size: 13px;
+}
+.webos-auth-v2-switch button {
+  color: #d58b69;
+  font-size: 13px;
+}
+.webos-auth-v2-divider {
+  font: 700 11px ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+.webos-auth-v2-providers button {
+  height: 44px;
+  background: #16202b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.webos-auth-v2-message {
+  font-size: 13px;
+}
+.webos-auth-v2-alternatives button {
+  font-size: 13px;
+}
+.webos-auth-v2-alternatives button:first-child {
+  color: #d58b69;
+}
+
+@media (max-width: 820px) {
+  .webos-auth-hero {
+    background: #101822;
+    border-right: 0;
+    border-bottom: 1px solid #26313c;
+  }
+  .webos-auth-hero-copy {
+    margin: 15px 0 0;
+  }
+  .webos-auth-hero-copy h1 {
+    font-size: 26px;
+  }
+  .webos-auth-hero-copy p {
+    font-size: 14px;
+  }
+  .webos-auth-hero-features span {
+    font-size: 12px;
+  }
+  .webos-auth-v2-heading h1 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .webos-auth-shell {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .webos-auth-v2-submit,
+  .webos-auth-v2-providers button {
+    transition: none;
+  }
+}

@@ -7,6 +7,7 @@ import { initializeSessionLock } from "./shell/SessionLockService";
 initializeSessionLock();
 import "./styles.css";
 import "./desktop-refresh.css";
+import "./signin.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ExperimentalSettingsProvider>
