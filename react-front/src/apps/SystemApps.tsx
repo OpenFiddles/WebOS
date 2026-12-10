@@ -46,10 +46,10 @@ export function TaskManagerApp() {
   const close = (entry: WindowInfo) => document.getElementById(entry.id)?.querySelector<HTMLButtonElement>(".win-btn.close")?.click();
   return <div className="webos-system-app">
     <div className="webos-system-summary"><Metric label="Open windows" value={String(windows.length)}/><Metric label="Background processes" value={String(processes.length)}/><Metric label="Workspaces" value={String((window as any).WebOSWorkspaces?.list?.().length || 1)}/></div>
-    <Panel title="Running applications" subtitle="Manage windows in your current WebOS session.">
+    <Panel title="Running applications" subtitle="Manage windows in your current SparkOS session.">
       {windows.length ? <div className="webos-system-table">{windows.map(item => <div className="webos-system-row" key={item.id}><div><strong>{item.title}</strong><small>{item.appId} · {item.workspace}</small></div><span className={"webos-system-state " + (item.minimized ? "muted" : "active")}>{item.minimized ? "Minimized" : "Running"}</span><button type="button" onClick={() => activate(item)}>{item.minimized ? "Restore" : "Focus"}</button><button type="button" className="danger" onClick={() => close(item)}>Close</button></div>)}</div> : <p className="webos-system-empty">No application windows are open.</p>}
     </Panel>
-    <Panel title="Registered processes" subtitle="Processes registered through the WebOS app API.">
+    <Panel title="Registered processes" subtitle="Processes registered through the SparkOS app API.">
       {processes.length ? processes.map((item, index) => <div className="webos-system-row" key={String(item.id || index)}><div><strong>{String(item.name || item.id || "Process")}</strong><small>{String(item.detail || item.state || "Registered process")}</small></div><span className="webos-system-state active">Tracked</span></div>) : <p className="webos-system-empty">No app processes have registered yet.</p>}
     </Panel>
   </div>;
@@ -93,7 +93,7 @@ export function HardwareManagerApp() {
     <Panel title="Graphics adapter" subtitle="GPU inspection is requested only after you press the button.">
       <button type="button" disabled={busy} onClick={() => void inspectGpu()}>{busy ? "Inspecting…" : "Inspect WebGPU adapter"}</button><pre className="webos-system-pre">{gpu}</pre>
     </Panel>
-    <p className="webos-system-note">WebOS cannot read unrestricted hardware sensors or device internals from a normal browser tab. Device access APIs require explicit user gestures and browser permission prompts.</p>
+    <p className="webos-system-note">SparkOS cannot read unrestricted hardware sensors or device internals from a normal browser tab. Device access APIs require explicit user gestures and browser permission prompts.</p>
   </div>;
 }
 
@@ -111,8 +111,8 @@ export function StorageManagerApp() {
   useEffect(() => { void refresh(); }, [refresh]);
   const requestPersistence = async () => { const result = await navigator.storage?.persist?.(); setPersisted(!!result); };
   return <div className="webos-system-app">
-    <div className="webos-system-summary"><Metric label="WebOS files" value={String(usage?.files ?? "—")}/><Metric label="Folders" value={String(usage?.folders ?? "—")}/><Metric label="Virtual filesystem" value={formatBytes(usage?.bytes ?? 0)}/><Metric label="Origin storage" value={estimate ? formatBytes(estimate.usage || 0) : "—"} detail={estimate?.quota ? "of " + formatBytes(estimate.quota) : "Quota not exposed"}/></div>
-    <Panel title="WebOS filesystem" subtitle="Profile-scoped IndexedDB storage used by File Explorer.">
+    <div className="webos-system-summary"><Metric label="SparkOS files" value={String(usage?.files ?? "—")}/><Metric label="Folders" value={String(usage?.folders ?? "—")}/><Metric label="Virtual filesystem" value={formatBytes(usage?.bytes ?? 0)}/><Metric label="Origin storage" value={estimate ? formatBytes(estimate.usage || 0) : "—"} detail={estimate?.quota ? "of " + formatBytes(estimate.quota) : "Quota not exposed"}/></div>
+    <Panel title="SparkOS filesystem" subtitle="Profile-scoped IndexedDB storage used by File Explorer.">
       <div className="webos-system-kv"><div><span>Files</span><strong>{usage?.files ?? "Loading…"}</strong></div><div><span>Directories</span><strong>{usage?.folders ?? "Loading…"}</strong></div><div><span>Stored content</span><strong>{formatBytes(usage?.bytes ?? 0)}</strong></div></div>
       <button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? "Refreshing…" : "Refresh usage"}</button>
     </Panel>
@@ -132,18 +132,18 @@ export function NetworkManagerApp() {
   const connection = (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number; rtt?: number; saveData?: boolean } }).connection;
   useEffect(() => { const up = () => setOnline(true), down = () => setOnline(false); window.addEventListener("online", up); window.addEventListener("offline", down); return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); }; }, []);
   const test = async () => {
-    setChecking(true); setResult("Checking WebOS service endpoint…");
+    setChecking(true); setResult("Checking SparkOS service endpoint…");
     const started = performance.now();
     try {
       const response = await fetch("/api/cloud/config", { cache: "no-store", signal: AbortSignal.timeout(6000) });
-      setResult(response.ok ? "WebOS service reachable · " + Math.round(performance.now() - started) + " ms" : "WebOS endpoint responded with HTTP " + response.status);
+      setResult(response.ok ? "SparkOS service reachable · " + Math.round(performance.now() - started) + " ms" : "SparkOS endpoint responded with HTTP " + response.status);
     } catch (error) { setResult(error instanceof Error ? error.message : "Connection test failed."); }
     finally { setLastChecked(new Date().toLocaleTimeString()); setChecking(false); }
   };
   return <div className="webos-system-app">
     <div className="webos-system-summary"><Metric label="Connection" value={online ? "Online" : "Offline"}/><Metric label="Network type" value={connection?.effectiveType || "Unknown"}/><Metric label="Downlink" value={connection?.downlink ? connection.downlink + " Mbps" : "Not exposed"}/><Metric label="RTT estimate" value={connection?.rtt ? connection.rtt + " ms" : "Not exposed"}/></div>
-    <Panel title="Connectivity test" subtitle="Checks a same-origin WebOS service endpoint; it does not scan the local network.">
-      <button type="button" disabled={checking || !online} onClick={() => void test()}>{checking ? "Testing…" : "Test WebOS connection"}</button>
+    <Panel title="Connectivity test" subtitle="Checks a same-origin SparkOS service endpoint; it does not scan the local network.">
+      <button type="button" disabled={checking || !online} onClick={() => void test()}>{checking ? "Testing…" : "Test SparkOS connection"}</button>
       <p className="webos-network-result" role="status">{result}</p>{lastChecked && <small className="webos-system-note">Last checked {lastChecked}</small>}
     </Panel>
     <Panel title="Network state"><div className="webos-system-kv"><div><span>Browser online flag</span><strong>{String(online)}</strong></div><div><span>Save-data preference</span><strong>{connection?.saveData ? "Enabled" : "Off / unknown"}</strong></div><div><span>Service endpoint</span><strong>/api/cloud/config</strong></div></div></Panel>
