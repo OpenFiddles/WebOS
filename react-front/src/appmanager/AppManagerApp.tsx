@@ -27,7 +27,7 @@ export function AppManagerApp(){
   finally{setBusy("");}
  };
  return <section className="webos-app-manager">
-  <header><div><strong>Application Manager</strong><small>Manage built-in and installed WebOS applications.</small></div><button type="button" onClick={refresh}>Refresh</button></header>
+  <header><div><strong>Application Manager</strong><small>Manage built-in and installed SparkOS applications.</small></div><button type="button" onClick={refresh}>Refresh</button></header>
   <div className="am-summary"><strong>{apps.length}</strong><span>registered applications</span></div>
   <div className="am-list">{apps.map(app=><article className="am-app" key={app.id}>
    <div className="am-icon">{app.icon||"🧩"}</div><div className="am-info"><strong>{app.name||app.id}</strong><code>{app.id}</code><small>{app.description||"No description"} · {app.runtimeType||"native"}</small></div>
