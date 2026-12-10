@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { CloudAuthResult, CloudStatus } from "../auth/types";
-import { ArrowRight, ArrowUpRight, CalendarDays, Code2, Eye, EyeOff, Files, GitBranch, Globe, Grid2X2, Home, MessagesSquare, Minus, Settings, Sparkle, Square, TerminalSquare, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Code2, Eye, EyeOff, Files, GitBranch, Globe, Grid2X2, MessagesSquare, Sparkle, TerminalSquare } from "lucide-react";
 
 type Props = { onContinue: () => void };
 type AuthMode = "signin" | "signup";
@@ -349,38 +349,16 @@ export function BootExperience({ onContinue }: Props) {
             <span><strong>SparkOS</strong><small>BY OPENFIDDLES</small></span>
           </div>
           <div className="webos-auth-hero-copy">
-            <span>PERSONAL COMPUTING, REIMAGINED</span>
-            <h1>Your desktop.<br />Your world.</h1>
-            <p>One place for your apps, files, ideas, and Linux workspace.</p>
-          </div>
-          <div className="webos-auth-preview" aria-hidden="true">
-            <div className="webos-auth-preview-top"><span className="webos-auth-preview-lights"><i /><i /><i /></span><b>SparkOS Desktop</b><span className="webos-auth-preview-clock">09:41</span></div>
-            <div className="webos-auth-preview-body">
-              <div className="webos-auth-preview-rail"><span><Home size={15} /></span><span><Grid2X2 size={15} /></span><span><Files size={15} /></span><span><Settings size={15} /></span></div>
-              <div className="webos-auth-preview-workspace">
-                <div className="webos-auth-preview-window">
-                  <div className="webos-auth-preview-windowbar"><span>Workspace</span><span className="webos-auth-preview-controls"><Minus size={12} /><Square size={11} /><X size={12} /></span></div>
-                  <div className="webos-auth-preview-windowbody">
-                    <div className="webos-auth-preview-sidebar"><i /><i /><i /><i /></div>
-                    <div className="webos-auth-preview-content"><div className="webos-auth-preview-title" /><div className="webos-auth-preview-cards"><i /><i /><i /></div><div className="webos-auth-preview-line" /><div className="webos-auth-preview-line short" /></div>
-                  </div>
-                </div>
-                <div className="webos-auth-preview-dock"><i><Grid2X2 size={15} /></i><i><CalendarDays size={15} /></i><i><Files size={15} /></i><i><Settings size={15} /></i></div>
-              </div>
-            </div>
+            <h1>Your desktop, in the browser.</h1>
+            <p>Apps, files and a real Linux workspace, in one place. Sign in, or start as a guest.</p>
           </div>
           <div className="webos-auth-hero-features"><span><i><Grid2X2 size={14} /></i> Your apps</span><span><i><Files size={14} /></i> Your files</span><span><i><TerminalSquare size={14} /></i> Real Linux</span></div>
           <footer className="webos-auth-hero-footer">A literal OS in the browser <span>·</span> OpenFiddles</footer>
         </aside>
         <div className="webos-auth-card-v2">
-          <header className="webos-auth-v2-brand-row">
-            <span className="webos-auth-v2-access">ACCOUNT ACCESS</span>
-            <span className="webos-auth-v2-secure"><i /> SPARKOS ACCOUNT</span>
-          </header>
         <div className="webos-auth-v2-heading">
-          <p className="webos-auth-v2-eyebrow">{mode === "signin" ? "YOUR WORKSPACE AWAITS" : "GET STARTED WITH SPARKOS"}</p>
-          <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
-          <p>{mode === "signin" ? "Sign in to continue to your desktop." : "One account for your workspace, apps, and files."}</p>
+          <h1>{mode === "signin" ? "Sign in" : "Create your account."}</h1>
+          <p>{mode === "signin" ? "Welcome back. Use your SparkOS account." : "One account for your workspace, apps, and files."}</p>
         </div>
         <form className="webos-auth-v2-form" onSubmit={submit}>
           {mode === "signup" && (
@@ -426,7 +404,6 @@ export function BootExperience({ onContinue }: Props) {
           <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <ArrowUpRight size={15} aria-hidden="true" /></button>
           <button type="button" onClick={continueLocal} disabled={busy}>Use local mode</button>
         </div>
-        <p className="webos-auth-v2-legal">A browser-based operating environment. Your workspace, with real Linux.</p>
         </div>
       </section>
       {captchaVisible && (
