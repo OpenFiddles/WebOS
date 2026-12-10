@@ -43,10 +43,10 @@ export function ChappleApp() {
     const start = async () => {
       try {
         const response = await fetch("/api/cloud/config", { cache: "no-store" });
-        if (!response.ok) throw new Error("Could not load WebOS account configuration.");
+        if (!response.ok) throw new Error("Could not load SparkOS account configuration.");
         const config = await response.json() as CloudConfig;
         if (!config.configured || !config.url || !config.anonKey) {
-          throw new Error(config.message || "WebOS cloud services are not configured.");
+          throw new Error(config.message || "SparkOS cloud services are not configured.");
         }
 
         activeClient = createClient(config.url, config.anonKey, {
@@ -166,7 +166,7 @@ export function ChappleApp() {
       <div className="chapple-brand"><span className="chapple-mark">✳</span><div><h2>Chapple</h2><p>Global chat</p></div></div>
       <div className="chapple-presence"><i className={connected ? "online" : ""}/><span>{connected ? "Live" : status}</span></div>
     </header>
-    <div className="chapple-channel"><span>#</span><div><strong>global</strong><small>One room. Everyone on WebOS.</small></div></div>
+    <div className="chapple-channel"><span>#</span><div><strong>global</strong><small>One room. Everyone on SparkOS.</small></div></div>
     <div className="chapple-messages" ref={listRef} aria-live="polite" aria-label="Messages">
       {error && <div className="chapple-error" role="alert">{error}</div>}
       {!messages.length && <div className="chapple-empty"><span>✳</span><strong>Welcome to global chat</strong><p>Say hello and start the conversation.</p></div>}
@@ -193,6 +193,6 @@ export function ChappleApp() {
         <button type="submit" disabled={!connected || sending || !draft.trim()} aria-label="Send message">{sending ? "…" : "➤"}</button>
       </div>
     </form>
-    <footer className="chapple-footer"><span>{user ? displayName(user, true) : "Guest session"}</span><span>Messages are visible to signed-in WebOS users.</span></footer>
+    <footer className="chapple-footer"><span>{user ? displayName(user, true) : "Guest session"}</span><span>Messages are visible to signed-in SparkOS users.</span></footer>
   </section>;
 }
