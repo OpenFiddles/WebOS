@@ -16,7 +16,8 @@ const {
   PLAN_PLUS,
   ACTIVE_STATUSES,
   writePlanRow,
-  findPlanRowByStripe
+  findPlanRowByStripe,
+  createBillingOrder
 } = require("../../lib/plus");
 const {
   readStripeConfig,
@@ -99,6 +100,36 @@ async function checkout(req, res) {
       ok: false,
       code: "CHECKOUT_FAILED",
       message: "Could not start checkout. No payment has been taken. Please try again in a moment."
+    });
+  }
+}
+
+async function orderRequest(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ ok: false, code: "METHOD_NOT_ALLOWED", message: "Method not allowed." });
+  }
+  const user = await readUserFromRequest(req);
+  if (!user) {
+    return res.status(401).json({ ok: false, code: "SIGN_IN_REQUIRED", message: "Sign in to request Plus." });
+  }
+  if (user.isAnonymous) {
+    return res.status(403).json({ ok: false, code: "ACCOUNT_REQUIRED", message: "A registered account is required." });
+  }
+  try {
+    const order = await createBillingOrder(user.id);
+    return res.status(201).json({
+      ok: true,
+      orderId: order.order_id,
+      status: order.status,
+      message: "Order request created. No payment has been taken and Plus has not been activated."
+    });
+  } catch (error) {
+    console.error("[SparkOS Plus] Order request failed:", error && error.message);
+    return res.status(503).json({
+      ok: false,
+      code: "ORDER_REQUEST_FAILED",
+      message: "Could not create an order request. No payment has been taken."
     });
   }
 }
@@ -268,7 +299,7 @@ async function webhook(req, res) {
   }
 }
 
-const ACTIONS = { checkout, entitlements, webhook };
+const ACTIONS = { checkout, entitlements, webhook, order: orderRequest };
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
