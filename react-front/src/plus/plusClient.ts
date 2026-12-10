@@ -137,3 +137,34 @@ export async function startPlusCheckout(): Promise<CheckoutResult> {
     return { ok: false, message: "Checkout is unavailable right now. Check your connection and try again." };
   }
 }
+
+export type PlusOrderRequestResult = {
+  ok: boolean;
+  orderId?: string;
+  message?: string;
+};
+
+export async function createPlusOrderRequest(): Promise<PlusOrderRequestResult> {
+  const token = await readAccessToken();
+  if (!token) return { ok: false, message: "Sign in to your SparkOS account first." };
+  try {
+    const response = await fetch("/api/plus/order", {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: "{}"
+    });
+    const payload = (await response.json().catch(() => null)) as
+      | { ok?: boolean; orderId?: string; message?: string }
+      | null;
+    if (response.ok && payload?.ok && payload.orderId) {
+      return { ok: true, orderId: payload.orderId, message: payload.message };
+    }
+    return { ok: false, message: payload?.message || "Could not create an order request." };
+  } catch {
+    return { ok: false, message: "Could not reach the order service. Check your connection." };
+  }
+}
