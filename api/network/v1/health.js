@@ -1,1 +1,0 @@
-module.exports=(_req,res)=>{res.setHeader("Cache-Control","no-store");res.status(200).json({ok:true,service:"webos-network",version:1,runtime:"vercel-node",transport:"request-response"})};
