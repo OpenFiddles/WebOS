@@ -39,8 +39,8 @@ export function NotificationCenter() {
       const options = detail.options || {};
       const level = (detail.level || options.level || "info") as NotificationLevel;
       const item: Notice = {
-        id: makeId(), title: String(detail.title || "WebOS"), message: String(detail.message || ""),
-        source: String(detail.source || options.source || "WebOS"),
+        id: makeId(), title: String(detail.title || "SparkOS"), message: String(detail.message || ""),
+        source: String(detail.source || options.source || "SparkOS"),
         icon: String(detail.icon || options.icon || "●"),
         level: ["info", "success", "warning", "critical"].includes(level) ? level : "info",
         createdAt: Date.now(), read: false,
