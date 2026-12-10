@@ -87,7 +87,7 @@ async function activateFilesystemProfile(userId: string) {
     const filesystem = await import("../files/FilesystemService");
     await filesystem.activateProfile(profile);
   } catch (error) {
-    console.warn("[WebOS filesystem] Profile switch or legacy migration failed:", error);
+    console.warn("[SparkOS filesystem] Profile switch or legacy migration failed:", error);
     try { localStorage.setItem("webos-current-user", profile); } catch { /* Local storage may be unavailable. */ }
   }
 }
