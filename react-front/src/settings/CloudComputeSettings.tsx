@@ -36,7 +36,7 @@ export function CloudComputeSettings() {
   const tier = data?.entitlement.tier || "free";
   return <div className="ccs-root">
     <section className="ccs-card ccs-overview">
-      <div className="ccs-overview-copy"><span className="ccs-eyebrow">SPARKOS HOSTED COMPUTE</span><h2>Cloud Compute Manager</h2><p>Manage hosted environments from SparkOS. Your account access is checked by the server, not by this screen.</p></div>
+      <div className="ccs-overview-copy"><span className="ccs-eyebrow">SPARKOS HOSTED COMPUTE</span><h2>Cloud Compute Manager</h2></div>
       <span className={"ccs-access "+(data?.entitlement.entitled ? "is-enabled" : "")}>{busy ? "Checking…" : data?.entitlement.entitled ? "Access enabled" : "Plan required"}</span>
     </section>
     <section className="ccs-card">
@@ -51,7 +51,7 @@ export function CloudComputeSettings() {
     <section className="ccs-card">
       <div className="ccs-section-title"><div><span className="ccs-eyebrow">RESOURCE OVERVIEW</span><h3>Instances</h3></div><span className="ccs-count">{data?.resources.instances ?? "—"} total</span></div>
       <div className="ccs-metrics"><div><strong>{data?.resources.running ?? "—"}</strong><span>Running</span></div><div><strong>{data?.resources.instances ?? "—"}</strong><span>Saved instances</span></div><div><strong>{data?.limits.instanceCap ?? "—"}</strong><span>Instance cap</span></div></div>
-      <div className="ccs-empty"><span className="ccs-empty-icon">◇</span><div><strong>{data?.provider.configured ? "No hosted instances yet" : "Compute provider not connected"}</strong><p>{data?.provider.configured ? "Your hosted instances will appear here when the provider integration is enabled." : "Your account entitlement is separate from provider connectivity. No virtual machines or billable resources can be created yet."}</p></div></div>
+      <div className="ccs-empty"><span className="ccs-empty-icon">◇</span><div><strong>{data?.provider.configured ? "No hosted instances yet" : "Compute provider not connected"}</strong></div></div>
     </section>
     <section className="ccs-card ccs-safety">
       <span className="ccs-eyebrow">COST & SAFETY CONTROLS</span>
