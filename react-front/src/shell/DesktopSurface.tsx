@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Grid2X2, LockKeyhole, LogOut, Moon, Power, RotateCw } from "lucide-react";
+import { Grid2X2, LockKeyhole, LogOut, Moon, Power, RotateCw, SearchX } from "lucide-react";
 import { AdaptiveExperience } from "./AdaptiveExperience";
 import { AppGlyph } from "./AppGlyph";
 import { WindowTaskbar } from "./WindowTaskbar";
@@ -84,6 +84,27 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
     } catch { /* Ignore invalid local launcher history. */ }
     return () => window.removeEventListener("webos:apps-changed", refresh);
   }, [runtimeReady]);
+
+  useEffect(() => {
+    if (!powerOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("#power-toggle,.webos-power-menu")) return;
+      setPowerOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPowerOpen(false);
+        document.getElementById("power-toggle")?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [powerOpen]);
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -234,6 +255,12 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
             <span>{app.name || app.id}</span>
             {app.description && <small>{app.description}</small>}
           </button>)}
+          {!visibleApps.length && <div className="launcher-empty" role="status">
+            <SearchX size={24} aria-hidden="true"/>
+            <strong>{apps.length ? "No matching applications" : runtimeReady ? "No applications registered" : "Loading applications…"}</strong>
+            <p>{apps.length ? "Try another search or switch to All apps." : "Applications will appear here when SparkOS finishes registering them."}</p>
+            {(query || filter!=="all") && <button type="button" onClick={()=>{setQuery("");setFilter("all");}}>Clear search and filters</button>}
+          </div>}
         </div>
       </div>
     </section>
