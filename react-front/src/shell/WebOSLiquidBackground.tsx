@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { readWallpaper } from "../settings/wallpaperStore";
 
 type BackgroundState = { wallpaper: string; customWallpaper: string; ambient: string; reducedMotion: boolean };
 const DEFAULTS: BackgroundState = { wallpaper: "aurora", customWallpaper: "", ambient: "aurora", reducedMotion: false };
@@ -26,31 +27,40 @@ function readState(): BackgroundState {
       wallpaper: localStorage.getItem("webos-wallpaper") || DEFAULTS.wallpaper,
       customWallpaper: localStorage.getItem("webos-custom-wallpaper") || "",
       ambient: localStorage.getItem("webos-ambient-animation") || DEFAULTS.ambient,
-      reducedMotion: localStorage.getItem("webos-reduced-motion") === "true",
+      reducedMotion: localStorage.getItem("webos-reduced-motion") === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
   } catch { return DEFAULTS; }
 }
 export function WebOSLiquidBackground() {
   const [state, setState] = useState<BackgroundState>(readState);
+  const [customImage, setCustomImage] = useState("");
   useEffect(() => {
     const update = () => setState(readState());
     window.addEventListener("webos:settings-changed", update);
     window.addEventListener("storage", update);
-    return () => {
-      window.removeEventListener("webos:settings-changed", update);
-      window.removeEventListener("storage", update);
-    };
+    return () => { window.removeEventListener("webos:settings-changed", update); window.removeEventListener("storage", update); };
   }, []);
-  const image = state.customWallpaper
-    ? `linear-gradient(135deg,rgba(4,10,20,.16),rgba(4,10,20,.34)),url("${state.customWallpaper.replace(/["\\\\\\n\\r]/g, "")}")`
+  useEffect(() => {
+    let cancelled = false, objectUrl = "";
+    const load = async () => {
+      if (state.customWallpaper.startsWith("data:image/")) { setCustomImage(state.customWallpaper); return; }
+      if (state.customWallpaper !== "indexeddb:active") { setCustomImage(""); return; }
+      try {
+        const blob = await readWallpaper();
+        if (!cancelled && blob) { objectUrl = URL.createObjectURL(blob); setCustomImage(objectUrl); }
+        else if (!cancelled) setCustomImage("");
+      } catch { if (!cancelled) setCustomImage(""); }
+    };
+    void load();
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [state.customWallpaper]);
+  const image = customImage
+    ? `linear-gradient(135deg,rgba(4,10,20,.12),rgba(4,10,20,.28)),url("${customImage.replace(/["\\\\\\n\\r]/g, "")}")`
     : PRESETS[state.wallpaper] || PRESETS.aurora;
   const animated = !state.reducedMotion && state.ambient !== "none";
-  return (
-    <div aria-hidden="true" className="webos-dynamic-background"
-      data-animation={animated ? state.ambient : "none"}
-      style={{ backgroundImage: image, backgroundSize: "cover", backgroundPosition: "center" }}>
-      {animated && <div className={"webos-background-motion webos-background-motion--" + state.ambient} />}
-      {animated && <div className="webos-background-glow" />}
-    </div>
-  );
+  return <div aria-hidden="true" className="webos-dynamic-background" data-animation={animated ? state.ambient : "none"} data-custom-wallpaper={customImage ? "true" : "false"}>
+    <div key={image} className="webos-background-image" style={{ backgroundImage: image }} />
+    {animated && <div className={"webos-background-motion webos-background-motion--" + state.ambient} />}
+    {animated && <div className="webos-background-glow" />}
+  </div>;
 }

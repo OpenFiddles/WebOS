@@ -6,6 +6,7 @@ import { ExperimentalSettingsPanel } from "./ExperimentalSettingsPanel";
 import { PlusSettings } from "./PlusSettings";
 import { GoogleDriveSettings } from "./GoogleDriveSettings";
 import { CloudComputeSettings } from "./CloudComputeSettings";
+import { blobToDataUrl, readWallpaper, removeWallpaper, saveWallpaper } from "./wallpaperStore";
 
 type Tab = "appearance" | "desktop" | "accessibility" | "system" | "plan" | "advanced" | "management" | "integrations" | "cloud" | "experimental";
 type Preferences = {
@@ -89,10 +90,7 @@ function apply(p:Preferences) {
   root.style.setProperty("--webos-ui-scale",String(p.uiScale/100));
   const brand=document.querySelector<HTMLElement>(".system-brand-text");if(brand)brand.textContent=p.brandName||"SparkOS";
   document.title=(p.brandName||"SparkOS")+" — Browser Desktop";body.dataset.brandSubtitle=p.brandSubtitle;body.dataset.brandLogo=p.brandLogo;body.dataset.brandVersion=p.brandVersion;if(brand){brand.dataset.brandLogo=p.brandLogo;brand.dataset.brandVersion=p.brandVersion;brand.title=p.brandSubtitle;brand.setAttribute("aria-label",p.brandName+" — "+p.brandSubtitle+" — "+p.brandVersion);} 
-  const desktop=document.getElementById("Desktop");
-  const target=desktop||body;
-  if(p.customWallpaper){target.style.backgroundImage='linear-gradient(135deg,rgba(4,10,20,.2),rgba(4,10,20,.45)),url("'+p.customWallpaper.replace(/["\\\n\r]/g,"")+'")';target.style.backgroundSize="cover";target.style.backgroundPosition="center";}
-  else {target.style.removeProperty("background-image");target.style.removeProperty("background-size");target.style.removeProperty("background-position");}
+  // WebOSLiquidBackground exclusively owns desktop wallpaper rendering.
   const meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');if(meta)meta.content=p.accent;
   let style=document.getElementById("webos-react-custom-css") as HTMLStyleElement|null;
   if(p.customCss){if(!style){style=document.createElement("style");style.id="webos-react-custom-css";document.head.append(style);}style.textContent=p.customCss.replace(/@import[^;]+;?/gi,"");}
@@ -107,20 +105,64 @@ export function SettingsApp() {
   const [prefs,setPrefs]=useState<Preferences>(readPreferences);
   const [tab,setTab]=useState<Tab>("appearance");
   const [status,setStatus]=useState("Your preferences are saved on this device.");
+  const [wallpaperPreview,setWallpaperPreview]=useState("");
   const picker=useRef<HTMLInputElement>(null);
   const update=<K extends keyof Preferences>(key:K,value:Preferences[K])=>setPrefs(current=>({...current,[key]:value}));
   const mounted=useRef(false);
   useEffect(()=>{if(!mounted.current){mounted.current=true;persist(prefs);apply(prefs);return;}persist(prefs);apply(prefs);},[prefs]);
+  useEffect(()=>{
+    let cancelled=false,objectUrl="";
+    const load=async()=>{
+      if(prefs.customWallpaper.startsWith("data:image/")){setWallpaperPreview(prefs.customWallpaper);return;}
+      if(prefs.customWallpaper!=="indexeddb:active"){setWallpaperPreview("");return;}
+      try{const blob=await readWallpaper();if(!cancelled&&blob){objectUrl=URL.createObjectURL(blob);setWallpaperPreview(objectUrl);}else if(!cancelled)setWallpaperPreview("");}
+      catch{if(!cancelled)setWallpaperPreview("");}
+    };
+    void load();return()=>{cancelled=true;if(objectUrl)URL.revokeObjectURL(objectUrl);};
+  },[prefs.customWallpaper]);
+  useEffect(()=>{
+    if(!prefs.customWallpaper.startsWith("data:image/"))return;
+    let cancelled=false;
+    const migrate=async()=>{try{const response=await fetch(prefs.customWallpaper);const blob=await response.blob();await saveWallpaper(blob);if(!cancelled)update("customWallpaper","indexeddb:active");}
+      catch(error){if(!cancelled)setStatus("Could not migrate the existing wallpaper: "+(error instanceof Error?error.message:String(error)));}};
+    void migrate();return()=>{cancelled=true;};
+  },[prefs.customWallpaper]);
   useEffect(()=>{const syncMode=()=>{document.body.dataset.webosMode=prefs.interfaceMode==="auto"?(window.matchMedia("(max-width: 680px)").matches?"mobile":"desktop"):prefs.interfaceMode;};window.addEventListener("resize",syncMode);syncMode();return()=>window.removeEventListener("resize",syncMode);},[prefs.interfaceMode]);
   useEffect(()=>{if(!prefs.alwaysFullscreen)return;const request=()=>{if(!document.fullscreenElement)void document.documentElement.requestFullscreen?.().catch(()=>{});};document.addEventListener("pointerdown",request,true);document.addEventListener("keydown",request,true);return()=>{document.removeEventListener("pointerdown",request,true);document.removeEventListener("keydown",request,true);};},[prefs.alwaysFullscreen]);
   const accentPresets=useMemo(()=>[["Terracotta","#D58B69"],["Ocean","#53b5ff"],["Violet","#8b5cf6"],["Pink","#ec4899"],["Orange","#f97316"],["Amber","#f5b942"],["Green","#22c55e"],["Teal","#14b8a6"],["Cyan","#06b6d4"],["Red","#ef4444"],["Lime","#a3e635"],["Orchid","#e879f9"],["Silver","#e5e7eb"],["Slate","#64748b"],["White","#ffffff"]],[]);
   const field=(label:string,control:React.ReactNode,help?:string)=><label className="ws-field"><span>{label}</span>{control}{help&&<small>{help}</small>}</label>;
   const select=(label:string,value:string,options:string[],key:keyof Preferences)=><select aria-label={label} value={value} onChange={e=>update(key,e.target.value as never)}>{options.map(v=><option key={v} value={v}>{v==="webos"?"SparkOS":v.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>)}</select>;
   const toggle=(label:string,key:keyof Preferences,value:boolean,help?:string)=><label className="ws-toggle"><span><strong>{label}</strong>{help&&<small>{help}</small>}</span><input type="checkbox" checked={value} onChange={e=>update(key,e.target.checked as never)}/></label>;
-  const saveProfile=()=>download({format:"webos-appearance-profile",version:2,values:Object.fromEntries(Object.entries(KEYS).map(([,key])=>[key,localStorage.getItem(key)]).filter(([,value])=>value!==null))},"webos-settings-profile.json");
-  const importProfile=async(file:File)=>{try{const data=JSON.parse(await file.text());if(![1,2].includes(data.version)||!["webos-appearance-profile","webos-settings-profile"].includes(data.format)||!data.values||typeof data.values!=="object"||Array.isArray(data.values))throw new Error("This is not a supported SparkOS settings profile.");const allowed=new Set(Object.values(KEYS));Object.entries(data.values as Record<string,unknown>).forEach(([key,value])=>{if(allowed.has(key as never)&&typeof value==="string"&&value.length<3_000_000)localStorage.setItem(key,value);});setPrefs(readPreferences());setStatus("Settings profile imported.");}catch(error){setStatus("Import failed: "+(error instanceof Error?error.message:String(error)));}};
-  const reset=()=>{Object.values(KEYS).forEach(key=>localStorage.removeItem(key));localStorage.removeItem("webos-liquid-glass");localStorage.removeItem("webos-desktop-preferences-v1");setPrefs(defaults);setStatus("Settings restored to SparkOS defaults.");};
-  const wallpaperFile=(file?:File)=>{if(!file)return;if(file.size>4*1024*1024){setStatus("Choose an image smaller than 4 MB.");return;}const reader=new FileReader();reader.onload=()=>update("customWallpaper",String(reader.result||""));reader.onerror=()=>setStatus("Could not read that image.");reader.readAsDataURL(file);};
+  const saveProfile=async()=>{
+    try{const values=Object.fromEntries(Object.entries(KEYS).map(([,key])=>[key,localStorage.getItem(key)]).filter(([,value])=>value!==null));
+      if(prefs.customWallpaper==="indexeddb:active"){const blob=await readWallpaper();if(blob)values[KEYS.customWallpaper]=await blobToDataUrl(blob);}
+      download({format:"webos-appearance-profile",version:2,values},"sparkos-settings-profile.json");setStatus("Settings profile exported.");
+    }catch(error){setStatus("Export failed: "+(error instanceof Error?error.message:String(error)));}
+  };
+  const importProfile=async(file:File)=>{
+    try{const data=JSON.parse(await file.text());
+      if(![1,2].includes(data.version)||!["webos-appearance-profile","webos-settings-profile"].includes(data.format)||!data.values||typeof data.values!=="object"||Array.isArray(data.values))throw new Error("This is not a supported SparkOS settings profile.");
+      const allowed=new Set(Object.values(KEYS));
+      for(const [key,value] of Object.entries(data.values as Record<string,unknown>)){
+        if(!allowed.has(key as never)||typeof value!=="string")continue;
+        if(key===KEYS.customWallpaper&&value.startsWith("data:image/")){
+          const blob=await (await fetch(value)).blob();if(blob.size>20*1024*1024)throw new Error("The profile wallpaper is larger than 20 MB.");
+          await saveWallpaper(blob);localStorage.setItem(KEYS.customWallpaper,"indexeddb:active");
+        }else if(value.length<3_000_000)localStorage.setItem(key,value);
+      }
+      setPrefs(readPreferences());setStatus("Settings profile imported.");
+    }catch(error){setStatus("Import failed: "+(error instanceof Error?error.message:String(error)));}
+  };
+  const reset=async()=>{try{await removeWallpaper();}catch{}Object.values(KEYS).forEach(key=>localStorage.removeItem(key));localStorage.removeItem("webos-liquid-glass");localStorage.removeItem("webos-desktop-preferences-v1");setPrefs(defaults);setStatus("Settings restored to SparkOS defaults.");};
+  const wallpaperFile=async(file?:File)=>{
+    if(!file)return;
+    if(!["image/png","image/jpeg","image/webp","image/gif","image/avif"].includes(file.type)){setStatus("Choose a PNG, JPG, WebP, GIF, or AVIF image.");return;}
+    if(file.size>20*1024*1024){setStatus("Choose an image smaller than 20 MB.");return;}
+    setStatus("Saving wallpaper to this device…");
+    try{await saveWallpaper(file);update("customWallpaper","indexeddb:active");setStatus("Custom wallpaper saved on this device.");}
+    catch(error){setStatus("Wallpaper could not be saved: "+(error instanceof Error?error.message:String(error)));}
+  };
+  const removeCustomWallpaper=async()=>{try{await removeWallpaper();}catch{}update("customWallpaper","");setStatus("Custom wallpaper removed.");};
   return <div className="ws-app">
     <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark">⚙</span><div><strong>Settings</strong><small>SparkOS preferences</small></div></div>
       {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["plan","Plus plan","✦"],["advanced","Advanced","⚙"],["management","Management","▣"],["integrations","Connected services","☁"],["cloud","Cloud compute","◈"],["experimental","Experimental Labs","✧"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
@@ -131,7 +173,7 @@ export function SettingsApp() {
         {field("Color theme",select("Color theme",prefs.theme,["ocean","mint","sunset","midnight","lavender","dark","light","system"],"theme"))}
         <div className="ws-field"><span>Accent color</span><div className="ws-swatches">{accentPresets.map(([name,color])=><button key={color} title={name} aria-label={name} className={prefs.accent.toLowerCase()===color.toLowerCase()?"selected":""} style={{background:color}} onClick={()=>update("accent",color)}/>)}</div><input type="color" aria-label="Custom accent color" value={prefs.accent} onChange={e=>update("accent",e.target.value)}/></div>
         {field("Wallpaper",<select aria-label="Wallpaper preset" value={prefs.wallpaper} onChange={e=>{update("wallpaper",e.target.value);update("customWallpaper","");}}>{["aurora","midnight","ember","ocean","sakura","forest","graphite","sunset","desert","alpine","nebula","coral","monochrome","sunrise","prism","glass"].map(v=><option key={v} value={v}>{v.replace(/-/g," ").replace(/\\b\\w/g,c=>c.toUpperCase())}</option>)}</select>)}
-        {field("Custom wallpaper",<><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={e=>{wallpaperFile(e.target.files?.[0]);e.currentTarget.value="";}}/><button type="button" className="ws-secondary" onClick={()=>update("customWallpaper","")}>Remove custom image</button></>,"Upload PNG, JPG, WebP, AVIF, or animated GIF (up to 4 MB). GIF animation is preserved; your image stays on this device.")}
+        {field("Custom wallpaper",<><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={e=>{void wallpaperFile(e.target.files?.[0]);e.currentTarget.value="";}}/><button type="button" className="ws-secondary" onClick={()=>void removeCustomWallpaper()}>Remove custom image</button>{wallpaperPreview&&<div className="ws-wallpaper-preview"><img src={wallpaperPreview} alt="Current desktop wallpaper preview"/><span>Custom image active</span></div>}</>,"PNG, JPG, WebP, AVIF, or animated GIF. Up to 20 MB; stored locally outside browser preference storage.")}
         {field("Desktop atmosphere",select("Desktop atmosphere",prefs.ambient,["none","aurora","stars","mesh","waves","rain","liquid","gradient-shift","orbital"],"ambient"))}
       </section>}
       {tab==="desktop"&&<section><h1>Desktop</h1><p className="ws-intro">Choose how your workspace is arranged.</p>
