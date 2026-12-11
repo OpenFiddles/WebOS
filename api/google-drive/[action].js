@@ -9,6 +9,7 @@ const ACTIONS = {
   callback: drive.callback,
   files: drive.files,
   status: drive.status,
+  pickerConfig: drive.pickerConfig,
   upload: drive.upload,
   download: drive.download,
   disconnect: drive.disconnect
