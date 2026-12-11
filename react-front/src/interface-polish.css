@@ -1,0 +1,109 @@
+/* SparkOS interface polish
+   Shared interaction, contrast, spacing, and responsive rules.
+   Keep the desktop's material language; remove gratuitous motion and one-off styling. */
+:root{
+  --spark-surface-0:#0b121b;
+  --spark-surface-1:#111b27;
+  --spark-surface-2:#182535;
+  --spark-line:rgba(210,225,242,.13);
+  --spark-muted:#9aa9b9;
+  --spark-focus:color-mix(in srgb,var(--accent,#d58b69) 72%,white);
+}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--spark-focus);
+  outline-offset:2px;
+}
+:where(button,a){-webkit-tap-highlight-color:transparent}
+.webos-react-desktop :is(.StatusButton,.TaskButton,.DockIcon,.AppIcon,.DesktopShortcut,.LauncherFilter,.ws-sidebar button){
+  -webkit-tap-highlight-color:transparent;
+}
+.webos-react-desktop :is(.StatusButton,.TaskButton,.DockIcon,.AppIcon,.DesktopShortcut,.LauncherFilter):focus-visible{
+  outline:2px solid var(--spark-focus);
+  outline-offset:2px;
+}
+.webos-react-desktop #dock .DockIcon:hover{
+  transform:translateY(-3px) scale(1.045);
+  rotate:0deg;
+  filter:brightness(1.08);
+  box-shadow:0 8px 18px #0004;
+}
+.webos-react-desktop #dock .DockIcon:hover:before{opacity:.12;transform:scale(.9)}
+.webos-react-desktop #dock .DockIcon:nth-child(odd):hover{rotate:0deg}
+.webos-react-desktop .DesktopShortcut:hover .DesktopShortcutIcon{
+  transform:translateY(-2px) scale(1.04);
+  filter:none;
+  box-shadow:0 6px 14px #0003;
+}
+.webos-react-desktop .AppIcon:hover{transform:translateY(-2px) scale(1.015)!important}
+.webos-react-desktop .AppIcon:hover strong{transform:translateY(-1px) scale(1.035);filter:none}
+.webos-react-desktop .react-task-button:hover{transform:translateY(-1px);box-shadow:0 3px 10px #0002}
+.webos-react-desktop #open-launcher:hover{transform:translateY(-1px) scale(1.025);filter:none;box-shadow:0 4px 12px #0003}
+.webos-react-desktop .window-titlebar:after{display:none}
+.webos-react-desktop .LauncherGrid>.AppIcon{animation-delay:0ms!important}
+.webos-react-desktop :is(.window-shell,.LauncherInner,.webos-power-menu,.webos-notification-center){
+  border-color:var(--spark-line);
+}
+.webos-settings-mount,.ws-app{min-width:0;min-height:0}
+.ws-app{background:var(--spark-surface-1)}
+.ws-sidebar{background:var(--spark-surface-0)}
+.ws-content{scrollbar-gutter:stable}
+.ws-sidebar button{min-height:36px}
+.ws-sidebar button span{display:grid;place-items:center;flex:0 0 18px}
+.ws-field input:focus-visible,.ws-field select:focus-visible,.ws-field textarea:focus-visible{outline:2px solid var(--spark-focus);outline-offset:1px}
+.webos-files{--files-accent:var(--accent,#d58b69)}
+.webos-files .files-logo>b{background:var(--files-accent)}
+.webos-files .files-side>button.active{background:color-mix(in srgb,var(--files-accent) 16%,transparent);color:color-mix(in srgb,var(--files-accent) 75%,white)}
+.webos-files .files-side .files-new,.webos-files .files-title .primary,.webos-files .files-preview-window .primary{
+  background:var(--files-accent);border-color:var(--files-accent);color:#1b2028;
+}
+.webos-files :is(button,input,select):focus-visible{outline:2px solid var(--spark-focus);outline-offset:2px}
+.webos-files .file-icon{color:#d5dfeb}
+.notes-react{--notes-accent:var(--accent,#d58b69);min-width:0}
+.notes-react button:hover,.notes-react-list button.active{
+  background:color-mix(in srgb,var(--notes-accent) 16%,transparent);
+  border-color:color-mix(in srgb,var(--notes-accent) 42%,transparent);
+}
+.notes-react :is(button,input,textarea):focus-visible{outline:2px solid var(--spark-focus);outline-offset:2px}
+.notes-react-workspace{min-width:0}
+.notes-react-preview{background:color-mix(in srgb,currentColor 3%,transparent)}
+.release-log-app{--release-accent:var(--accent,#d58b69)}
+.release-log-eyebrow,.release-log-marker,.release-log-entry>a{color:var(--release-accent)}
+.release-log-hero button:focus-visible,.release-log-entry a:focus-visible{outline:2px solid var(--spark-focus);outline-offset:3px}
+.migration-guide-app{background:#111923}
+.migration-guide-hero>span{color:var(--accent,#d58b69)}
+.migration-guide-grid article{background:rgba(255,255,255,.035);border-color:var(--spark-line)}
+.migration-guide-grid article>span{display:grid;place-items:start;color:var(--accent,#d58b69)}
+.migration-guide-bottom{border-color:color-mix(in srgb,var(--accent,#d58b69) 32%,transparent);background:color-mix(in srgb,var(--accent,#d58b69) 7%,transparent)}
+.migration-guide-bottom button{background:var(--accent,#d58b69);color:#1b2028}
+.webos-system-app :is(button,input,select):focus-visible{outline:2px solid var(--spark-focus);outline-offset:2px}
+.webos-system-metric,.webos-system-panel{border-radius:10px}
+.webos-system-metric{background:rgba(255,255,255,.035)}
+.webos-system-panel{background:rgba(255,255,255,.025)}
+.webos-system-panel button:hover{background:color-mix(in srgb,var(--accent,#d58b69) 13%,transparent)}
+@media(max-width:680px){
+  .notes-react{min-height:0}
+  .notes-react-sidebar{min-width:112px;width:132px}
+  .notes-react-main{min-width:0}
+  .notes-react-toolbar>div{gap:5px}
+  .notes-react-toolbar button{padding:7px 8px}
+  .migration-guide-grid{gap:7px}
+}
+@media(max-width:480px){
+  .notes-react-workspace{grid-template-columns:minmax(0,1fr)}
+  .notes-react-preview{display:none}
+  .release-log-entry{grid-template-columns:16px minmax(0,1fr) 20px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .webos-react-desktop *,
+  .webos-mobile *,
+  .webos-files *,
+  .notes-react *,
+  .release-log-app *,
+  .migration-guide-app *{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+  .webos-react-desktop .window-titlebar:after{display:none!important}
+}
