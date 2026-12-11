@@ -3,7 +3,6 @@ import "./GoogleDriveSettings.css";
 
 type DriveFile = { id:string; name:string; mimeType?:string; size?:string; modifiedTime?:string; webViewLink?:string };
 type CloudBridge = { ready?:Promise<unknown>; getStatus?:()=>{user?:{id?:string;email?:string;is_anonymous?:boolean}}; getAccessToken?:()=>Promise<string|null> };
-declare global { interface Window { gapi?:any; google?:any; } }
 const cloud=()=> (window as unknown as {WebOSCloud?:CloudBridge}).WebOSCloud;
 async function sessionToken(){
  const api=cloud();
@@ -37,36 +36,35 @@ export function GoogleDriveSettings(){
  const connect=()=>void run("Opening Google authorization",async()=>{const result=await request("connect");if(!result.authorizationUrl)throw new Error("Google did not return an authorization URL.");window.location.assign(result.authorizationUrl);});
 
  const pickFiles=()=>void run("Opening Google Picker",async()=>{
-  const config=await request("picker-config");
-  await new Promise<void>((resolve,reject)=>{
-   if(window.gapi?.load){window.gapi.load("picker",{callback:resolve,onerror:()=>reject(new Error("Google Picker could not load.")),timeout:10000,ontimeout:()=>reject(new Error("Google Picker timed out."))});return;}
-   const existing=document.querySelector<HTMLScriptElement>('script[data-sparkos-google-api]');
-   const script=existing||document.createElement("script");
-   script.src="https://apis.google.com/js/api.js";script.async=true;script.defer=true;script.dataset.sparkosGoogleApi="true";
-   script.onload=()=>window.gapi?.load("picker",{callback:resolve,onerror:()=>reject(new Error("Google Picker could not load.")),timeout:10000,ontimeout:()=>reject(new Error("Google Picker timed out."))});
-   script.onerror=()=>reject(new Error("Could not load Google's Picker library."));
-   if(!existing)document.head.appendChild(script);
-  });
-  const picker=window.google?.picker;
-  if(!picker)throw new Error("Google Picker library is unavailable.");
-  const view=new picker.DocsView(picker.ViewId.DOCS);
-  view.setIncludeFolders(true);
-  view.setSelectFolderEnabled(false);
-  const dialog=new picker.PickerBuilder()
-   .addView(view)
-   .setOAuthToken(config.accessToken)
-   .setDeveloperKey(config.apiKey)
-   .setAppId(config.appId)
-   .setOrigin(window.location.origin)
-   .setCallback((data:any)=>{
-    if(data.action===picker.Action.PICKED){
-     const selected=(data.docs||[]).map((doc:any)=>doc.name).filter(Boolean);
-     void refresh().then(()=>setMessage(selected.length?"Added "+selected.length+" selected file(s) to SparkOS access.":"Drive selection complete."));
-    } else if(data.action===picker.Action.CANCEL){setMessage("File selection cancelled.");}
-   })
-   .build();
-  dialog.setVisible(true);
-  setMessage("Choose files in Google Picker.");
+  if(!("BroadcastChannel" in window))throw new Error("This browser does not support the secure Google Picker connection.");
+  const channelId=crypto.randomUUID();
+  const channel=new BroadcastChannel("sparkos-google-picker-"+channelId);
+  let popup:Window|null=null;
+  try{
+   const result=await new Promise<void>((resolve,reject)=>{
+    let initialized=false,settled=false;
+    const finish=(error?:Error)=>{if(settled)return;settled=true;clearTimeout(timeout);channel.close();if(error){popup?.close();reject(error);}else resolve();};
+    const timeout=window.setTimeout(()=>finish(new Error("Google Picker did not finish. Check that the popup was allowed and try again.")),120000);
+    channel.onmessage=event=>{
+     const message=event.data||{};
+     if(message.type==="ready"&&!initialized){
+      initialized=true;
+      void request("picker-config").then(config=>{
+       if(settled)return;
+       channel.postMessage({type:"config",config});
+      }).catch(error=>finish(error instanceof Error?error:new Error("Could not prepare Google Picker.")));
+     }else if(message.type==="selected"){
+      const selected=Array.isArray(message.docs)?message.docs:[];
+      void refresh().then(()=>setMessage(selected.length?"Selected "+selected.length+" file(s) from Google Drive.":"Drive selection complete."));
+      finish();
+     }else if(message.type==="cancel"){setMessage("File selection cancelled.");finish();}
+     else if(message.type==="error"){finish(new Error(typeof message.message==="string"?message.message:"Google Picker failed."));}
+    };
+    popup=window.open("/google-picker.html#"+channelId,"sparkos-google-picker","popup=yes,width=980,height=720");
+    if(!popup)finish(new Error("Allow popups for SparkOS, then choose from Drive again."));
+   });
+   await result;
+  }finally{channel.close();}
  });
 
  const disconnect=()=>{if(!confirm("Disconnect Google Drive from this SparkOS account?"))return;void run("Disconnecting Google Drive",async()=>{await request("disconnect",{method:"POST"});setConnected(false);setAccount("");setFiles([]);setConnectionStatus("disconnected");setMessage("Google Drive disconnected.");});};
