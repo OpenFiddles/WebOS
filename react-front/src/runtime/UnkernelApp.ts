@@ -87,34 +87,58 @@ async function resolveIPv4(hostname: string): Promise<string> {
   }
 }
 export type UnkernelLaunchOptions = { instanceId?: string; configKey?: string; persistentDisk?: boolean; name?: string };
+
+export function getUnkernelWindowBounds(viewportWidth: number, viewportHeight: number) {
+  const width = Math.max(1, Math.min(960, viewportWidth - 32));
+  const height = Math.max(1, Math.min(680, viewportHeight - 96));
+  return {
+    width,
+    height,
+    left: Math.max(0, Math.round((viewportWidth - width) / 2)),
+    top: Math.max(0, Math.min(64, Math.round((viewportHeight - height) / 2)))
+  };
+}
 export function launchUnkernel(createWindow: (title: string, content: HTMLElement) => HTMLElement | null, options: UnkernelLaunchOptions = {}): HTMLElement | null {
   const instanceId = options.instanceId || "default";
   const configKey = options.configKey || CONFIG_KEY;
   const guestName = options.name || "Unkernel · Debian 13";
   const root = document.createElement("section");
   root.className = "webos-unkernel";
-  root.style.cssText = "height:100%;min-height:0;display:flex;flex-direction:column;background:#171a1c;color:#e6e6e6;overflow:hidden";
+  root.style.cssText = "display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;background:#171a1c;color:#e6e6e6;overflow:hidden";
   const toolbar = document.createElement("header");
-  toolbar.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 10px;background:#20262b;border-bottom:1px solid #ffffff18;font:12px system-ui";
+  toolbar.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;box-sizing:border-box;padding:8px 10px;background:#20262b;border-bottom:1px solid #ffffff18;font:12px system-ui";
   const state = document.createElement("span");
   state.textContent = "Loading Unkernel…";
-  state.style.cssText = "flex:1;color:#9ba9b5";
+  state.style.cssText = "flex:1 1 110px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9ba9b5";
   const start = document.createElement("button"); start.type = "button"; start.textContent = "Restart Debian";
   const stop = document.createElement("button"); stop.type = "button"; stop.textContent = "Shut down"; stop.disabled = true;
   const settings = document.createElement("button"); settings.type = "button"; settings.textContent = "Settings";
-  [start, stop, settings].forEach(button => { button.style.cssText = "border:1px solid #ffffff24;border-radius:6px;background:#303a42;color:#edf2f7;padding:6px 10px;cursor:pointer"; });
+  [start, stop, settings].forEach(button => { button.style.cssText = "flex:0 1 auto;min-width:0;white-space:nowrap;border:1px solid #ffffff24;border-radius:6px;background:#303a42;color:#edf2f7;padding:6px 10px;cursor:pointer"; });
   toolbar.append(state, start, stop, settings);
   const terminalHost = document.createElement("div");
   terminalHost.className = "webos-unkernel-terminal";
-  terminalHost.style.cssText = "flex:1;min-height:0;padding:8px;overflow:hidden";
+  terminalHost.style.cssText = "flex:1 1 auto;width:100%;min-width:0;min-height:0;box-sizing:border-box;padding:8px;overflow:hidden";
   root.append(toolbar, terminalHost);
   const win = createWindow(guestName, root);
   if (!win) return null;
   win.classList.add("UnkernelWindow");
-  win.style.width = Math.min(960, Math.max(560, window.innerWidth - 48)) + "px";
-  win.style.height = Math.min(680, Math.max(420, window.innerHeight - 120)) + "px";
-  win.style.left = Math.max(16, (window.innerWidth - parseInt(win.style.width, 10)) / 2) + "px";
-  win.style.top = "64px";
+  const initialBounds = getUnkernelWindowBounds(window.innerWidth, window.innerHeight);
+  win.style.width = initialBounds.width + "px";
+  win.style.height = initialBounds.height + "px";
+  win.style.left = initialBounds.left + "px";
+  win.style.top = initialBounds.top + "px";
+  const constrainWindowToViewport = () => {
+    const maxWidth = Math.max(1, window.innerWidth - 16);
+    const maxHeight = Math.max(1, window.innerHeight - 96);
+    const rect = win.getBoundingClientRect();
+    const width = Math.min(rect.width, maxWidth);
+    const height = Math.min(rect.height, maxHeight);
+    win.style.width = width + "px";
+    win.style.height = height + "px";
+    win.style.left = Math.max(0, Math.min(Number.parseFloat(win.style.left) || 0, window.innerWidth - width - 8)) + "px";
+    win.style.top = Math.max(0, Math.min(Number.parseFloat(win.style.top) || 0, window.innerHeight - height - 8)) + "px";
+  };
+  window.addEventListener("resize", constrainWindowToViewport);
   let vm: KernelInstance | null = null;
   let terminal: TerminalInstance | null = null;
   let fitAddon: { fit: () => void } | null = null;
@@ -330,6 +354,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     disposed = true;
     generation++;
     resizeObserver?.disconnect();
+    window.removeEventListener("resize", constrainWindowToViewport);
     if (vm) { try { vm.write("poweroff\n"); } catch { /* Window teardown also releases the worker. */ } vm = null; }
     endTask();
     mount?.dispose();

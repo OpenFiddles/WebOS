@@ -45,3 +45,16 @@ test("migration guide remains available through startup onboarding and the app r
   assert.match(runtime, /nativeApp\("migration-guide"/);
   assert.match(guide, /one-time onboarding guide/i);
 });
+
+
+test("Unkernel window dimensions stay within narrow viewports", () => {
+  const unkernel = read("react-front/src/runtime/UnkernelApp.ts");
+  assert.match(unkernel, /export function getUnkernelWindowBounds/);
+  assert.match(unkernel, /Math\.min\(960, viewportWidth - 32\)/);
+  assert.match(unkernel, /Math\.min\(680, viewportHeight - 96\)/);
+  assert.doesNotMatch(unkernel, /Math\.max\(560, window\.innerWidth/);
+  assert.doesNotMatch(unkernel, /Math\.max\(420, window\.innerHeight/);
+  assert.match(unkernel, /flex-wrap:wrap/);
+  assert.match(unkernel, /min-width:0/);
+  assert.match(unkernel, /removeEventListener\("resize", constrainWindowToViewport\)/);
+});
