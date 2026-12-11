@@ -176,20 +176,43 @@ export class LinuxDisplayBridge {
     if (!this.vm.exec) throw new Error("Unkernel guest command execution is unavailable.");
     await this.start();
     this.launchingAppId = appId;
-    const check = await this.vm.exec("/bin/sh", ["-lc", "command -v wland >/dev/null 2>&1 && printf ready || printf missing"]);
+    const check = await this.vm.exec("/bin/sh", ["-lc", "command -v wland >/dev/null 2>&1 && command -v wlandr >/dev/null 2>&1 && printf ready || printf missing"]);
     const output = check.stdout instanceof Uint8Array ? new TextDecoder().decode(check.stdout) : String(check.stdout || "");
     if (!output.includes("ready")) {
-      return { started: false, message: "Unkernel's wland guest relay command is not available in this Debian image yet." };
+      throw new Error("The Debian image needs both the wland CLI and wlandr relay executable. Check the wland package installation.");
     }
+
+    // wlandr is the guest-side Wayland relay. It dials the browser compositor
+    // over Unkernel vsock; --link-on-demand keeps it idle until an app connects.
+    const relayCommand = [
+      "if [ -f /tmp/sparkos-wlandr.pid ] && kill -0 $(cat /tmp/sparkos-wlandr.pid) 2>/dev/null; then",
+      "  echo relay-running",
+      "else",
+      "  nohup wlandr --link vsock:2:" + WLAND_VSOCK_PORT + " --buffers kwshm --link-on-demand >/tmp/sparkos-wlandr.log 2>&1 </dev/null &",
+      "  echo $! >/tmp/sparkos-wlandr.pid",
+      "  sleep 1",
+      "  kill -0 $(cat /tmp/sparkos-wlandr.pid) 2>/dev/null || { cat /tmp/sparkos-wlandr.log; exit 1; }",
+      "  echo relay-started",
+      "fi"
+    ].join("\n");
+    const relay = await this.vm.exec("/bin/sh", ["-lc", relayCommand]);
+    const relayText = relay.stdout instanceof Uint8Array ? new TextDecoder().decode(relay.stdout) : String(relay.stdout || "");
+    const relayError = relay.stderr instanceof Uint8Array ? new TextDecoder().decode(relay.stderr) : String(relay.stderr || "");
+    if (typeof relay.exitCode === "number" && relay.exitCode !== 0) {
+      throw new Error(relayError || relayText || "The guest wlandr relay failed to start. See /tmp/sparkos-wlandr.log.");
+    }
+
     const safeId = appId.replace(/[^a-z0-9-]/gi, "-");
-    const command = "nohup wland " + exec + " >/tmp/sparkos-wland-" + safeId + ".log 2>&1 </dev/null &";
+    // The CLI's "run" subcommand configures WAYLAND_DISPLAY/DBus and launches
+    // the app. Calling "wland <app>" starts the server CLI, not an app.
+    const command = "nohup wland run " + exec + " >/tmp/sparkos-wland-" + safeId + ".log 2>&1 </dev/null &";
     const result = await this.vm.exec("/bin/sh", ["-lc", command]);
     if (typeof result.exitCode === "number" && result.exitCode !== 0) {
       const stderr = result.stderr instanceof Uint8Array ? new TextDecoder().decode(result.stderr) : String(result.stderr || "");
-      throw new Error(stderr || "The Unkernel wland launcher failed.");
+      throw new Error(stderr || "The wland application launcher failed.");
     }
-    this.onStatus("Started Linux application: " + appId);
-    return { started: true, message: "Linux application started; its Wayland surface is attached to a SparkOS Native Window." };
+    this.onStatus("Started Linux application: " + appId + " (Wayland relay active).");
+    return { started: true, message: "Linux application launch requested; waiting for its Wayland surface." };
   }
 
   dispose(): void {
