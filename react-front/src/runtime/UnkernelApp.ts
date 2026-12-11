@@ -113,8 +113,9 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   const start = document.createElement("button"); start.type = "button"; start.textContent = "Restart Debian";
   const stop = document.createElement("button"); stop.type = "button"; stop.textContent = "Shut down"; stop.disabled = true;
   const settings = document.createElement("button"); settings.type = "button"; settings.textContent = "Settings";
-  [start, stop, settings].forEach(button => { button.style.cssText = "flex:0 1 auto;min-width:0;white-space:nowrap;border:1px solid #ffffff24;border-radius:6px;background:#303a42;color:#edf2f7;padding:6px 10px;cursor:pointer"; });
-  toolbar.append(state, start, stop, settings);
+  const diagnostics = document.createElement("button"); diagnostics.type = "button"; diagnostics.textContent = "Diagnostics";
+  [start, stop, settings, diagnostics].forEach(button => { button.style.cssText = "flex:0 1 auto;min-width:0;white-space:nowrap;border:1px solid #ffffff24;border-radius:6px;background:#303a42;color:#edf2f7;padding:6px 10px;cursor:pointer"; });
+  toolbar.append(state, start, stop, diagnostics, settings);
   const terminalHost = document.createElement("div");
   terminalHost.className = "webos-unkernel-terminal";
   terminalHost.style.cssText = "flex:1 1 auto;width:100%;min-width:0;min-height:0;box-sizing:border-box;padding:8px;overflow:hidden";
@@ -147,6 +148,11 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let disposed = false, starting = false, shuttingDown = false;
   let resizeObserver: ResizeObserver | null = null;
   let generation = 0;
+  let runtimeMode: "not-started" | "starting" | "worker" | "page" | "page-fallback" = "not-started";
+  let workerFallbackReason: string | null = null;
+  let lastStartupError: string | null = null;
+  let bootStartedAt = 0;
+  let phaseDurations: Record<string, number> = {};
   let outputFrame = 0;
   const outputQueue: Uint8Array[] = [];
   const flushOutput = () => {
@@ -189,6 +195,11 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   async function boot() {
     if (starting || vm || disposed) return;
     starting = true;
+    runtimeMode = "starting";
+    workerFallbackReason = null;
+    lastStartupError = null;
+    phaseDurations = {};
+    bootStartedAt = performance.now();
     const runId = ++generation;
     setState("Loading Unkernel…");
     try { terminal?.dispose(); } catch { /* Reboot releases the previous terminal instance. */ }
@@ -201,7 +212,9 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       if (!window.isSecureContext) throw new Error("Unkernel requires HTTPS or localhost.");
       if (!navigator.storage?.getDirectory) throw new Error("This browser does not support the Origin Private File System (OPFS).");
       appendStyle();
+      const importStartedAt = performance.now();
       const [sdk, xtermModule, fitModule] = await Promise.all([import(SDK_URL), import(TERMINAL_URL), import(FIT_URL)]);
+      phaseDurations.moduleImportMs = Math.round(performance.now() - importStartedAt);
       if (disposed || runId !== generation) return;
       const Terminal = xtermModule.Terminal;
       const FitAddon = fitModule.FitAddon;
@@ -258,15 +271,20 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         mounts: { "/mnt/webos": mount.fs }
       };
       let created: KernelInstance;
+      const kernelStartedAt = performance.now();
       try {
         created = await sdk.createKernel({ ...kernelOptions, worker: useWorker }) as KernelInstance;
+        runtimeMode = useWorker ? "worker" : "page";
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        const workerJspiFailure = useWorker && /WebAssembly\\.(?:Suspending|promising).*not defined|(?:Suspending|promising).*not defined/i.test(message);
+        const workerJspiFailure = useWorker && /WebAssembly\.(?:Suspending|promising).*not defined|(?:Suspending|promising).*not defined/i.test(message);
         if (!workerJspiFailure) throw error;
+        workerFallbackReason = message;
         say("[Worker context lacks JSPI; retrying Debian in the page context…]");
         created = await sdk.createKernel({ ...kernelOptions, worker: false }) as KernelInstance;
+        runtimeMode = "page-fallback";
       }
+      phaseDurations.kernelCreateMs = Math.round(performance.now() - kernelStartedAt);
       if (disposed || runId !== generation) {
         try { created.write("poweroff\n"); } catch { /* Guest is being discarded. */ }
         return;
@@ -300,6 +318,9 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     } catch (error) {
       if (!disposed && runId === generation) {
         const message = error instanceof Error ? error.message : String(error);
+        lastStartupError = message;
+        runtimeMode = "not-started";
+        phaseDurations.totalUntilFailureMs = Math.round(performance.now() - bootStartedAt);
         if (!terminal) terminalHost.textContent = "Unkernel startup failed: " + message;
         else { say("[Unkernel startup failed]"); terminal.writeln(message); }
         setState("Startup failed");
