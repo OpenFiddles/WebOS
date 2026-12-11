@@ -56,6 +56,15 @@ module.exports = async (req, res) => {
       });
       if (activated !== true) {
         try { await stopSandbox(created.sandboxName); } catch {}
+        await rpc(c, "sparkos_update_vercel_sandbox_session", {
+          p_session_id: sessionId, p_user_id: user.id,
+          p_resource_name: created.sandboxName,
+          p_provider_session_id: created.providerSessionId,
+          p_command_id: created.commandId,
+          p_status: "stopped", p_exit_code: null,
+          p_output: "[Sandbox start cancelled by the global Cloud Compute control.]",
+          p_end: true
+        }).catch(() => null);
         return res.status(403).json({ ok: false, message: "Cloud Compute was disabled or owner access changed before the sandbox started." });
       }
       return res.status(201).json({ ok: true, sessionId, provider: "Vercel Sandbox (internal)", status: "running", runtime, timeoutSeconds: 1200 });
