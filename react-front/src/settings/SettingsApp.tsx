@@ -4,8 +4,9 @@ import { AdvancedSettings } from "./AdvancedSettings";
 import { SystemToolsSettings } from "./SystemToolsSettings";
 import { ExperimentalSettingsPanel } from "./ExperimentalSettingsPanel";
 import { PlusSettings } from "./PlusSettings";
+import { GoogleDriveSettings } from "./GoogleDriveSettings";
 
-type Tab = "appearance" | "desktop" | "accessibility" | "system" | "plan" | "advanced" | "management" | "experimental";
+type Tab = "appearance" | "desktop" | "accessibility" | "system" | "plan" | "advanced" | "management" | "integrations" | "experimental";
 type Preferences = {
   theme: string; uiTheme: string; accent: string; wallpaper: string; customWallpaper: string;
   reducedMotion: boolean; ambient: string;
@@ -121,7 +122,7 @@ export function SettingsApp() {
   const wallpaperFile=(file?:File)=>{if(!file)return;if(file.size>4*1024*1024){setStatus("Choose an image smaller than 4 MB.");return;}const reader=new FileReader();reader.onload=()=>update("customWallpaper",String(reader.result||""));reader.onerror=()=>setStatus("Could not read that image.");reader.readAsDataURL(file);};
   return <div className="ws-app">
     <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark">⚙</span><div><strong>Settings</strong><small>SparkOS preferences</small></div></div>
-      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["plan","Plus plan","✦"],["advanced","Advanced","⚙"],["management","Management","▣"],["experimental","Experimental Labs","✧"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
+      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["plan","Plus plan","✦"],["advanced","Advanced","⚙"],["management","Management","▣"],["integrations","Connected services","☁"],["experimental","Experimental Labs","✧"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
       <div className="ws-sidebar-foot">Changes save automatically</div>
     </aside>
     <main className="ws-content">
@@ -161,6 +162,7 @@ export function SettingsApp() {
       {tab==="plan"&&<section><h1>Plus plan</h1><p className="ws-intro">Your SparkOS plan, and what Plus unlocks on top of the free tier.</p><PlusSettings /></section>}
       {tab==="advanced"&&<section><h1>Advanced</h1><p className="ws-intro">Window design, notifications, privacy, and developer controls.</p><AdvancedSettings /></section>}
       {tab==="management"&&<section><h1>Management</h1><p className="ws-intro">Backups, apps, device capabilities, browser permissions, storage, and update controls.</p><SystemToolsSettings /></section>}
+      {tab==="integrations"&&<section><h1>Connected services</h1><p className="ws-intro">Manage services connected to your SparkOS account.</p><GoogleDriveSettings /></section>}
       {tab==="experimental"&&<ExperimentalSettingsPanel />}
       <p className="ws-status" role="status" aria-live="polite">{status}</p>
     </main>

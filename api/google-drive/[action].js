@@ -8,6 +8,7 @@ const ACTIONS = {
   connect: drive.startConnect,
   callback: drive.callback,
   files: drive.files,
+  status: drive.status,
   upload: drive.upload,
   download: drive.download,
   disconnect: drive.disconnect
