@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Grid2X2, LockKeyhole, LogOut, Moon, Power, RotateCw } from "lucide-react";
 import { AdaptiveExperience } from "./AdaptiveExperience";
 import { AppGlyph } from "./AppGlyph";
@@ -25,14 +25,25 @@ const RECENT_KEY = "webos-launcher-recent-v1";
 export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps) {
   const [apps, setApps] = useState<AppDefinition[]>([]);
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const launcherRef = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [recent, setRecent] = useState<string[]>([]);
   const [powerOpen, setPowerOpen] = useState(false);
   const [sleeping, setSleeping] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
-  const closeLauncher = useCallback(() => setLauncherOpen(false), []);
+  const closeLauncher = useCallback(() => {
+    const launcher = launcherRef.current;
+    if (launcher?.contains(document.activeElement)) {
+      document.getElementById("open-launcher")?.focus({ preventScroll: true });
+    }
+    setLauncherOpen(false);
+  }, []);
   const openLauncher = useCallback(() => setLauncherOpen(true), []);
+
+  useEffect(() => {
+    if (launcherRef.current) launcherRef.current.inert = !launcherOpen;
+  }, [launcherOpen, closeLauncher, openLauncher]);
 
   useEffect(() => { initializeWorkspaces(); }, []);
 
@@ -90,11 +101,11 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
       const editing = !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
       if (event.key === "Escape" && launcherOpen) {
         event.preventDefault();
-        setLauncherOpen(false);
+        closeLauncher();
       }
       if ((event.ctrlKey || event.metaKey) && event.code === "Space") {
         event.preventDefault();
-        setLauncherOpen(value => !value);
+        if (launcherOpen) closeLauncher(); else openLauncher();
       }
       if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && !editing) {
         event.preventDefault();
@@ -122,7 +133,7 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
       try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* History is optional. */ }
       return next;
     });
-    setLauncherOpen(false);
+    closeLauncher();
     return result;
   };
 
@@ -134,7 +145,7 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
       <header id="taskbar" role="banner">
         <div id="taskbar-left">
           <button id="open-launcher" aria-label="Open application launcher" aria-haspopup="true"
-            aria-expanded={launcherOpen} title="Applications" onClick={() => setLauncherOpen(value => !value)}>
+            aria-expanded={launcherOpen} aria-controls="Launcher" title="Applications" onClick={() => setLauncherOpen(value => !value)}>
             <Grid2X2 size={17} />
           </button>
           <span className="system-brand-text">SparkOS</span>
@@ -190,10 +201,10 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
         }))} />
     </div>
 
-    <section id="Launcher" className={"LauncherFS " + (launcherOpen ? "active" : "hidden")}
+    <section ref={launcherRef} id="Launcher" className={"LauncherFS " + (launcherOpen ? "active" : "hidden")}
       role="dialog" aria-modal={launcherOpen} aria-label="Application launcher"
       aria-hidden={!launcherOpen} onMouseDown={event => {
-        if (event.target === event.currentTarget) setLauncherOpen(false);
+        if (event.target === event.currentTarget) closeLauncher();
       }}>
       <div className="LauncherInner glass">
         <header className="LauncherHeader">
