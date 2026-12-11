@@ -381,10 +381,10 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     diagnostics.disabled = true;
     try {
       say("[Runtime diagnostics]");
-      say(JSON.stringify(runtimeApi.getDiagnostics()));
+      say(JSON.stringify((runtimeApi.getDiagnostics as () => unknown)()));
       if (vm?.exec) {
         say("[Running short guest CPU benchmark…]");
-        say("[CPU benchmark] " + JSON.stringify(await runtimeApi.runCpuBenchmark()));
+        say("[CPU benchmark] " + JSON.stringify(await (runtimeApi.runCpuBenchmark as () => Promise<unknown>)()));
       } else {
         say("[CPU benchmark unavailable: Debian is not running.]");
       }
