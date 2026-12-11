@@ -1,6 +1,7 @@
 "use strict";
 const { readUserFromRequest } = require("../../lib/plus");
-const { isConfigured } = require("../../lib/google-compute");
+const { isConfigured: isGoogleConfigured } = require("../../lib/google-compute");
+const { isConfigured: isVercelConfigured } = require("../../lib/vercel-sandbox.cjs");
 function config() {
   const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, ""), key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   let parsed; try { parsed = new URL(url); } catch { parsed = null; }
@@ -32,6 +33,10 @@ module.exports = async (req, res) => {
     const controlRow = Array.isArray(controlRows) ? controlRows[0] : null;
     if (!controlRow) throw new Error("Cloud Compute control state is unavailable.");
     const owner = tier === "owner_free";
+    const vercelConfigured = isVercelConfigured();
+    const googleConfigured = isGoogleConfigured();
+    const providerKind = tier === "free" ? "vercel_sandbox" : "google_compute";
+    const providerConfigured = tier === "free" ? vercelConfigured : googleConfigured;
     const limits = {
       runtimeSeconds: owner ? null : tier === "free" ? 1200 : tier === "pro" ? 72000 : null,
       startupCap: owner || tier !== "free" ? null : 2,
@@ -41,7 +46,11 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       ok: true, signedIn: true,
       entitlement: { tier, status: active ? "active" : "free", expiresAt: row?.expires_at || null, entitled: true },
-      provider: { configured: isConfigured(), name: isConfigured() ? "Google Compute Engine" : null },
+      provider: { configured: providerConfigured, name: tier === "free" ? "Vercel Sandbox" : "Google Compute Engine", kind: providerKind },
+      providers: {
+        vercelSandbox: { configured: vercelConfigured, plan: "Hobby", monthlyActiveCpuSeconds: 18000, monthlyPoolBudgetSeconds: 14400, free: true },
+        googleCompute: { configured: googleConfigured, name: "Google Compute Engine" }
+      },
       globalControl: { enabled: controlRow.enabled === true, reason: controlRow.reason || null, updatedAt: controlRow.updated_at || null },
       pricing: { ultimateMonthlyUsd: 120, ultimateHourlyUsdPerVm: 2, ultimateMonthlyIncludesAllSlots: true, ultimateConcurrentSlots: 5, ultimateUnlimitedSlots: 2, ultimate48HourSlots: 3, ultimate48HourRunSeconds: 172800 },
       resources: { instances: 0, running: Number(usageRow.active_sessions || 0) },

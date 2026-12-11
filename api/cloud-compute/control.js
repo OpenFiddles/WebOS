@@ -1,6 +1,7 @@
 "use strict";
 const { readUserFromRequest } = require("../../lib/plus");
 const { stopAllManagedInstances } = require("../../lib/google-compute");
+const { stopAllManagedSandboxes } = require("../../lib/vercel-sandbox.cjs");
 function config() {
   const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, ""), key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   let parsed; try { parsed = new URL(url); } catch { parsed = null; }
@@ -43,8 +44,12 @@ module.exports = async (req, res) => {
     if (!row) throw new Error("Cloud Compute control state could not be saved.");
     let shutdown = null;
     if (!body.enabled) {
-      try { shutdown = await stopAllManagedInstances(); }
-      catch (error) { shutdown = { stopRequestsSubmitted: 0, failures: [{ error: error instanceof Error ? error.message : "Google Cloud stop permission is unavailable." }] }; }
+      let google = null, vercel = null;
+      try { google = await stopAllManagedInstances(); }
+      catch (error) { google = { stopRequestsSubmitted: 0, failures: [{ error: error instanceof Error ? error.message : "Google Cloud stop permission is unavailable." }] }; }
+      try { vercel = await stopAllManagedSandboxes((name, args) => rpc(c, name, args)); }
+      catch (error) { vercel = { stopRequestsSubmitted: 0, failures: [{ error: error instanceof Error ? error.message : "Vercel Sandbox shutdown failed." }] }; }
+      shutdown = { google, vercel };
     }
     return res.status(200).json({ ok: true, enabled: row.enabled === true, reason: row.reason || null, updatedAt: row.updated_at || null, shutdown });
   } catch (error) {
