@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101311">
+<meta name="description" content="SparkOS privacy policy: what information is processed, how account and Google Drive data are used, and how to manage or delete it.">
+<link rel="canonical" href="https://sparkos-xistu.vercel.app/page/doc/privacy.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="SparkOS"><meta property="og:title" content="Privacy Policy — SparkOS"><meta property="og:description" content="How SparkOS handles account information, connected Google services, and user data."><meta property="og:url" content="https://sparkos-xistu.vercel.app/page/doc/privacy.html">
+<title>Privacy Policy — SparkOS</title>
+<style>
+:root{color-scheme:dark;--bg:#101311;--panel:#191f1b;--line:#344138;--ink:#f1f4ec;--muted:#aab5a8;--lime:#c5ef85}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -12%,#7c9b5830,transparent 40%),var(--bg);color:var(--ink);font:15px/1.75 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--lime)}.wrap{width:min(900px,calc(100% - 36px));margin:auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 0;border-bottom:1px solid #ffffff18}footer{border-top:1px solid #ffffff18;border-bottom:0;color:var(--muted);font-size:12px}.brand{font-weight:850;font-size:19px;color:var(--ink);text-decoration:none}.nav{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}.nav a{color:var(--muted);text-decoration:none}main{padding:54px 0 76px} .eyebrow{color:var(--lime);font:700 11px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}h1{font-size:clamp(38px,6vw,58px);line-height:1.05;letter-spacing:-.06em;margin:15px 0}h2{font-size:23px;letter-spacing:-.035em;margin:34px 0 8px}p,li{color:#d2dbd0}.muted{color:var(--muted)}.panel{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:17px;margin:18px 0}.notice{border-left:3px solid var(--lime);background:#c5ef850d;padding:13px 16px;border-radius:0 9px 9px 0;color:#dce8d5;margin:20px 0}ul{padding-left:22px}li{margin:6px 0}code{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header class="wrap"><a class="brand" href="/page/">SparkOS</a><nav class="nav"><a href="/page/">Home</a><a href="/page/what_is.html">About SparkOS</a><a href="/?auth=1">Sign in</a></nav></header>
+<main class="wrap">
+<span class="eyebrow">Privacy and data use</span>
+<h1>Privacy Policy</h1>
+<p class="muted">Effective date: December 10, 2026 · This policy describes the SparkOS website and services operated by OpenFiddles.</p>
+<div class="notice"><strong>In short:</strong> SparkOS processes information needed to provide accounts, authentication, desktop features, support, and integrations that a user chooses to connect. Google Drive access is optional. SparkOS does not sell personal information.</div>
+<h2>1. Who operates SparkOS</h2>
+<p>SparkOS is a browser-based workspace operated by the OpenFiddles project. The Google OAuth consent flow may display the name <strong>WebTek</strong>. WebTek is the OAuth application identity used by SparkOS when connecting Google services; the product and service are SparkOS.</p>
+<p>For privacy questions, contact <a href="mailto:ronreacusadams12@gmail.com">ronreacusadams12@gmail.com</a>.</p>
+<h2>2. Information we process</h2>
+<ul>
+<li><strong>Account and profile information:</strong> information supplied during registration or account use, such as email address, username, date of birth or age-eligibility information, and account identifiers.</li>
+<li><strong>Authentication information:</strong> sign-in provider identifiers and session-related information returned by the authentication service. SparkOS does not receive or store your Google password.</li>
+<li><strong>Service and device information:</strong> technical information needed to deliver the site, maintain security, diagnose errors, and operate sessions, such as browser requests, timestamps, and basic device or network metadata handled by hosting and infrastructure providers.</li>
+<li><strong>Content you choose to store or submit:</strong> information you enter into SparkOS features, including files or data you intentionally upload or sync. Browser-local data may remain in your browser until you clear it or the browser removes it.</li>
+<li><strong>Support communications:</strong> information you include when contacting the support email above.</li>
+</ul>
+<h2>3. Google sign-in and Google Drive</h2>
+<p>If you choose to connect a Google account, Google provides authentication information such as a stable account identifier and, where permitted, your email address and basic profile details. The Google consent screen may identify this connection as WebTek.</p>
+<p>If you separately choose to connect Google Drive, SparkOS requests the <code>drive.file</code> permission. This scope is designed to let SparkOS access files that the app creates or that you explicitly open or select for use with the app; it is not blanket access to every file in your Drive.</p>
+<ul>
+<li>When you connect Drive, SparkOS receives an authorization code and exchanges it with Google for tokens.</li>
+<li>A refresh token is stored in encrypted form on the server so the connection can continue working without asking you to sign in every time.</li>
+<li>Access tokens are obtained from Google as needed and used to perform the Drive actions you request, such as listing app-accessible files, uploading, or downloading.</li>
+<li>SparkOS uses the Drive connection to provide the file features you request. It does not use Drive file contents to advertise to you.</li>
+<li>You can disconnect Drive through the SparkOS integration controls. Disconnecting removes the stored connection from SparkOS; you can also revoke the app's access from your Google Account security settings.</li>
+</ul>
+<div class="panel"><strong>Google API Services User Data Policy:</strong> SparkOS's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</div>
+<h2>4. Why information is used</h2>
+<p>Information is used to create and secure accounts, authenticate users, enforce eligibility and service rules, provide requested features and integrations, store or retrieve user-directed content, respond to support requests, prevent abuse, troubleshoot failures, and maintain the reliability and security of SparkOS.</p>
+<h2>5. Service providers and sharing</h2>
+<p>SparkOS relies on service providers to operate its infrastructure. Depending on the feature used, information may be processed by Supabase for authentication and database services, Vercel for hosting and server-side functions, and Google for Google sign-in and Drive API operations. These providers process information to deliver their services under their own terms and privacy documentation.</p>
+<p>We do not sell personal information. Information is not shared with advertisers for their own advertising purposes. Information may be disclosed when required by law, to protect the service and its users, or as part of a transfer of the project or its assets, subject to applicable requirements.</p>
+<h2>6. Storage, security, and retention</h2>
+<p>Account and service data is stored using the infrastructure providers described above. Server-side Google Drive refresh tokens are encrypted before storage, and the Drive connection records are restricted to server-side access. SparkOS uses access controls and transport security as part of its security practices.</p>
+<p>Information is retained for as long as needed to provide the service, maintain account records, meet legitimate operational or legal needs, and resolve disputes. Exact retention periods may depend on the type of information, the feature used, and provider backup or logging schedules. Deleting an account or disconnecting an integration may not immediately remove copies held temporarily in backups or provider logs.</p>
+<h2>7. Your choices and requests</h2>
+<ul>
+<li>You can choose not to connect Google Drive; the integration is optional.</li>
+<li>You can disconnect a Google integration in SparkOS and revoke its authorization through your Google Account settings.</li>
+<li>You can contact <a href="mailto:ronreacusadams12@gmail.com">ronreacusadams12@gmail.com</a> to ask about access, correction, or deletion of account information.</li>
+<li>You can clear browser storage through your browser settings, noting that this may remove local SparkOS data stored on that device.</li>
+</ul>
+<h2>8. Children and age eligibility</h2>
+<p>SparkOS account registration is subject to the age requirements presented during sign-up and applicable law. We do not knowingly collect personal information from children where doing so is prohibited. If you believe an account has been created in violation of applicable age requirements, contact the support email so the issue can be reviewed.</p>
+<h2>9. International processing</h2>
+<p>Our infrastructure providers may process or store information in the United States or other locations where they or their subprocessors operate. The safeguards and terms of those providers may apply to such processing.</p>
+<h2>10. Changes to this policy</h2>
+<p>This policy may be updated as SparkOS features and integrations change. The effective date at the top will be revised when material changes are made. Continued use after an update means the updated policy is available for review; where law requires consent, we will seek it.</p>
+<h2>11. Contact</h2>
+<p>Questions or privacy requests: <a href="mailto:ronreacusadams12@gmail.com">ronreacusadams12@gmail.com</a>.</p>
+</main>
+<footer class="wrap"><span>© <span id="year"></span> OpenFiddles · SparkOS</span><a href="/page/">SparkOS home</a></footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+</body></html>
