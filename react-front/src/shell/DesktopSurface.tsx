@@ -122,7 +122,7 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
     return apps.filter(app => {
       const matches = !term || [app.name, app.description, app.id]
         .some(value => String(value || "").toLocaleLowerCase().includes(term));
-      return matches && (filter === "all" || recent.includes(app.id));
+      return matches && (filter === "all" || (filter === "recent" && recent.includes(app.id)) || (filter === "linux" && (app.category === "Linux Apps" || app.linuxApp === true)));
     });
   }, [apps, filter, query, recent]);
 
@@ -217,7 +217,7 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
             value={query} onChange={event => setQuery(event.target.value)} />
         </div>
         <nav className="LauncherFilters" aria-label="Application history filters">
-          {[["all", "All apps"], ["recent", "Recent"]].map(([id, label]) =>
+          {[["all", "All apps"], ["recent", "Recent"], ["linux", "Linux Apps"]].map(([id, label]) =>
             <button key={id} type="button" className={"LauncherFilter " + (filter === id ? "active" : "")}
               aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
           )}
