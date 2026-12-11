@@ -2,6 +2,7 @@ import { createWland, createStreamLink, type Wland, type ViewWindow } from "wlan
 
 type VsockConnection = { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array>; close?: () => void };
 type SharedBuffer = { read: () => Promise<Uint8Array>; views: () => Uint8Array[]; close?: () => Promise<void> | void };
+type WlandBufferHandle = { kind: "kwshm"; id: number; size: number };
 type GuestVm = {
   vsock?: { listen: (port: number) => { accept: () => Promise<VsockConnection>; close?: () => void } };
   shm?: { inPlace?: boolean; openId: (id: bigint) => Promise<SharedBuffer> };
@@ -59,7 +60,7 @@ export class LinuxDisplayBridge {
         container: this.container,
         link: createStreamLink(streams),
         buffers: this.vm.shm ? {
-          open: (handle: bigint) => this.vm.shm!.openId(handle),
+          open: (handle: WlandBufferHandle) => this.vm.shm!.openId(BigInt(handle.id)),
           read: async (token: SharedBuffer, offset: number, destination: Uint8Array) => {
             const bytes = await token.read();
             destination.set(bytes.subarray(offset, offset + destination.length));
