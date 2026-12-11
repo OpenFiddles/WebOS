@@ -462,6 +462,42 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       }
       vm = created;
       created.onOutput(bytes => { if (!disposed && runId === generation) queueOutput(bytes); });
+      // Install the minimal SparkOS Linux app and graphics baseline once per persistent guest.
+      // Only write the marker after every package operation succeeds; failed installs retry next boot.
+      const provisionDebian = async (guest: KernelInstance) => {
+        if (!guest.exec) { say("[First boot] Guest exec unavailable; package setup will retry next boot."); return; }
+        const marker = "/var/lib/sparkos/first-boot-packages-v1";
+        try {
+          const check = await guest.exec("/bin/sh", ["-lc", "test -f " + marker + " && printf done || printf needed"]);
+          const checkText = check.stdout instanceof Uint8Array ? new TextDecoder().decode(check.stdout) : String(check.stdout || "");
+          if (checkText.includes("done")) { say("[First boot] Debian tools already provisioned."); return; }
+          if (!config.network) { say("[First boot] Guest networking is disabled; package setup deferred until a network-enabled boot."); return; }
+          const identity = await guest.exec("/bin/sh", ["-lc", "if [ \\"$(id -u)\\" = 0 ]; then printf root; elif command -v sudo >/dev/null 2>&1; then printf sudo; else printf missing; fi"]);
+          const identityText = identity.stdout instanceof Uint8Array ? new TextDecoder().decode(identity.stdout) : String(identity.stdout || "");
+          const apt = identityText.includes("root") ? "apt-get" : identityText.includes("sudo") ? "sudo -n apt-get" : "";
+          if (!apt) throw new Error("Debian has neither root access nor sudo for automatic package setup.");
+          const runApt = async (label: string, args: string) => {
+            say("[First boot] " + label);
+            terminal?.writeln("\\r\\n[SparkOS first boot] " + label);
+            const command = "export DEBIAN_FRONTEND=noninteractive; " + apt + " " + args + " 2>&1; rc=$?; printf '\\n__SPARKOS_FIRST_BOOT_EXIT__=%s\\n' \\"$rc\\"; exit 0";
+            const result = await guest.exec!("/bin/sh", ["-lc", command]);
+            const output = result.stdout instanceof Uint8Array ? new TextDecoder().decode(result.stdout) : String(result.stdout || "");
+            const display = output.replace(/\\n?__SPARKOS_FIRST_BOOT_EXIT__=\\d+\\s*$/, "");
+            if (display) terminal?.write(display.endsWith("\\n") ? display : display + "\\n");
+            const exit = output.match(/__SPARKOS_FIRST_BOOT_EXIT__=(\\d+)/);
+            if (!exit || Number(exit[1]) !== 0) throw new Error(label + " failed: " + output.slice(-1200));
+          };
+          await runApt("Refreshing Debian package indexes…", "update -o Acquire::Retries=2");
+          await runApt("Installing SparkOS Linux app and graphics tools…", "install -y --no-install-recommends foot fonts-dejavu-core mesa-utils libegl-mesa0 libgles2 libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers vulkan-tools");
+          await guest.exec!("/bin/sh", ["-lc", "install -d /var/lib/sparkos && printf 'v1\\n' > " + marker]);
+          say("[First boot] Debian tools installed and provisioning marker saved.");
+          terminal?.writeln("[SparkOS first boot] Package setup complete.");
+        } catch (error) {
+          console.warn("[SparkOS:Unkernel] First-boot package setup failed; it will retry next boot:", error);
+          terminal?.writeln("\\r\\n[SparkOS first boot] Package setup did not finish; it will retry next boot.");
+        }
+      };
+      await provisionDebian(created);
       term.onData((data: string) => {
         if (vm === created && !shuttingDown) {
           try { created.write(data); } catch (error) { say("[Input error: " + (error instanceof Error ? error.message : String(error)) + "]"); }
