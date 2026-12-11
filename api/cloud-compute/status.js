@@ -1,9 +1,11 @@
 "use strict";
 const { readUserFromRequest } = require("../../lib/plus");
 function config() {
-  const url = String(process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!/^https:\\/\\/[^/]+$/.test(url) || !key) throw new Error("Cloud Compute entitlement storage is not configured.");
+  let parsed;
+  try { parsed = new URL(url); } catch { parsed = null; }
+  if (!parsed || parsed.protocol !== "https:" || !key) throw new Error("Cloud Compute entitlement storage is not configured.");
   return { url, key };
 }
 module.exports = async (req, res) => {
