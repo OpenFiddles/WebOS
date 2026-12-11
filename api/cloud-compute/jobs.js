@@ -43,6 +43,16 @@ module.exports = async (req, res) => {
     if (session.status !== "running" || !session.provider_resource_id || !session.command_id) {
       return res.status(200).json({ ok: true, sessionId: id, status: session.status, exitCode: session.exit_code, output: session.output || "" });
     }
+    if (Date.now() - Date.parse(session.started_at) >= 20 * 60 * 1000) {
+      try { await stopSandbox(session.provider_resource_id); } catch {}
+      await rpc(c, "sparkos_update_vercel_sandbox_session", {
+        p_session_id: id, p_user_id: user.id, p_resource_name: session.provider_resource_id,
+        p_provider_session_id: session.provider_session_id || null, p_command_id: session.command_id,
+        p_status: "finished", p_exit_code: null, p_output: "[20-minute sandbox session limit reached.]",
+        p_end: true
+      });
+      return res.status(200).json({ ok: true, sessionId: id, status: "finished", exitCode: null, output: "[20-minute sandbox session limit reached.]" });
+    }
     try {
       const result = await pollSandboxCommand(session.provider_resource_id, session.command_id);
       if (!result.done) return res.status(200).json({ ok: true, sessionId: id, status: "running" });

@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
   const code = typeof body.code === "string" ? body.code : "";
   if (!["node", "python"].includes(runtime)) return res.status(400).json({ ok: false, message: "Choose Node.js or Python." });
   if (!code.trim() || code.length > 32768) return res.status(400).json({ ok: false, message: "Code must be between 1 and 32,768 characters." });
-  if (!isConfigured()) return res.status(503).json({ ok: false, message: "Vercel Sandbox is not connected. Enable Vercel OIDC for SparkOS or configure VERCEL_TOKEN." });
+  if (!isConfigured()) return res.status(403).json({ ok: false, message: "Vercel Sandbox is disabled for customer compute. It is not an eligible SparkOS customer provider." });
   let c, sessionId, sandboxName;
   try {
     c = config();
@@ -47,14 +47,18 @@ module.exports = async (req, res) => {
     try {
       const created = await createSandboxJob({ sessionId, runtime, code });
       sandboxName = created.sandboxName;
-      await rpc(c, "sparkos_update_vercel_sandbox_session", {
+      const activated = await rpc(c, "sparkos_update_vercel_sandbox_session", {
         p_session_id: sessionId, p_user_id: user.id,
         p_resource_name: created.sandboxName,
         p_provider_session_id: created.providerSessionId,
         p_command_id: created.commandId,
         p_status: "running", p_exit_code: null, p_output: null, p_end: false
       });
-      return res.status(201).json({ ok: true, sessionId, provider: "Vercel Sandbox", status: "running", runtime, timeoutSeconds: 1200 });
+      if (activated !== true) {
+        try { await stopSandbox(created.sandboxName); } catch {}
+        return res.status(403).json({ ok: false, message: "Cloud Compute was disabled or owner access changed before the sandbox started." });
+      }
+      return res.status(201).json({ ok: true, sessionId, provider: "Vercel Sandbox (internal)", status: "running", runtime, timeoutSeconds: 1200 });
     } catch (error) {
       if (sandboxName) { try { await stopSandbox(sandboxName); } catch {} }
       await rpc(c, "sparkos_update_vercel_sandbox_session", {

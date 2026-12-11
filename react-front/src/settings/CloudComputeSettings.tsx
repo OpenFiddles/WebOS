@@ -5,8 +5,8 @@ type Tier = "owner_free" | "pro" | "ultimate" | "free";
 type Entitlement = { tier: Tier; status: string; expiresAt: string | null; entitled: boolean };
 type ComputeStatus = {
   ok: boolean; signedIn: boolean; entitlement: Entitlement;
-  provider: { configured: boolean; name: string | null; kind: "vercel_sandbox" | "google_compute" };
-  providers: { vercelSandbox: { configured: boolean; plan: string; monthlyActiveCpuSeconds: number; monthlyPoolBudgetSeconds: number; free: boolean }; googleCompute: { configured: boolean; name: string } };
+  provider: { configured: boolean; name: string | null; kind: "google_compute" | null };
+  providers: { vercelSandbox: { configured: boolean; plan: string; monthlyActiveCpuSeconds: number; monthlyPoolBudgetSeconds: number; free: boolean; internalOnly: boolean; customerEligible: boolean }; googleCompute: { configured: boolean; name: string } };
   globalControl: { enabled: boolean; reason: string | null; updatedAt: string | null };
   pricing: { ultimateMonthlyUsd: number; ultimateHourlyUsdPerVm: number; ultimateMonthlyIncludesAllSlots: boolean; ultimateConcurrentSlots: number; ultimateUnlimitedSlots: number; ultimate48HourSlots: number; ultimate48HourRunSeconds: number };
   resources: { instances: number; running: number };
@@ -43,78 +43,12 @@ const duration = (seconds: number) => {
 };
 const percent = (used: number, cap: number | null) => cap == null ? 0 : Math.min(100, Math.max(0, used / Math.max(1, cap) * 100));
 
-function VercelFreeComputePanel({ disabled, configured, onRefresh }: { disabled: boolean; configured: boolean; onRefresh: () => void }) {
-  const [runtime, setRuntime] = useState<"node" | "python">("node");
-  const [code, setCode] = useState('console.log("Hello from SparkOS!");');
-  const [job, setJob] = useState<{ id: string; status: string; output?: string; exitCode?: number | null } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const run = async () => {
-    if (busy || disabled || !configured || !code.trim()) return;
-    setBusy(true); setError(""); setJob(null);
-    try {
-      const token = await accessToken();
-      const response = await fetch("/api/cloud-compute/run", {
-        method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ runtime, code }), cache: "no-store"
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Could not start the free sandbox.");
-      setJob({ id: result.sessionId, status: result.status || "running" });
-      onRefresh();
-    } catch (err) { setError(err instanceof Error ? err.message : "Sandbox start failed."); }
-    finally { setBusy(false); }
-  };
-  const stop = async () => {
-    if (!job || busy) return;
-    setBusy(true);
-    try {
-      const token = await accessToken();
-      const response = await fetch("/api/cloud-compute/jobs?id=" + encodeURIComponent(job.id), {
-        method: "DELETE", headers: { Authorization: "Bearer " + token }, cache: "no-store"
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || "Could not stop the sandbox.");
-      setJob(current => current ? { ...current, status: "stopped" } : current);
-      onRefresh();
-    } catch (err) { setError(err instanceof Error ? err.message : "Sandbox stop failed."); }
-    finally { setBusy(false); }
-  };
-  useEffect(() => {
-    if (!job || job.status !== "running") return;
-    let cancelled = false;
-    let timer: number | undefined;
-    const poll = async () => {
-      try {
-        const token = await accessToken();
-        const response = await fetch("/api/cloud-compute/jobs?id=" + encodeURIComponent(job.id), {
-          headers: { Authorization: "Bearer " + token }, cache: "no-store"
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.message || "Sandbox status unavailable.");
-        if (cancelled) return;
-        setJob(current => current ? { ...current, status: result.status, output: result.output || current.output, exitCode: result.exitCode ?? current.exitCode } : current);
-        if (result.status !== "running") onRefresh();
-        else timer = window.setTimeout(poll, 2500);
-      } catch (err) {
-        if (!cancelled) { setError(err instanceof Error ? err.message : "Sandbox status unavailable."); timer = window.setTimeout(poll, 5000); }
-      }
-    };
-    timer = window.setTimeout(poll, 1200);
-    return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
-  }, [job?.id, job?.status, onRefresh]);
+function VercelProviderNotice({ isOwner }: { isOwner: boolean }) {
   return <section className="ccs-card ccs-vercel-free">
-    <div className="ccs-section-title"><div><span className="ccs-eyebrow">FREE COMPUTE PROVIDER</span><h3>Vercel Sandbox</h3></div><span className={"ccs-access " + (configured && !disabled ? "is-enabled" : "")}>{configured ? (disabled ? "Paused" : "Ready") : "Not connected"}</span></div>
-    <p>Isolated Linux microVM · 1 vCPU · no outbound network · 20-minute monthly account limit · 2 starts/month.</p>
-    <div className="ccs-run-controls">
-      <label>Runtime<select value={runtime} onChange={event => { const next = event.target.value as "node" | "python"; setRuntime(next); setCode(next === "node" ? 'console.log("Hello from SparkOS!");' : 'print("Hello from SparkOS!")'); }} disabled={busy || !!job && job.status === "running"}><option value="node">Node.js</option><option value="python">Python</option></select></label>
-      <button className="ccs-run-button" onClick={() => void run()} disabled={busy || disabled || !configured || !code.trim() || !!job && job.status === "running"}>{busy ? "Working…" : "Run code"}</button>
-      {job?.status === "running" && <button className="ccs-stop-button" onClick={() => void stop()} disabled={busy}>Stop</button>}
-    </div>
-    <textarea className="ccs-code-input" value={code} onChange={event => setCode(event.target.value)} rows={7} maxLength={32768} spellCheck={false} aria-label="Code to run in Vercel Sandbox" disabled={busy || !!job && job.status === "running"} />
-    {error && <p className="ccs-run-error" role="alert">{error}</p>}
-    {job && <div className="ccs-job-output"><div><strong>{job.status === "running" ? "Running…" : job.status === "finished" ? "Finished · exit " + job.exitCode : job.status}</strong><small>Session {job.id.slice(0, 8)}</small></div><pre>{job.output || (job.status === "running" ? "Waiting for output…" : "No output.")}</pre></div>}
-    {!configured && <p className="ccs-usage-note">Vercel Sandbox authentication is not available in this deployment. Enable Vercel OIDC or configure VERCEL_TOKEN in the server environment.</p>}
+    <div className="ccs-section-title"><div><span className="ccs-eyebrow">{isOwner ? "INTERNAL DEVELOPMENT" : "FREE COMPUTE"}</span><h3>{isOwner ? "Vercel Sandbox" : "Free compute provider"}</h3></div><span className="ccs-access">Unavailable</span></div>
+    <p>{isOwner
+      ? "Vercel Sandbox is not enabled. The current Hobby plan is non-commercial, and Vercel restricts using its services as third-party compute. It cannot power SparkOS customer workloads."
+      : "The Free allocation is defined, but no customer-eligible compute provider is connected yet. No VM will be started or billed."}</p>
   </section>;
 }
 
@@ -136,7 +70,7 @@ export function CloudComputeSettings() {
         setMessage("Connected to Google Compute Engine.");
       } else {
         setInstances([]);
-        setMessage(result.provider.configured ? "Vercel Sandbox free compute is ready." : "The selected compute provider is not connected.");
+        setMessage("No customer-eligible free compute provider is connected yet.");
       }
     } catch (error) {
       setInstances([]);
@@ -189,7 +123,7 @@ export function CloudComputeSettings() {
       <div className="ccs-overview-copy"><span className="ccs-eyebrow">SPARKOS HOSTED COMPUTE</span><h2>Cloud Compute Manager</h2></div>
       <span className={"ccs-access " + (data?.entitlement.entitled && globalEnabled ? "is-enabled" : "")}>{busy ? "Checking…" : globalEnabled ? "Access enabled" : "Globally disabled"}</span>
     </section>
-    {tier === "free" && <VercelFreeComputePanel disabled={!globalEnabled || busy} configured={!!data?.provider.configured} onRefresh={refresh} />}
+    {(tier === "free" || isOwner) && <VercelProviderNotice isOwner={isOwner} />}
     {isOwner && <section className="ccs-card ccs-owner-control">
       <div className="ccs-section-title"><div><span className="ccs-eyebrow">OWNER CONTROL</span><h3>Global Cloud Compute</h3></div><span className={"ccs-access " + (globalEnabled ? "is-enabled" : "")}>{globalEnabled ? "Enabled" : "Disabled"}</span></div>
       <p>Disabling blocks SparkOS compute and requests shutdown of all SparkOS-managed running VMs.</p>
@@ -213,7 +147,7 @@ export function CloudComputeSettings() {
           {concurrentCap != null && <div className="ccs-meter"><span style={{ width: percent(data?.usage.activeSessions ?? 0, concurrentCap) + "%" }} /></div>}
           <small>{concurrentCap == null ? "No account concurrency cap" : concurrentCap + " running VM" + (concurrentCap === 1 ? "" : "s") + " maximum"}</small></div>
       </div>
-      <p className="ccs-usage-note">Free: 20 minutes and 2 VM startups per month. Pro: 20 hours per month. Ultimate: 5 simultaneous VMs—2 unlimited and 3 limited to 48 hours per run. Owner access is unlimited. Usage resets monthly.</p>
+      <p className="ccs-usage-note">Free: 20 minutes and 2 starts per month once a customer-eligible provider is connected. Pro: 20 hours per month. Ultimate: 5 simultaneous VMs—2 unlimited and 3 limited to 48 hours per run. Owner access is unlimited. Usage resets monthly.</p>
     </section>
     <section className="ccs-card">
       <div className="ccs-section-title"><div><span className="ccs-eyebrow">ULTIMATE PRICING</span><h3>Choose how to pay</h3></div></div>

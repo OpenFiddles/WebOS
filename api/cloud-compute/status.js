@@ -35,8 +35,8 @@ module.exports = async (req, res) => {
     const owner = tier === "owner_free";
     const vercelConfigured = isVercelConfigured();
     const googleConfigured = isGoogleConfigured();
-    const providerKind = tier === "free" ? "vercel_sandbox" : "google_compute";
-    const providerConfigured = tier === "free" ? vercelConfigured : googleConfigured;
+    const providerKind = tier === "free" ? null : "google_compute";
+    const providerConfigured = providerKind === "google_compute" ? googleConfigured : false;
     const limits = {
       runtimeSeconds: owner ? null : tier === "free" ? 1200 : tier === "pro" ? 72000 : null,
       startupCap: owner || tier !== "free" ? null : 2,
@@ -46,9 +46,17 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       ok: true, signedIn: true,
       entitlement: { tier, status: active ? "active" : "free", expiresAt: row?.expires_at || null, entitled: true },
-      provider: { configured: providerConfigured, name: tier === "free" ? "Vercel Sandbox" : "Google Compute Engine", kind: providerKind },
+      provider: { configured: providerConfigured, name: providerKind ? "Google Compute Engine" : null, kind: providerKind },
       providers: {
-        vercelSandbox: { configured: vercelConfigured, plan: "Hobby", monthlyActiveCpuSeconds: 18000, monthlyPoolBudgetSeconds: 14400, free: true },
+        vercelSandbox: {
+          configured: vercelConfigured,
+          plan: "Hobby",
+          monthlyActiveCpuSeconds: 18000,
+          monthlyPoolBudgetSeconds: 14400,
+          free: false,
+          internalOnly: true,
+          customerEligible: false
+        },
         googleCompute: { configured: googleConfigured, name: "Google Compute Engine" }
       },
       globalControl: { enabled: controlRow.enabled === true, reason: controlRow.reason || null, updatedAt: controlRow.updated_at || null },
