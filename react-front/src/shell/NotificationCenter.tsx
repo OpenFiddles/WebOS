@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Bell, CheckCheck, Trash2, X } from "lucide-react";
 import "./NotificationCenter.css";
 
 type NotificationLevel = "info" | "success" | "warning" | "critical";
@@ -41,7 +42,7 @@ export function NotificationCenter() {
       const item: Notice = {
         id: makeId(), title: String(detail.title || "SparkOS"), message: String(detail.message || ""),
         source: String(detail.source || options.source || "SparkOS"),
-        icon: String(detail.icon || options.icon || "●"),
+        icon: String(detail.icon || options.icon || "bell"),
         level: ["info", "success", "warning", "critical"].includes(level) ? level : "info",
         createdAt: Date.now(), read: false,
         actionLabel: typeof (detail.actionLabel || options.actionLabel) === "string" ? String(detail.actionLabel || options.actionLabel) : undefined,
@@ -76,23 +77,23 @@ export function NotificationCenter() {
     </button>
     {open && <aside className="webos-notification-center" role="dialog" aria-label="Notification center">
       <header><div><strong>Notification Center</strong><small>{items.length} recent notifications</small></div>
-        <div><button type="button" onClick={markRead}>Mark all read</button><button type="button" onClick={clear}>Clear all</button><button type="button" aria-label="Close notifications" onClick={() => setOpen(false)}>×</button></div>
+        <div><button type="button" onClick={markRead}><CheckCheck size={13}/>Mark all read</button><button type="button" onClick={clear}><Trash2 size={13}/>Clear all</button><button type="button" aria-label="Close notifications" onClick={() => setOpen(false)}><X size={16}/></button></div>
       </header>
       <div className="webos-notification-list">
         {!items.length && <p className="webos-notification-empty">You're all caught up.</p>}
         {items.map(item => <article className={"webos-notification-item " + item.level + (item.read ? " read" : "")} key={item.id}>
-          <span className="webos-notification-icon">{item.icon}</span>
+          <span className="webos-notification-icon">{item.icon==="bell"?<Bell size={16}/>:item.icon}</span>
           <div className="webos-notification-copy"><small>{item.source} · {new Date(item.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small><strong>{item.title}</strong><p>{item.message}</p>
             {item.actionLabel && <button type="button" className="webos-notification-action" onClick={() => runAction(item)}>{item.actionLabel}</button>}
           </div>
-          <button type="button" className="webos-notification-dismiss" aria-label="Dismiss notification" onClick={() => dismiss(item.id)}>×</button>
+          <button type="button" className="webos-notification-dismiss" aria-label="Dismiss notification" onClick={() => dismiss(item.id)}><X size={14}/></button>
         </article>)}
       </div>
     </aside>}
     <div className="webos-toast-stack" aria-live="polite" aria-relevant="additions">
-      {toasts.map(item => <article className={"webos-toast-card " + item.level} key={item.id} onClick={() => item.onAction && runAction(item)}>
-        <span>{item.icon}</span><div><strong>{item.title}</strong><p>{item.message}</p>{item.actionLabel && <small>{item.actionLabel} ↗</small>}</div>
-        <button type="button" aria-label="Dismiss toast" onClick={event => { event.stopPropagation(); setToasts(current => current.filter(entry => entry.id !== item.id)); }}>×</button>
+      {toasts.map(item => <article className={"webos-toast-card " + item.level} key={item.id} role="status">
+        <span>{item.icon==="bell"?<Bell size={16}/>:item.icon}</span><div><strong>{item.title}</strong><p>{item.message}</p>{item.actionLabel && <button type="button" className="webos-toast-action" onClick={() => runAction(item)}>{item.actionLabel}</button>}</div>
+        <button type="button" aria-label="Dismiss toast" onClick={event => { event.stopPropagation(); setToasts(current => current.filter(entry => entry.id !== item.id)); }}><X size={14}/></button>
       </article>)}
     </div>
   </>;
