@@ -6,12 +6,10 @@
 :root[data-spark-performance="conserve"]{--spark-blur:0px;--spark-motion:90ms}
 :root[data-spark-motion="reduced"]{--spark-motion:0ms}
 :root[data-spark-performance="conserve"] .webos-react-desktop #Desktop,
-:root[data-spark-performance="conserve"] .webos-navigation-sidebar,
 :root[data-spark-performance="conserve"] .LauncherInner,
 :root[data-spark-performance="conserve"] #dock{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 :root[data-spark-performance="conserve"] .webos-react-desktop .window-shell.glass{box-shadow:0 8px 24px #0005}
 :root[data-spark-input="touch"] :is(button,a,[role="button"],input,select){min-height:max(var(--spark-control-height),36px)}
-:root[data-spark-input="touch"] .webos-navigation-sidebar button{padding-block:11px}
 :root[data-spark-layout="phone"] .webos-react-desktop #taskbar{gap:3px;padding-inline:5px}
 :root[data-spark-layout="phone"] .webos-react-desktop #dock{max-width:calc(100vw - 12px)}
 :root[data-spark-layout="tablet"] .webos-react-desktop .LauncherInner{width:min(720px,calc(100vw - 32px))}

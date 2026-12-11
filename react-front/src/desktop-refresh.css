@@ -242,3 +242,112 @@ body[data-window-style="compact"] .webos-react-desktop .window-shell{border-radi
 body[data-webos-launcher-mode="grid"] .webos-react-desktop .LauncherGrid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
 .webos-react-desktop .system-brand-text::before{content:attr(data-brand-logo);margin-right:6px}
 .webos-react-desktop .system-brand-text::after{content:attr(data-brand-version);margin-left:6px;font-size:9px;opacity:.55;font-weight:500}
+
+
+/* SparkOS desktop refinement: one launcher, one pinned dock, one running-window taskbar. */
+.webos-react-desktop #taskbar{
+  background:rgba(13,20,29,.97)!important;
+  border-top:1px solid rgba(210,225,242,.12)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.webos-react-desktop #open-launcher{
+  width:30px;height:30px;border:1px solid rgba(255,255,255,.16);
+  border-radius:7px;background:#273746;color:#f1f5f9;
+}
+.webos-react-desktop #open-launcher:hover{background:#34495b}
+.webos-react-desktop #taskbar-apps{flex:1 1 auto}
+.webos-react-desktop .react-task-button{
+  height:32px;border-radius:6px;background:transparent;font-size:12px;
+}
+.webos-react-desktop .react-task-button.active{
+  background:rgba(213,139,105,.14);
+  border-color:rgba(213,139,105,.34);
+}
+.webos-react-desktop .window-shell.glass{
+  border-radius:10px!important;
+  border-color:rgba(203,218,238,.16)!important;
+  background:#182431!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.32)!important;
+  backdrop-filter:none!important;
+}
+.webos-react-desktop .window-titlebar{
+  background:#202e3c!important;
+  border-bottom-color:rgba(203,218,238,.12)!important;
+}
+.webos-react-desktop .window-body{background:#172330}
+.webos-react-desktop #dock.webos-app-dock{
+  position:absolute!important;left:50%!important;right:auto!important;top:auto!important;
+  transform:translateX(-50%);z-index:10020!important;
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:max-content;max-width:calc(100vw - 24px);overflow-x:auto;overflow-y:hidden;
+  padding:5px;background:rgba(14,22,32,.96);
+  border:1px solid rgba(220,231,246,.14);border-radius:10px;
+  box-shadow:0 5px 18px rgba(0,0,0,.24);
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.webos-react-desktop #dock .DockIcon{
+  display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;
+  border:0;border-radius:7px;background:transparent;color:#e8edf3;
+  font-size:20px;box-shadow:none;cursor:pointer;
+  transition:background .12s ease;
+}
+.webos-react-desktop #dock .DockIcon:hover{transform:none;background:rgba(255,255,255,.1)}
+.webos-react-desktop .LauncherFS{
+  align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,8,14,.48);backdrop-filter:none;
+}
+.webos-react-desktop .LauncherInner{
+  width:min(660px,calc(100vw - 32px));height:min(620px,calc(100dvh - 40px));
+  max-height:calc(100dvh - 40px);padding:16px;
+  border:1px solid rgba(210,225,242,.16);border-radius:11px;
+  background:#111c28;box-shadow:0 16px 44px rgba(0,0,0,.42);
+}
+.webos-react-desktop .AppIcon{
+  min-height:84px;border:1px solid transparent;border-radius:7px;
+  background:transparent;box-shadow:none;
+}
+.webos-react-desktop .AppIcon:hover,.webos-react-desktop .AppIcon:focus-visible{
+  background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.15);
+  transform:none;box-shadow:none;
+}
+.webos-react-desktop .AppIcon strong{
+  width:36px;height:36px;border-radius:8px;
+  background:rgba(255,255,255,.07);box-shadow:none;
+}
+.webos-react-desktop .StatusButton{border-radius:6px}
+.webos-react-desktop .webos-network-status{display:flex;align-items:center;gap:6px}
+.webos-network-indicator{width:7px;height:7px;border-radius:50%;background:#b77979}
+.webos-network-indicator.is-online{background:#79b99a}
+.webos-power-menu{
+  position:absolute;right:0;bottom:42px;z-index:10070;width:190px;
+  padding:5px;background:#111c28;border:1px solid rgba(210,225,242,.16);
+  border-radius:9px;box-shadow:0 12px 30px rgba(0,0,0,.38);
+}
+.webos-power-menu button{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:36px;
+  padding:7px 9px;border:0;border-radius:5px;background:transparent;
+  color:#e8edf3;text-align:left;font:500 12px system-ui;cursor:pointer;
+}
+.webos-power-menu button:hover{background:rgba(255,255,255,.08)}
+.webos-power-menu button.is-danger{color:#e8a4a4}
+.webos-power-divider{height:1px;margin:4px 2px;background:rgba(255,255,255,.12)}
+.webos-sleep-screen{
+  position:fixed;inset:0;z-index:200000;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;background:#080d16;color:#edf2f7;
+}
+.webos-sleep-brand{font-size:30px;font-weight:700;letter-spacing:-.04em}
+.webos-sleep-screen p{margin:0;color:#9aa9b9;font-size:13px}
+.webos-sleep-screen button{
+  margin-top:12px;padding:9px 16px;border:1px solid rgba(255,255,255,.2);
+  border-radius:6px;background:#263746;color:#fff;font:600 12px system-ui;
+}
+@media(max-width:680px){
+  .webos-react-desktop #dock.webos-app-dock{bottom:50px!important;max-width:calc(100vw - 12px)}
+  .webos-react-desktop #taskbar{gap:3px}
+  .webos-react-desktop .LauncherInner{width:100%;height:min(620px,calc(100dvh - 32px));padding:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .webos-react-desktop #dock .DockIcon{transition:none}
+}
