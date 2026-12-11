@@ -1,5 +1,5 @@
 default:
-  image: node:22
+  image: node:24
 
 stages:
   - verify
@@ -7,8 +7,7 @@ stages:
 react-front-build:
   stage: verify
   script:
-    - cd react-front
-    - npm install --no-audit --no-fund
+    - npm install --include=dev --no-audit --no-fund
     - npm run build
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
