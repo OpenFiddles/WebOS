@@ -2,6 +2,8 @@
 
 const drive = require("../../lib/google-drive");
 
+module.exports.config = { api: { bodyParser: { sizeLimit: "5mb" } } };
+
 const ACTIONS = {
   connect: drive.startConnect,
   callback: drive.callback,
