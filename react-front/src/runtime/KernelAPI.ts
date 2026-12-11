@@ -16,17 +16,25 @@ export type SparkOSKernelAPIType={
 };
 declare global{interface Window{WebOSUnkernelRuntimes?:Map<string,Record<string,unknown>>;SparkOSKernelAPI?:SparkOSKernelAPIType}}
 function entries():Array<[string,RuntimeHandle]>{const map=window.WebOSUnkernelRuntimes;return map instanceof Map?Array.from(map.entries()).map(([id,value])=>[id,value as RuntimeHandle]):[]}
+let hostCapabilitiesPromise:Promise<{webgl2:boolean;webgpu:boolean;sharedArrayBuffer:boolean;crossOriginIsolated:boolean}>|null=null;
+function getHostCapabilities(){
+ if(!hostCapabilitiesPromise)hostCapabilitiesPromise=(async()=>{
+  const canvas=document.createElement("canvas"),webgl2=!!canvas.getContext("webgl2");
+  const gpu=(navigator as Navigator&{gpu?:{requestAdapter?:()=>Promise<unknown>}}).gpu;let webgpu=false;
+  if(typeof gpu?.requestAdapter==="function"){try{webgpu=!!(await gpu.requestAdapter())}catch{}}
+  return{webgl2,webgpu,sharedArrayBuffer:typeof SharedArrayBuffer!=="undefined",crossOriginIsolated:window.crossOriginIsolated===true};
+ })();
+ return hostCapabilitiesPromise;
+}
 const api:SparkOSKernelAPIType={
  version:"1.0.0",
  getComponentCatalog:()=>COMPONENTS.map(item=>({...item,packages:[...item.packages]})),
  listInstances:()=>entries().map(([id,r])=>{let running=false,state="Unavailable";try{running=!!r.isRunning?.();state=String(r.getState?.().state||(running?"Running":"Stopped"))}catch{}return{id,name:r.name||(id==="default"?"Unkernel · Debian 13":"Debian guest "+id),running,state}}),
  async getCapabilities(instanceId="default"){
-  const canvas=document.createElement("canvas"),webgl2=!!canvas.getContext("webgl2");
-  const gpu=(navigator as Navigator&{gpu?:{requestAdapter?:()=>Promise<unknown>}}).gpu;let webgpu=false;
-  if(typeof gpu?.requestAdapter==="function"){try{webgpu=!!(await gpu.requestAdapter())}catch{}}
+  const host=await getHostCapabilities();
   const r=entries().find(([id])=>id===instanceId)?.[1];let guest:Record<string,unknown>|null=null;
   try{const d=r?.getDiagnostics?.();guest=d&&typeof d.graphics==="object"?d.graphics as Record<string,unknown>:null}catch{}
-  return{host:{webgl2,webgpu,sharedArrayBuffer:typeof SharedArrayBuffer!=="undefined",crossOriginIsolated:window.crossOriginIsolated===true},guest,running:!!r?.isRunning?.()}
+  return{host,guest,running:!!r?.isRunning?.()}
  },
  async installComponent(id,instanceId="default",onStatus){
   if(!COMPONENTS.some(c=>c.id===id))throw new Error("Unknown KernelAPI component: "+String(id));

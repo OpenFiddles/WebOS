@@ -21,10 +21,15 @@ export function UnkernelSettings(){
  };
  useEffect(()=>{
   setValue(read());
-  const onStorage=(e:StorageEvent)=>{if(e.key===KEY)setValue(read())},refresh=()=>{void refreshRuntime()};
-  window.addEventListener("storage",onStorage);window.addEventListener("webos:vm-state",refresh);
+  const onStorage=(e:StorageEvent)=>{if(e.key===KEY)setValue(read())};
+  window.addEventListener("storage",onStorage);
+  return()=>window.removeEventListener("storage",onStorage);
+ },[]);
+ useEffect(()=>{
+  const refresh=()=>{void refreshRuntime()};
+  window.addEventListener("webos:vm-state",refresh);
   const timer=window.setInterval(refresh,2000);refresh();
-  return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("webos:vm-state",refresh);window.clearInterval(timer)}
+  return()=>{window.removeEventListener("webos:vm-state",refresh);window.clearInterval(timer)}
  },[instanceId]);
  const save=()=>{
   const servers=value.wispServers.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
@@ -57,7 +62,7 @@ export function UnkernelSettings(){
   <label className="wuk-toggle"><span><strong>Enable JIT compilation</strong><small>May improve guest performance on compatible browsers.</small></span><input type="checkbox" checked={value.jit} onChange={e=>update("jit",e.target.checked)}/></label>
   <section className="wuk-subcard"><div><h3>Linux components</h3><p>Install approved Debian desktop and graphics packages through SparkOS KernelAPI. The guest must be running with networking enabled.</p></div>
    <label>Target Debian guest<select value={instanceId} onChange={e=>setInstanceId(e.target.value)}>{instances.length?instances.map(x=><option key={x.id} value={x.id}>{x.name} · {x.state}</option>):<option value="default">Default Unkernel guest · not detected</option>}</select></label>
-   <div className="wuk-components">{components.map(c=><article className="wuk-component" key={c.id}><div><strong>{c.name}</strong><p>{c.description}</p><small>{c.note}</small><small>Packages: {c.packages.join(", ")}</small></div><button type="button" disabled={!!installing||!instances.some(x=>x.id===instanceId&&x.running)} onClick={()=>void install(c.id)}>{installing===c.id?"Installing…":"Install"}</button></article>)}</div>
+   <div className="wuk-components">{components.map(c=><article className="wuk-component" key={c.id}><div><strong>{c.name}</strong><p>{c.description}</p><small>{c.note}</small><small>Packages: {c.packages.join(", ")}</small></div><button type="button" disabled={!!installing||!value.network||!instances.some(x=>x.id===instanceId&&x.running)} onClick={()=>void install(c.id)}>{installing===c.id?"Installing…":"Install"}</button></article>)}</div>
    <p className="wuk-status" role="status" aria-live="polite">{installStatus}</p>
   </section>
   <div className="wuk-actions"><button onClick={save}>Save Unkernel settings</button><button className="secondary" onClick={reset}>Restore defaults</button></div>
