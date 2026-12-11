@@ -290,24 +290,14 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let graphicsStatus = { webgl2: false, webgpu: false, gl: false, gpu: false, vk: false, wayland: false };
   let outputFrame = 0;
   const outputQueue: Uint8Array[] = [];
-  const stdoutDecoder = new TextDecoder();
-  let stdoutLineBuffer = "";
-  const isUsefulTerminalLine = (line: string) => /(?:Linux version |\[\s*\d+\.\d+\]|systemd\[|Debian GNU\/Linux|Welcome to Debian|login:|\bapt(?:-get)?\b|^(?:Get:|Hit:|Ign:|Err:|Fetched |Reading package lists|Building dependency tree|Reading state information|The following .* will be|Need to get |After this operation|Unpacking |Setting up |Processing triggers for |Selecting previously unselected package|Preparing to unpack |E: |W: ))/i.test(line);
-  const routeGuestText = (value: string) => {
-    stdoutLineBuffer += value;
-    const lines = stdoutLineBuffer.split(/\r?\n/);
-    stdoutLineBuffer = lines.pop() || "";
-    for (const line of lines) {
-      if (!line) continue;
-      if (isUsefulTerminalLine(line)) terminal?.writeln(line);
-      else console.debug("[Unkernel:guest]", line);
-    }
-  };
+  // The serial stream is the interactive Debian CLI. Preserve prompts, ANSI
+  // control sequences, and arbitrary command output instead of filtering lines.
+  // SparkOS runtime diagnostics are routed separately through say()/console.*.
   const flushOutput = () => {
     outputFrame = 0;
     if (disposed || !outputQueue.length) { outputQueue.length = 0; return; }
     const chunks = outputQueue.splice(0, outputQueue.length);
-    for (const chunk of chunks) routeGuestText(stdoutDecoder.decode(chunk, { stream: true }));
+    for (const chunk of chunks) terminal?.write(chunk);
   };
   const queueOutput = (bytes: Uint8Array) => {
     if (disposed) return;
@@ -604,7 +594,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       const runApt = async (command: string) => {
         const result = await guest.exec!("/bin/sh", ["-c", command + "; result=$?; printf '\\n__SPARKOS_KERNELAPI_EXIT__=%s\\n' \"$result\"; exit 0"]);
         const output = outputText(result?.stdout);
-        for (const line of output.split(/\r?\n/)) if (line && isUsefulTerminalLine(line)) terminal?.writeln(line);
+        if (output) terminal?.write(output.endsWith("\n") ? output : output + "\n");
         const exit = output.match(/__SPARKOS_KERNELAPI_EXIT__=(\d+)/);
         if (!exit) throw new Error("The Debian package command ended without an exit status. " + output.slice(-1000));
         if (Number(exit[1]) !== 0) throw new Error("Debian package command exited with status " + exit[1] + ". " + output.slice(-1600));
