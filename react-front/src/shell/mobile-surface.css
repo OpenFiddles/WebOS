@@ -35,8 +35,8 @@ body[data-webos-mode="mobile"] .window-body :is(.paint-canvas-wrap,canvas){max-w
 @media(prefers-reduced-motion:reduce){.webos-mobile *,body[data-webos-mode="mobile"] *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* Native-style three-button system navigation for touch devices. */
-.webos-mobile{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-.mobile-dock-wrap{margin-bottom:82px}
+.webos-mobile{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.mobile-dock-wrap{margin-bottom:8px}
 .mobile-home-indicator{display:none}
 .mobile-system-navigation{
  position:fixed;z-index:42;left:0;right:0;bottom:0;
@@ -62,8 +62,8 @@ body[data-webos-mode="mobile"] #window-workspace>.window-shell{
  max-height:calc(100dvh - 76px - env(safe-area-inset-bottom))!important;
 }
 @media(orientation:landscape) and (max-height:620px){
- .webos-mobile{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
- .mobile-dock-wrap{margin-bottom:70px}
+ .webos-mobile{padding-bottom:calc(50px + env(safe-area-inset-bottom))}
+ .mobile-dock-wrap{margin-bottom:5px}
  .mobile-system-navigation{height:calc(50px + env(safe-area-inset-bottom))}
  .mobile-system-navigation button{height:38px}
  body[data-webos-mode="mobile"] #window-workspace>.window-shell{
