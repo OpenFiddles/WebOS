@@ -494,6 +494,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       else if (!disposed && !vm) start.disabled = false;
     }
   }
+  let linuxAppScanTimer: number | undefined;
   const runtimeApi: Record<string, unknown> = {
     id: instanceId,
     name: guestName,
@@ -630,6 +631,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   });
   window.WebOSUnkernelRuntimes ||= new Map();
   window.WebOSUnkernelRuntimes.set(instanceId, runtimeApi);
+  if(linuxAppScanTimer!==undefined) window.clearInterval(linuxAppScanTimer);
+  linuxAppScanTimer=window.setInterval(()=>{if(vm&&!disposed) void (runtimeApi.scanLinuxApps as () => Promise<unknown>)().catch(error=>console.warn("[KernelAPI] Linux app discovery failed:",error));},20000);
   if (instanceId === "default") window.WebOSUnkernelRuntime = runtimeApi;
   settings.addEventListener("click", () => {
     const current = readConfig();
@@ -653,6 +656,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   stop.addEventListener("click", () => { void stopGuest(); });
   win.addEventListener("webos:window-close", () => {
     disposed = true;
+    if(linuxAppScanTimer!==undefined) window.clearInterval(linuxAppScanTimer);
+    linuxAppScanTimer=undefined;
     generation++;
     resizeObserver?.disconnect();
     window.removeEventListener("resize", constrainWindowToViewport);
