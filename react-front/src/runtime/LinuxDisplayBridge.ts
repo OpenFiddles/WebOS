@@ -1,8 +1,10 @@
 import { createWland, createStreamLink, type Wland, type ViewWindow } from "wland/client";
 
 type VsockConnection = { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array>; close?: () => void };
+type SharedBuffer = { read: () => Promise<Uint8Array>; views: () => Uint8Array[]; close?: () => Promise<void> | void };
 type GuestVm = {
   vsock?: { listen: (port: number) => { accept: () => Promise<VsockConnection>; close?: () => void } };
+  shm?: { inPlace?: boolean; openId: (id: bigint) => Promise<SharedBuffer> };
   exec?: (command: string, args?: string[]) => Promise<{ stdout?: string | Uint8Array; stderr?: string | Uint8Array; exitCode?: number }>;
 };
 type NativeWindow = HTMLElement & { __sparkosLinuxEntry?: ReturnType<Wland["windows"]>[number] };
@@ -56,6 +58,29 @@ export class LinuxDisplayBridge {
       const compositor = await createWland({
         container: this.container,
         link: createStreamLink(streams),
+        buffers: this.vm.shm ? {
+          open: (handle: bigint) => this.vm.shm!.openId(handle),
+          read: async (token: SharedBuffer, offset: number, destination: Uint8Array) => {
+            const bytes = await token.read();
+            destination.set(bytes.subarray(offset, offset + destination.length));
+          },
+          view: (token: SharedBuffer, offset: number, length: number) => {
+            if (!this.vm.shm?.inPlace) return null;
+            const parts: Uint8Array[] = [];
+            let skip = offset, remaining = length;
+            for (const segment of token.views()) {
+              if (skip >= segment.byteLength) { skip -= segment.byteLength; continue; }
+              const take = Math.min(remaining, segment.byteLength - skip);
+              if (take > 0) parts.push(segment.subarray(skip, skip + take));
+              remaining -= take;
+              skip = 0;
+              if (!remaining) break;
+            }
+            if (remaining) return null;
+            return parts.length === 1 ? parts[0] : parts;
+          },
+          close: (token: SharedBuffer) => token.close?.()
+        } : undefined,
         webgl: "auto",
         clipboard: true,
         dnd: true,
