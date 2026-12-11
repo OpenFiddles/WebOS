@@ -57,6 +57,7 @@ export function GoogleDriveSettings(){
    .setOAuthToken(config.accessToken)
    .setDeveloperKey(config.apiKey)
    .setAppId(config.appId)
+   .setOrigin(window.location.origin)
    .setCallback((data:any)=>{
     if(data.action===picker.Action.PICKED){
      const selected=(data.docs||[]).map((doc:any)=>doc.name).filter(Boolean);
