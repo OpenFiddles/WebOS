@@ -340,6 +340,29 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     isRunning: () => !!vm,
     getConfig: () => readConfig(configKey),
     getStats: () => { try { return vm?.stats?.() || null; } catch { return null; } },
+    getDiagnostics: () => ({
+      id: instanceId,
+      runtimeMode,
+      workerRequested: readConfig(configKey).worker !== false,
+      jitRequested: readConfig(configKey).jit !== false,
+      cpus: readConfig(configKey).cpus,
+      memoryMiB: readConfig(configKey).memoryMiB,
+      phaseDurations: { ...phaseDurations },
+      startupElapsedMs: bootStartedAt ? Math.round(performance.now() - bootStartedAt) : null,
+      workerFallbackReason,
+      lastStartupError,
+      sdkStats: (() => { try { return vm?.stats?.() ?? null; } catch { return null; } })()
+    }),
+    runCpuBenchmark: async () => {
+      if (!vm?.exec) throw new Error("Guest command execution is not available.");
+      const startedAt = performance.now();
+      const result = await vm.exec("/bin/sh", ["-c", "i=0; while [ \"$i\" -lt 20000 ]; do i=$((i+1)); done; printf '%s\\n' \"$i\""]);
+      const durationMs = Math.round(performance.now() - startedAt);
+      const raw = result?.stdout;
+      const output = raw instanceof Uint8Array ? new TextDecoder().decode(raw) : String(raw || "");
+      if (!output.includes("20000")) throw new Error("CPU benchmark did not complete as expected. Output: " + output.slice(0, 120));
+      return { iterations: 20000, durationMs, iterationsPerSecond: Math.round(20000 / Math.max(durationMs / 1000, 0.001)) };
+    },
     getTelemetry: async () => {
       if (!vm?.exec) return null;
       const read = async (file: string) => {
@@ -354,6 +377,21 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     },
     getState: () => ({ id: instanceId, running: !!vm, state: state.textContent, ...readConfig(configKey) })
   };
+  diagnostics.addEventListener("click", async () => {
+    diagnostics.disabled = true;
+    try {
+      say("[Runtime diagnostics]");
+      say(JSON.stringify(runtimeApi.getDiagnostics()));
+      if (vm?.exec) {
+        say("[Running short guest CPU benchmark…]");
+        say("[CPU benchmark] " + JSON.stringify(await runtimeApi.runCpuBenchmark()));
+      } else {
+        say("[CPU benchmark unavailable: Debian is not running.]");
+      }
+    } catch (error) {
+      say("[Diagnostics failed: " + (error instanceof Error ? error.message : String(error)) + "]");
+    } finally { diagnostics.disabled = false; }
+  });
   window.WebOSUnkernelRuntimes ||= new Map();
   window.WebOSUnkernelRuntimes.set(instanceId, runtimeApi);
   if (instanceId === "default") window.WebOSUnkernelRuntime = runtimeApi;
