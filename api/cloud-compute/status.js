@@ -1,5 +1,6 @@
 "use strict";
 const { readUserFromRequest } = require("../../lib/plus");
+const { isConfigured } = require("../../lib/google-compute");
 function config() {
   const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -32,7 +33,7 @@ module.exports = async (req, res) => {
       ok: true,
       signedIn: true,
       entitlement: { tier, status: row ? active ? "active" : row.status : "inactive", expiresAt: row?.expires_at || null, entitled: active && tier !== "free" },
-      provider: { configured: false, name: null },
+      provider: { configured: isConfigured(), name: isConfigured() ? "Google Compute Engine" : null },
       resources: { instances: 0, running: 0 },
       limits: { instanceCap: 0, usageBillingEnabled: false }
     });
