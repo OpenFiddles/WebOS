@@ -1,4 +1,6 @@
 import { requestUnkernelAccess, createUnkernelMount } from "./UnkernelWebOSMount";
+import { type KernelComponentId } from "./KernelAPI";
+import "./KernelAPI";
 
 type TerminalInstance = {
   open: (element: HTMLElement) => void;
@@ -251,6 +253,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   };
   window.addEventListener("resize", constrainWindowToViewport);
   let vm: KernelInstance | null = null;
+  let packageInstallInProgress = false;
   let terminal: TerminalInstance | null = null;
   let fitAddon: { fit: () => void } | null = null;
   let mount: ReturnType<typeof createUnkernelMount> | null = null;
@@ -521,6 +524,40 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         const [cpuStat, memInfo, loadAvg] = await Promise.all([read("/proc/stat"), read("/proc/meminfo"), read("/proc/loadavg")]);
         return { cpuStat, memInfo, loadAvg, sampledAt: Date.now() };
       } catch { return null; }
+    },
+    installComponent: async (componentId: KernelComponentId, onStatus?: (message: string) => void) => {
+      const packageSets: Record<KernelComponentId, string[]> = {
+        wayland: ["weston", "wayland-protocols", "libwayland-client0", "libwayland-cursor0", "libwayland-egl1", "libwayland-server0"],
+        x11: ["xserver-xorg-core", "xinit", "x11-xserver-utils", "xauth", "xterm"],
+        xwayland: ["xwayland"],
+        mesa: ["mesa-utils", "libgl1-mesa-dri", "libegl1-mesa", "mesa-va-drivers"],
+        vulkan: ["libvulkan1", "mesa-vulkan-drivers", "vulkan-tools"]
+      };
+      const packages = packageSets[componentId];
+      if (!packages) throw new Error("KernelAPI rejected an unknown component.");
+      if (!vm?.exec) throw new Error("Start the Debian guest before installing Linux components.");
+      if (packageInstallInProgress) throw new Error("Another KernelAPI package operation is already running.");
+      packageInstallInProgress = true;
+      const guest = vm;
+      const report = (message: string) => { onStatus?.(message); say("[KernelAPI] " + message); };
+      const outputText = (value: string | Uint8Array | undefined) => value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value || "");
+      try {
+        report("Refreshing Debian package indexes…");
+        const update = await guest.exec("/bin/sh", ["-c", "export DEBIAN_FRONTEND=noninteractive; apt-get update -o Acquire::Retries=2 2>&1"]);
+        const updateOutput = outputText(update?.stdout);
+        if (/^E:|Unable to locate package/im.test(updateOutput)) throw new Error("Debian package index refresh failed. " + updateOutput.slice(-1200));
+        if (vm !== guest || disposed) throw new Error("The Debian guest stopped during package installation.");
+        report("Installing " + packages.join(", ") + "…");
+        const install = await guest.exec("/bin/sh", ["-c", "export DEBIAN_FRONTEND=noninteractive; apt-get install -y --no-install-recommends " + packages.join(" ") + " 2>&1"]);
+        const output = outputText(install?.stdout);
+        if (/^E:|Unable to locate package|dpkg: error/im.test(output)) throw new Error("Debian could not install the requested packages. " + output.slice(-1600));
+        if (vm !== guest || disposed) throw new Error("The Debian guest stopped before installation completed.");
+        report("Installed " + componentId + " successfully.");
+        return { component: componentId, packages, output: output.slice(-8000) };
+      } catch (error) {
+        report("Installation failed: " + (error instanceof Error ? error.message : String(error)).slice(0, 500));
+        throw error;
+      } finally { packageInstallInProgress = false; }
     },
     getState: () => ({ id: instanceId, running: !!vm, state: state.textContent, ...readConfig(configKey) })
   };
