@@ -242,11 +242,13 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   const stop = document.createElement("button"); stop.type = "button"; stop.textContent = "Shut down"; stop.disabled = true;
   const settings = document.createElement("button"); settings.type = "button"; settings.textContent = "Settings";
   const diagnostics = document.createElement("button"); diagnostics.type = "button"; diagnostics.textContent = "Diagnostics";
-  [start, stop, settings, diagnostics].forEach(button => { button.style.cssText = "flex:0 1 auto;min-width:0;white-space:nowrap;border:1px solid #ffffff24;border-radius:6px;background:#303a42;color:#edf2f7;padding:6px 10px;cursor:pointer"; });
-  toolbar.append(state, start, stop, diagnostics, settings);
+  const terminalToggle = document.createElement("button"); terminalToggle.type = "button"; terminalToggle.textContent = "Open terminal";
+  [start, stop, settings, diagnostics, terminalToggle].forEach(button => { button.style.cssText = "flex:0 1 auto;min-width:0;white-space:nowrap;border:1px solid #ffffff24;border-radius:6px;background:#303a42;color:#edf2f7;padding:6px 10px;cursor:pointer"; });
+  toolbar.append(state, start, stop, diagnostics, terminalToggle, settings);
   const terminalHost = document.createElement("div");
   terminalHost.className = "webos-unkernel-terminal";
   terminalHost.style.cssText = "flex:1 1 auto;width:100%;min-width:0;min-height:0;box-sizing:border-box;padding:8px;overflow:hidden";
+  terminalHost.hidden = true;
   root.append(toolbar, terminalHost);
   const win = createWindow(guestName, root);
   if (!win) return null;
@@ -288,18 +290,23 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let graphicsStatus = { webgl2: false, webgpu: false, gl: false, gpu: false, vk: false, wayland: false };
   let outputFrame = 0;
   const outputQueue: Uint8Array[] = [];
+  const stdoutDecoder = new TextDecoder();
   const flushOutput = () => {
     outputFrame = 0;
-    if (disposed || !terminal || !outputQueue.length) { outputQueue.length = 0; return; }
+    if (disposed || !outputQueue.length) { outputQueue.length = 0; return; }
     const chunks = outputQueue.splice(0, outputQueue.length);
-    for (const chunk of chunks) terminal.write(chunk);
+    if (terminalHost.hidden) {
+      for (const chunk of chunks) { const output = stdoutDecoder.decode(chunk, { stream: true }); if (output) console.debug("[Unkernel:stdout]", output); }
+    } else if (terminal) {
+      for (const chunk of chunks) terminal.write(chunk);
+    }
   };
   const queueOutput = (bytes: Uint8Array) => {
     if (disposed) return;
     outputQueue.push(bytes);
     if (!outputFrame) outputFrame = window.requestAnimationFrame(flushOutput);
   };
-  const say = (message: string) => terminal?.writeln("\r\n" + message);
+  const say = (message: string) => console.debug("[SparkOS:Unkernel]", message);
   const fit = () => { try { fitAddon?.fit(); } catch { /* Terminal may not be ready yet. */ } };
   const endTask = () => { try { task?.end?.(); } catch { /* Ignore process cleanup errors. */ } task = null; };
   const setState = (value: string, running = false) => {
@@ -490,8 +497,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         lastStartupError = message;
         runtimeMode = "not-started";
         phaseDurations.totalUntilFailureMs = Math.round(performance.now() - bootStartedAt);
+        console.error("[SparkOS:Unkernel] Startup failed:", error);
         if (!terminal) terminalHost.textContent = "Unkernel startup failed: " + message;
-        else { say("[Unkernel startup failed]"); terminal.writeln(message); }
         setState("Startup failed");
       }
     } finally {
@@ -651,6 +658,11 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     const next = { ...current, wispServers: server.trim() || DEFAULT_WISP, cpus: Math.max(1, Math.min(16, Number(cpus) || 1)), memoryMiB: Math.max(128, Math.min(4096, Number(memory) || 768)), graphics: graphics.trim().toLowerCase() !== "off", vulkan: vulkan.trim().toLowerCase() !== "off", wayland: wayland.trim().toLowerCase() !== "off" };
     try { localStorage.setItem(CONFIG_KEY, JSON.stringify(next)); say("[Unkernel settings saved. Restart Debian to apply changes.]"); }
     catch { say("[Could not save Unkernel settings in browser storage.]"); }
+  });
+  terminalToggle.addEventListener("click", () => {
+    terminalHost.hidden = !terminalHost.hidden;
+    terminalToggle.textContent = terminalHost.hidden ? "Open terminal" : "Hide terminal";
+    if (!terminalHost.hidden) { fit(); terminal?.focus(); }
   });
   start.addEventListener("click", () => { if (vm) { void stopGuest(); return; } void boot(); });
   stop.addEventListener("click", () => { void stopGuest(); });
