@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readWallpaper } from "../settings/wallpaperStore";
 
 type BackgroundState = { wallpaper: string; customWallpaper: string; ambient: string; reducedMotion: boolean };
@@ -58,8 +58,18 @@ export function WebOSLiquidBackground() {
     ? `linear-gradient(135deg,rgba(4,10,20,.12),rgba(4,10,20,.28)),url("${customImage.replace(/["\\\\\\n\\r]/g, "")}")`
     : PRESETS[state.wallpaper] || PRESETS.aurora;
   const animated = !state.reducedMotion && state.ambient !== "none";
+  const lastImage = useRef(image);
+  const [previousImage, setPreviousImage] = useState("");
+  useEffect(() => {
+    if (lastImage.current === image) return;
+    setPreviousImage(lastImage.current);
+    lastImage.current = image;
+    const timer = window.setTimeout(() => setPreviousImage(""), 720);
+    return () => window.clearTimeout(timer);
+  }, [image]);
   return <div aria-hidden="true" className="webos-dynamic-background" data-animation={animated ? state.ambient : "none"} data-custom-wallpaper={customImage ? "true" : "false"}>
-    <div key={image} className="webos-background-image" style={{ backgroundImage: image }} />
+    {previousImage && <div className="webos-background-image is-leaving" style={{ backgroundImage: previousImage }} />}
+    <div className="webos-background-image is-entering" style={{ backgroundImage: image }} />
     {animated && <div className={"webos-background-motion webos-background-motion--" + state.ambient} />}
     {animated && <div className="webos-background-glow" />}
   </div>;

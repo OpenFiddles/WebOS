@@ -467,7 +467,7 @@ html,body,#root{min-width:0;min-height:0}
 #Desktop{position:relative;isolation:isolate;overflow:hidden;background:#0b1420;}
 #Desktop>.webos-dynamic-background{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:paint;}
 #Desktop>.webos-dynamic-background~*{position:relative;z-index:1;}
-.webos-background-image{position:absolute;inset:0;background-repeat:no-repeat;background-size:cover;background-position:center;animation:webos-wallpaper-enter .55s ease both;}
+.webos-background-image{position:absolute;inset:0;background-repeat:no-repeat;background-size:cover;background-position:center;opacity:1;}\n.webos-background-image.is-entering{animation:webos-wallpaper-enter .72s ease both;}\n.webos-background-image.is-leaving{animation:webos-wallpaper-leave .72s ease both;}
 .webos-dynamic-background .webos-background-motion,.webos-dynamic-background .webos-background-glow{position:absolute;inset:-12%;pointer-events:none;}
 .webos-background-motion{opacity:.38;mix-blend-mode:screen;will-change:transform;}
 .webos-background-motion--aurora{background:radial-gradient(ellipse at 20% 30%,#5eead455 0,transparent 42%),radial-gradient(ellipse at 78% 35%,#a78bfa66 0,transparent 45%),radial-gradient(ellipse at 55% 90%,#38bdf855 0,transparent 42%);filter:blur(24px);animation:webos-bg-aurora 26s ease-in-out infinite alternate;}
@@ -479,7 +479,7 @@ html,body,#root{min-width:0;min-height:0}
 .webos-background-motion--gradient-shift{inset:0;background:linear-gradient(120deg,#06b6d444,#8b5cf644,#ec489944,#06b6d444);background-size:300% 300%;animation:webos-bg-gradient 26s ease infinite;opacity:.42;}
 .webos-background-motion--orbital{inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 20%,#93c5fd1a 20.2%,transparent 20.8%,transparent 35%,#c4b5fd22 35.2%,transparent 35.8%,transparent 52%,#67e8f922 52.2%,transparent 52.8%);transform:scale(1.6);animation:webos-bg-orbit 50s linear infinite;opacity:.55;}
 .webos-background-glow{inset:0;background:linear-gradient(180deg,#06111a12,transparent 35%,#06111a22);opacity:.6;}
-@keyframes webos-wallpaper-enter{from{opacity:.65}to{opacity:1}}
+@keyframes webos-wallpaper-enter{from{opacity:0}to{opacity:1}}\n@keyframes webos-wallpaper-leave{from{opacity:1}to{opacity:0}}
 @keyframes webos-bg-aurora{from{transform:translate3d(-3%,1%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.13)}}
 @keyframes webos-bg-stars{from{background-position:0 0}to{background-position:0 440px}}
 @keyframes webos-bg-mesh{from{transform:scale(1);opacity:.22}to{transform:scale(1.12);opacity:.55}}
