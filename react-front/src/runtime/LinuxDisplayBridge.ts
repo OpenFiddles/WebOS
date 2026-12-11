@@ -25,6 +25,7 @@ export class LinuxDisplayBridge {
   private mounted = new Map<string, Mounted>();
   private disposed = false;
   private starting: Promise<void> | null = null;
+  private launchingAppId = "linux-app";
   private onStatus: (message: string) => void;
 
   constructor(vm: GuestVm, onStatus: (message: string) => void = () => {}) {
@@ -88,7 +89,8 @@ export class LinuxDisplayBridge {
     shell.style.width = "720px";
     shell.style.height = "520px";
     shell.dataset.sparkosLinuxWindow = viewWindow.key;
-    shell.dataset.sparkosLinuxAppId = viewWindow.appId || "linux-app";
+    shell.dataset.sparkosLinuxAppId = viewWindow.appId || this.launchingAppId;
+    shell.dataset.webosAppId = this.launchingAppId;
     const mounted: Mounted = { shell, element: viewWindow.element, closing: false };
     this.mounted.set(viewWindow.key, mounted);
     shell.addEventListener("webos:window-close", () => {
@@ -147,6 +149,7 @@ export class LinuxDisplayBridge {
     if (this.disposed) throw new Error("The Linux display bridge has been closed.");
     if (!this.vm.exec) throw new Error("Unkernel guest command execution is unavailable.");
     await this.start();
+    this.launchingAppId = appId;
     const check = await this.vm.exec("/bin/sh", ["-lc", "command -v wland >/dev/null 2>&1 && printf ready || printf missing"]);
     const output = check.stdout instanceof Uint8Array ? new TextDecoder().decode(check.stdout) : String(check.stdout || "");
     if (!output.includes("ready")) {
