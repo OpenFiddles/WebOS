@@ -107,3 +107,34 @@
   }
   .webos-react-desktop .window-titlebar:after{display:none!important}
 }
+
+/* Clear launcher feedback; no blank panel when filters return no apps. */
+.webos-react-desktop .launcher-empty{
+  grid-column:1/-1;
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:8px;
+  min-height:180px;
+  padding:24px;
+  color:var(--spark-muted);
+  text-align:center;
+}
+.webos-react-desktop .launcher-empty>svg{color:var(--accent,#d58b69)}
+.webos-react-desktop .launcher-empty strong{color:#e8edf3;font-size:13px}
+.webos-react-desktop .launcher-empty p{max-width:300px;margin:0;font-size:11px;line-height:1.5}
+.webos-react-desktop .launcher-empty button{
+  margin-top:5px;padding:7px 10px;border:1px solid var(--spark-line);
+  border-radius:8px;background:rgba(255,255,255,.06);color:#edf2f7;font-size:11px;
+}
+:root[data-spark-motion="reduced"] .webos-react-desktop *,
+:root[data-spark-motion="reduced"] .webos-mobile *,
+:root[data-spark-motion="reduced"] .webos-files *,
+:root[data-spark-motion="reduced"] .notes-react *,
+:root[data-spark-motion="reduced"] .release-log-app *,
+:root[data-spark-motion="reduced"] .migration-guide-app *{
+  scroll-behavior:auto!important;
+  animation-duration:.01ms!important;
+  animation-iteration-count:1!important;
+  transition-duration:.01ms!important;
+}
