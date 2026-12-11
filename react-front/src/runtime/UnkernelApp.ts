@@ -94,7 +94,8 @@ async function getCachedUnkernelDistro(release: UnkernelRelease, onProgress?: (r
     await directory.removeEntry(fileName);
   } catch { /* No valid cached image; download it below. */ }
   handle = await directory.getFileHandle(fileName, { create: true });
-  const downloadUrls = [...new Set([release.distroUrl, release.fallbackDistroUrl || ("https://github.com/pithings/unkernel/releases/download/" + release.tag + "/debian.erofs")].filter(Boolean))];
+  const proxyUrl = "https://unkernel-debian-proxy.openfiddles.workers.dev/v1/debian/" + release.tag;
+  const downloadUrls = [...new Set([proxyUrl, release.distroUrl].filter(Boolean))];
   let response: Response | null = null;
   const downloadErrors: string[] = [];
   for (const url of downloadUrls) {
