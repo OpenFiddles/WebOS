@@ -32,7 +32,7 @@ test("documented client API methods exist in the runtime", () => {
 
 test("onboarding is marked complete only after app launch succeeds", () => {
   assert.match(desktop, /if\s*\(\s*value\s*\)\s*markSeen\(\)/);
-  assert.match(desktop, /if\(!cancelled&&result\)/);
+  assert.match(desktop, /if\s*\(\s*!cancelled\s*&&\s*result\s*\)/);
 });
 
 test("release feed refreshes only when the document is visible", () => {
