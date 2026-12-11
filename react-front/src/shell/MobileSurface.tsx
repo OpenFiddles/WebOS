@@ -34,9 +34,9 @@ export function MobileSurface({runtimeReady,bootError}:{runtimeReady:boolean;boo
  const back=()=>{
   if(drawerOpen){setDrawerOpen(false);return;}
   if(quickOpen){setQuickOpen(false);return;}
-  const active=[...document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell.is-mobile-active")].at(-1);
-  if(active){active.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));active.querySelector<HTMLButtonElement>(".win-btn.minimize")?.click();refreshWindows();return;}
-  if(window.history.length>1)window.history.back();
+  const activeWindows=[...document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell.is-mobile-active")];
+  const active=activeWindows[activeWindows.length-1];
+  if(active){const escape=new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true});document.dispatchEvent(escape);if(!escape.defaultPrevented)active.querySelector<HTMLButtonElement>(".win-btn.minimize")?.click();refreshWindows();}
  };
  const goHome=()=>{
   setDrawerOpen(false);setQuickOpen(false);
