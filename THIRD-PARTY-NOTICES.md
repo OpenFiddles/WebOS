@@ -2,7 +2,7 @@
 
 ## Unkernel
 
-WebOS's optional **Unkernel Linux** app loads the Unkernel JavaScript SDK and kernel bundle from the pinned upstream package:
+SparkOS's optional **Unkernel Linux** app loads the Unkernel JavaScript SDK and kernel bundle from the pinned upstream package:
 
 - Project: https://github.com/pithings/unkernel
 - Website and Debian image manifest: https://unkernel.dev/
@@ -12,4 +12,4 @@ WebOS's optional **Unkernel Linux** app loads the Unkernel JavaScript SDK and ke
 
 The upstream SDK is MIT-licensed. The bundled Linux kernel is GPL-2.0-only; the published package declares the combined `MIT AND GPL-2.0-only` license. The Debian image contains distribution packages with their own license notices. Those notices remain part of the upstream image and its package metadata.
 
-WebOS does not relicense Unkernel or the Debian image. Consult the upstream repository's `LICENSE`, `LICENSE-MIT`, and `THIRD-PARTY.md` files for the complete notices and attribution.
+SparkOS does not relicense Unkernel or the Debian image. Consult the upstream repository's `LICENSE`, `LICENSE-MIT`, and `THIRD-PARTY.md` files for the complete notices and attribution.

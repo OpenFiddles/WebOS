@@ -1,23 +1,23 @@
 cff-version: 1.2.0
-message: "If you use WebOS in research, teaching, or another publication, please cite this software using the metadata below."
-title: "WebOS"
+message: "If you use SparkOS in research, teaching, or another publication, please cite this software using the metadata below."
+title: "SparkOS"
 version: "0.6"
 date-released: "2026-11-19"
 type: software
 authors:
   - name: "OpenFiddles"
-    affiliation: "WebOS project namespace"
+    affiliation: "SparkOS project namespace"
 repository-code: "https://gitlab.com/openfiddles/WebOS"
 url: "https://web-os-iota.vercel.app"
 license: "GPL-3.0-or-later"
 abstract: >-
-  WebOS is a browser-based desktop environment built with HTML, CSS,
+  SparkOS is a browser-based desktop environment built with HTML, CSS,
   JavaScript, and browser APIs. It provides a desktop workspace with
   configurable visual environments, application windows, a launcher and
   dock, a browser-local virtual filesystem, developer tools, and experimental
   JavaScript and WebAssembly application runtimes.
 keywords:
-  - WebOS
+  - SparkOS
   - browser-based desktop environment
   - web operating system
   - JavaScript

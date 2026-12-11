@@ -1,4 +1,4 @@
-# WebOS Core 2.0
+# SparkOS Core 2.0
 
 ## Runtime API
 
@@ -18,7 +18,7 @@ const usage = await WebOS.storage.estimate();
 
 ## Hardware and permissions
 
-Device chooser methods must be called directly from a user action (for example, a click handler). The browser owns the final permission decision. WebOS does not enumerate devices silently. WebGPU adapter/device requests, WebXR sessions, WebUSB, Web Serial and WebHID are browser- and device-dependent and generally require a secure context. Feature detection is not a guarantee that a request will succeed.
+Device chooser methods must be called directly from a user action (for example, a click handler). The browser owns the final permission decision. SparkOS does not enumerate devices silently. WebGPU adapter/device requests, WebXR sessions, WebUSB, Web Serial and WebHID are browser- and device-dependent and generally require a secure context. Feature detection is not a guarantee that a request will succeed.
 
 ## Storage
 

@@ -1,4 +1,4 @@
-# WebOS Auth (Next.js)
+# SparkOS Auth (Next.js)
 
 Deploy this as its own Vercel project with **Root Directory** set to `apps/auth`.
 

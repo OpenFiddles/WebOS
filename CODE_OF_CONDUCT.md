@@ -2,7 +2,7 @@
 
 ## Our commitment
 
-WebOS contributors and community members should be able to participate in a welcoming, respectful, and constructive environment, regardless of experience level or background.
+SparkOS contributors and community members should be able to participate in a welcoming, respectful, and constructive environment, regardless of experience level or background.
 
 ## Expected behavior
 
@@ -19,7 +19,7 @@ Harassment, threats, intimidation, discriminatory language, personal attacks, de
 
 ## Scope
 
-This code applies to project spaces and community interactions when someone is representing or participating in the WebOS project.
+This code applies to project spaces and community interactions when someone is representing or participating in the SparkOS project.
 
 ## Reporting
 

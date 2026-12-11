@@ -4,7 +4,7 @@
 
 Please do not disclose exploitable security issues in a public issue or merge request.
 
-Use a **confidential GitLab issue** in the WebOS project to contact the maintainers privately. Include:
+Use a **confidential GitLab issue** in the SparkOS project to contact the maintainers privately. Include:
 
 - A concise description of the affected component and potential impact.
 - The steps needed to reproduce the issue, using a safe proof of concept.
@@ -15,7 +15,7 @@ Do not include real credentials, access tokens, private user data, or data belon
 
 ## Areas that deserve special care
 
-WebOS is a browser-hosted application with a lightweight Node.js server. Security-sensitive areas include:
+SparkOS is a browser-hosted application with a lightweight Node.js server. Security-sensitive areas include:
 
 - API endpoint input validation and server configuration.
 - Cross-origin isolation and response headers.

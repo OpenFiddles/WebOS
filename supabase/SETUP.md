@@ -1,6 +1,6 @@
-# WebOS Supabase setup
+# SparkOS Supabase setup
 
-WebOS remains usable in local mode when Supabase is unavailable. Cloud accounts, per-user backups, guest sessions, and Chapple require the Supabase project to be configured.
+SparkOS remains usable in local mode when Supabase is unavailable. Cloud accounts, per-user backups, guest sessions, and Chapple require the Supabase project to be configured.
 
 ## 1. Vercel environment variables
 
@@ -45,9 +45,9 @@ Chapple subscribes to the private topic `chapple:global`. Keep private-channel a
 
 The database trigger sends a private broadcast when a new Chapple message is inserted. The client subscribes to the same private topic and listens for the `INSERT` event. The topic and private/public setting must match.
 
-## 5. Use WebOS cloud features
+## 5. Use SparkOS cloud features
 
-Open WebOS and sign in, create an account, or choose guest mode.
+Open SparkOS and sign in, create an account, or choose guest mode.
 
 - Choose **Back up to cloud** for the first upload.
 - Automatic sync can upload eligible preferences when enabled.
