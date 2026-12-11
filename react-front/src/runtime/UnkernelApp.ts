@@ -248,7 +248,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   const terminalHost = document.createElement("div");
   terminalHost.className = "webos-unkernel-terminal";
   terminalHost.style.cssText = "flex:1 1 auto;width:100%;min-width:0;min-height:0;box-sizing:border-box;padding:8px;overflow:hidden";
-  terminalHost.hidden = true;
+  terminalHost.hidden = false;
   root.append(toolbar, terminalHost);
   const win = createWindow(guestName, root);
   if (!win) return null;
@@ -291,15 +291,23 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let outputFrame = 0;
   const outputQueue: Uint8Array[] = [];
   const stdoutDecoder = new TextDecoder();
+  let stdoutLineBuffer = "";
+  const isUsefulTerminalLine = (line: string) => /(?:Linux version |\[\s*\d+\.\d+\]|systemd\[|Debian GNU\/Linux|Welcome to Debian|login:|\bapt(?:-get)?\b|^(?:Get:|Hit:|Ign:|Err:|Fetched |Reading package lists|Building dependency tree|Reading state information|The following .* will be|Need to get |After this operation|Unpacking |Setting up |Processing triggers for |Selecting previously unselected package|Preparing to unpack |E: |W: ))/i.test(line);
+  const routeGuestText = (value: string) => {
+    stdoutLineBuffer += value;
+    const lines = stdoutLineBuffer.split(/\r?\n/);
+    stdoutLineBuffer = lines.pop() || "";
+    for (const line of lines) {
+      if (!line) continue;
+      if (isUsefulTerminalLine(line)) terminal?.writeln(line);
+      else console.debug("[Unkernel:guest]", line);
+    }
+  };
   const flushOutput = () => {
     outputFrame = 0;
     if (disposed || !outputQueue.length) { outputQueue.length = 0; return; }
     const chunks = outputQueue.splice(0, outputQueue.length);
-    if (terminalHost.hidden) {
-      for (const chunk of chunks) { const output = stdoutDecoder.decode(chunk, { stream: true }); if (output) console.debug("[Unkernel:stdout]", output); }
-    } else if (terminal) {
-      for (const chunk of chunks) terminal.write(chunk);
-    }
+    for (const chunk of chunks) routeGuestText(stdoutDecoder.decode(chunk, { stream: true }));
   };
   const queueOutput = (bytes: Uint8Array) => {
     if (disposed) return;
@@ -591,11 +599,12 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       if (packageInstallInProgress) throw new Error("Another KernelAPI package operation is already running.");
       packageInstallInProgress = true;
       const guest = vm;
-      const report = (message: string) => { onStatus?.(message); say("[KernelAPI] " + message); };
+      const report = (message: string) => { onStatus?.(message); console.info("[SparkOS:APT]", message); };
       const outputText = (value: string | Uint8Array | undefined) => value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value || "");
       const runApt = async (command: string) => {
         const result = await guest.exec!("/bin/sh", ["-c", command + "; result=$?; printf '\\n__SPARKOS_KERNELAPI_EXIT__=%s\\n' \"$result\"; exit 0"]);
         const output = outputText(result?.stdout);
+        for (const line of output.split(/\r?\n/)) if (line && isUsefulTerminalLine(line)) terminal?.writeln(line);
         const exit = output.match(/__SPARKOS_KERNELAPI_EXIT__=(\d+)/);
         if (!exit) throw new Error("The Debian package command ended without an exit status. " + output.slice(-1000));
         if (Number(exit[1]) !== 0) throw new Error("Debian package command exited with status " + exit[1] + ". " + output.slice(-1600));
