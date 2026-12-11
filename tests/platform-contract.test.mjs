@@ -9,12 +9,13 @@ const compatibility = read("react-front/src/runtime/AppCompatibility.ts");
 const releaseLog = read("react-front/src/apps/ReleaseLogApp.tsx");
 const guide = read("react-front/src/apps/MigrationGuideApp.tsx");
 
-test("every sidebar app shortcut is registered as a built-in app", () => {
-  const registered = new Set([...runtime.matchAll(/nativeApp\("([^"]+)"/g)].map((match) => match[1]));
-  const sidebar = desktop.match(/SYSTEM & TOOLS[\s\S]*?WHAT'S NEW/);
-  assert.ok(sidebar, "sidebar sections should exist");
-  const sidebarIds = [...sidebar[0].matchAll(/\["([a-z0-9-]+)","[^"]+","[^"]+"\]/g)].map((match) => match[1]);
-  for (const id of sidebarIds) assert.ok(registered.has(id), `sidebar app "${id}" must be registered`);
+test("desktop navigation keeps launcher, pinned dock, and running windows distinct", () => {
+  const dock = read("react-front/src/shell/WebOSLiquidDock.tsx");
+  assert.match(desktop, /aria-label="Open application launcher"/);
+  assert.match(desktop, /aria-label="Running applications"/);
+  assert.match(desktop, /apps\.filter\(app => app\.dock\)/);
+  assert.match(dock, /aria-label="Pinned applications"/);
+  assert.doesNotMatch(desktop, /webos-navigation-sidebar|desktop-icons/);
 });
 
 test("developer API page is part of the public build input", () => {
@@ -30,7 +31,7 @@ test("documented client API methods exist in the runtime", () => {
 });
 
 test("onboarding is marked complete only after app launch succeeds", () => {
-  assert.match(desktop, /if\(value\)markSeen\(\)/);
+  assert.match(desktop, /if\s*\(\s*value\s*\)\s*markSeen\(\)/);
   assert.match(desktop, /if\(!cancelled&&result\)/);
 });
 
@@ -39,7 +40,8 @@ test("release feed refreshes only when the document is visible", () => {
   assert.match(releaseLog, /requestRef\.current\?\.abort\(\)/);
 });
 
-test("migration guide remains discoverable from the sidebar", () => {
+test("migration guide remains available through startup onboarding and the app registry", () => {
   assert.match(desktop, /launch\("migration-guide"\)/);
+  assert.match(runtime, /nativeApp\("migration-guide"/);
   assert.match(guide, /one-time onboarding guide/i);
 });
