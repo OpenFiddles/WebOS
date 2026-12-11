@@ -594,7 +594,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       const runApt = async (command: string) => {
         const result = await guest.exec!("/bin/sh", ["-c", command + "; result=$?; printf '\\n__SPARKOS_KERNELAPI_EXIT__=%s\\n' \"$result\"; exit 0"]);
         const output = outputText(result?.stdout);
-        if (output) terminal?.write(output.endsWith("\n") ? output : output + "\n");
+        const displayOutput = output.replace(/\n?__SPARKOS_KERNELAPI_EXIT__=\d+\s*$/, "");
+        if (displayOutput) terminal?.write(displayOutput.endsWith("\n") ? displayOutput : displayOutput + "\n");
         const exit = output.match(/__SPARKOS_KERNELAPI_EXIT__=(\d+)/);
         if (!exit) throw new Error("The Debian package command ended without an exit status. " + output.slice(-1000));
         if (Number(exit[1]) !== 0) throw new Error("Debian package command exited with status " + exit[1] + ". " + output.slice(-1600));
