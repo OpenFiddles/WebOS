@@ -2,19 +2,13 @@
 const { readUserFromRequest } = require("../../lib/plus");
 const { isConfigured } = require("../../lib/google-compute");
 function config() {
-  const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  let parsed;
-  try { parsed = new URL(url); } catch { parsed = null; }
+  const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, ""), key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  let parsed; try { parsed = new URL(url); } catch { parsed = null; }
   if (!parsed || parsed.protocol !== "https:" || !key) throw new Error("Cloud Compute storage is not configured.");
   return { url, key };
 }
 async function rpc(c, name, body) {
-  const response = await fetch(c.url + "/rest/v1/rpc/" + name, {
-    method: "POST",
-    headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" },
-    body: JSON.stringify(body), cache: "no-store"
-  });
+  const response = await fetch(c.url + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
   if (!response.ok) throw new Error("Cloud Compute account data is unavailable.");
   return response.json();
 }
@@ -34,24 +28,25 @@ module.exports = async (req, res) => {
     const usageRows = await rpc(c, "sparkos_get_cloud_compute_usage", { p_user_id: user.id });
     const usageRow = Array.isArray(usageRows) ? usageRows[0] : null;
     if (!usageRow) throw new Error("Cloud Compute usage data is unavailable.");
+    const controlRows = await rpc(c, "sparkos_get_cloud_compute_control", {});
+    const controlRow = Array.isArray(controlRows) ? controlRows[0] : null;
+    if (!controlRow) throw new Error("Cloud Compute control state is unavailable.");
     const owner = tier === "owner_free";
     const limits = {
-      runtimeSeconds: owner ? null : tier === "free" ? 1200 : 72000,
+      runtimeSeconds: owner ? null : tier === "free" ? 1200 : tier === "pro" ? 72000 : null,
       startupCap: owner || tier !== "free" ? null : 2,
-      concurrentCap: 1,
+      concurrentCap: owner ? null : tier === "ultimate" ? 5 : 1,
       usageBillingEnabled: false
-    };
-    const usage = {
-      periodStart: usageRow.period_start,
-      runtimeSeconds: Number(usageRow.runtime_seconds || 0),
-      startupCount: Number(usageRow.startup_count || 0),
-      activeSessions: Number(usageRow.active_sessions || 0)
     };
     return res.status(200).json({
       ok: true, signedIn: true,
       entitlement: { tier, status: active ? "active" : "free", expiresAt: row?.expires_at || null, entitled: true },
       provider: { configured: isConfigured(), name: isConfigured() ? "Google Compute Engine" : null },
-      resources: { instances: 0, running: usage.activeSessions }, limits, usage
+      globalControl: { enabled: controlRow.enabled === true, reason: controlRow.reason || null, updatedAt: controlRow.updated_at || null },
+      pricing: { ultimateMonthlyUsd: 120, ultimateHourlyUsdPerVm: 2, ultimateMonthlyIncludesAllSlots: true, ultimateConcurrentSlots: 5, ultimateUnlimitedSlots: 2, ultimate48HourSlots: 3, ultimate48HourRunSeconds: 172800 },
+      resources: { instances: 0, running: Number(usageRow.active_sessions || 0) },
+      limits,
+      usage: { periodStart: usageRow.period_start, runtimeSeconds: Number(usageRow.runtime_seconds || 0), startupCount: Number(usageRow.startup_count || 0), activeSessions: Number(usageRow.active_sessions || 0) }
     });
   } catch (error) {
     console.error("[SparkOS Cloud Compute] Status lookup failed:", error && error.message);
