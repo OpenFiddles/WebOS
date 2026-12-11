@@ -17,7 +17,7 @@ type KernelInstance = {
   sync?: () => Promise<void>;
   exec?: (command: string, args?: string[]) => Promise<{stdout?: string | Uint8Array}>;
 };
-type UnkernelConfig = { cpus: number; memoryMiB: number; network: boolean; worker: boolean; jit: boolean; wispServers: string };
+type UnkernelConfig = { cpus: number; memoryMiB: number; network: boolean; worker: boolean; jit: boolean; graphics: boolean; vulkan: boolean; wayland: boolean; wispServers: string };
 declare global {
   interface Window {
     WebOSUnkernelRuntime?: Record<string, unknown> | null;
@@ -31,7 +31,7 @@ const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
 const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
 const DEFAULT_WISP = "wss://flareos-wisp-relay.openfiddles.workers.dev/wisp/";
 const CONFIG_KEY = "webos-unkernel-settings";
-const DEFAULT_CONFIG: UnkernelConfig = { cpus: 1, memoryMiB: 768, network: true, worker: true, jit: true, wispServers: DEFAULT_WISP };
+const DEFAULT_CONFIG: UnkernelConfig = { cpus: 1, memoryMiB: 768, network: true, worker: true, jit: true, graphics: true, vulkan: true, wayland: true, wispServers: DEFAULT_WISP };
 const DEBIAN_HTTP_ROUTES: Record<string, string> = {
   "deb.debian.org": "https://deb.debian.org",
   "security.debian.org": "https://security.debian.org",
@@ -153,6 +153,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let lastStartupError: string | null = null;
   let bootStartedAt = 0;
   let phaseDurations: Record<string, number> = {};
+  let graphicsStatus = { webgl2: false, webgpu: false, gl: false, gpu: false, vk: false, wayland: false };
   let outputFrame = 0;
   const outputQueue: Uint8Array[] = [];
   const flushOutput = () => {
@@ -250,6 +251,18 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       mount = createUnkernelMount(access);
       say("[SparkOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
       const config = readConfig(configKey);
+      const graphicsCanvas = document.createElement("canvas");
+      const webgl2Available = !!graphicsCanvas.getContext("webgl2");
+      const gpuApi = (navigator as Navigator & { gpu?: { requestAdapter?: () => Promise<unknown> } }).gpu;
+      let webgpuAvailable = false;
+      if (config.vulkan !== false && typeof gpuApi?.requestAdapter === "function") {
+        try { webgpuAvailable = !!(await gpuApi.requestAdapter()); } catch { webgpuAvailable = false; }
+      }
+      const enableGL = config.graphics !== false && webgl2Available;
+      const enableVulkan = config.vulkan !== false && webgpuAvailable;
+      const enableWayland = config.wayland !== false;
+      graphicsStatus = { webgl2: webgl2Available, webgpu: webgpuAvailable, gl: enableGL, gpu: enableGL, vk: enableVulkan, wayland: enableWayland };
+      say("[Graphics] WebGL2=" + webgl2Available + ", WebGPU=" + webgpuAvailable + ", guest GL=" + enableGL + ", virtio-GPU=" + enableGL + ", Vulkan=" + enableVulkan + ", Wayland=" + enableWayland);
       const servers = String(config.wispServers || DEFAULT_WISP).split(/[\r\n,]+/).map(value => value.trim()).filter(Boolean);
       if (config.network && !servers.length) throw new Error("Enter at least one Wisp server in Unkernel Settings.");
       if (typeof sdk.wispBackend !== "function") throw new Error("This Unkernel SDK build does not expose wispBackend().");
@@ -266,6 +279,11 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         distro: DEBIAN_IMAGE,
         memoryMiB: Math.max(128, Math.min(4096, Number(config.memoryMiB) || 768)),
         jit: config.jit !== false,
+        gl: enableGL,
+        gpu: enableGL,
+        vk: enableVulkan,
+        shm: enableWayland,
+        cmdline: ["console=hvc0", "rdinit=/init", ...(enableGL ? ["kw.gl=1"] : []), ...(enableWayland ? ["kw.wayland=1"] : [])].join(" "),
         ...(options.persistentDisk === false ? {} : { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] }),
         net,
         mounts: { "/mnt/webos": mount.fs }
@@ -345,6 +363,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       runtimeMode,
       workerRequested: readConfig(configKey).worker !== false,
       jitRequested: readConfig(configKey).jit !== false,
+      graphics: { ...graphicsStatus },
       cpus: readConfig(configKey).cpus,
       memoryMiB: readConfig(configKey).memoryMiB,
       phaseDurations: { ...phaseDurations },
@@ -403,7 +422,13 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     if (cpus === null) return;
     const memory = window.prompt("Guest memory in MiB (128–4096):", String(current.memoryMiB));
     if (memory === null) return;
-    const next = { ...current, wispServers: server.trim() || DEFAULT_WISP, cpus: Math.max(1, Math.min(16, Number(cpus) || 1)), memoryMiB: Math.max(128, Math.min(4096, Number(memory) || 768)) };
+    const graphics = window.prompt("Guest OpenGL / virtio-GPU (on/off):", current.graphics === false ? "off" : "on");
+    if (graphics === null) return;
+    const vulkan = window.prompt("Guest Vulkan via WebGPU (on/off):", current.vulkan === false ? "off" : "on");
+    if (vulkan === null) return;
+    const wayland = window.prompt("Linux GUI app windows (Wayland, on/off):", current.wayland === false ? "off" : "on");
+    if (wayland === null) return;
+    const next = { ...current, wispServers: server.trim() || DEFAULT_WISP, cpus: Math.max(1, Math.min(16, Number(cpus) || 1)), memoryMiB: Math.max(128, Math.min(4096, Number(memory) || 768)), graphics: graphics.trim().toLowerCase() !== "off", vulkan: vulkan.trim().toLowerCase() !== "off", wayland: wayland.trim().toLowerCase() !== "off" };
     try { localStorage.setItem(CONFIG_KEY, JSON.stringify(next)); say("[Unkernel settings saved. Restart Debian to apply changes.]"); }
     catch { say("[Could not save Unkernel settings in browser storage.]"); }
   });
