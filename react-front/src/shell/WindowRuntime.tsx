@@ -61,7 +61,7 @@ export function WindowRuntime(){
   const onPointerDown=(event:PointerEvent)=>{
    const target=event.target as HTMLElement|null;
    const win=target?.closest<HTMLElement>(".window-shell");
-   if(win&&!target?.closest(".window-controls"))focus(win);
+   if(win&&!target?.closest(".window-controls")){focus(win);win.dispatchEvent(new CustomEvent("webos:window-focus"));}
   };
   const onClick=(event:MouseEvent)=>{
    const target=event.target as HTMLElement|null;
@@ -87,12 +87,13 @@ export function WindowRuntime(){
     if(to){win.style.setProperty("--webos-minimize-x",`${to.left+to.width/2-(from.left+from.width/2)}px`);win.style.setProperty("--webos-minimize-y",`${to.top+to.height/2-(from.top+from.height/2)}px`);}
     else{win.style.setProperty("--webos-minimize-x","0px");win.style.setProperty("--webos-minimize-y","36px");}
     win.classList.add("is-minimized");win.classList.remove("is-mobile-active");win.inert=true;win.setAttribute("aria-hidden","true");
+    win.dispatchEvent(new CustomEvent("webos:window-minimize"));
     document.body.classList.toggle("webos-maximized-open",!!document.querySelector("#window-workspace > .window-shell.is-maximized:not(.is-minimized):not(.is-closing)"));
     const remaining=Array.from(document.querySelectorAll<HTMLElement>("#window-workspace > .window-shell")).filter(item=>item!==win&&!item.classList.contains("is-minimized")&&!item.classList.contains("is-closing")).sort((a,b)=>(Number.parseInt(b.style.zIndex||"0",10)||0)-(Number.parseInt(a.style.zIndex||"0",10)||0));
     if(remaining.length)focus(remaining[0]);else if(document.body.dataset.webosMode==="mobile")delete document.body.dataset.appOpen;
     window.dispatchEvent(new CustomEvent("webos:windows-changed"));
    }else if(button.classList.contains("maximize")){
-    window.setWindowMaximized?.(win,!win.classList.contains("is-maximized"));focus(win);
+    window.setWindowMaximized?.(win,!win.classList.contains("is-maximized"));win.dispatchEvent(new CustomEvent("webos:window-maximize",{detail:{maximized:win.classList.contains("is-maximized")}}));focus(win);
     window.dispatchEvent(new CustomEvent("webos:windows-changed"));
    }
   };
