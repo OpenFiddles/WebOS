@@ -551,11 +551,14 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         return output;
       };
       try {
+        report("Repairing Debian APT cache permissions…");
+        await runApt("sudo -n install -d -m 0755 /var/lib/apt/lists/partial /var/cache/apt/archives/partial 2>&1");
+        if (vm !== guest || disposed) throw new Error("The Debian guest stopped during package installation.");
         report("Refreshing Debian package indexes…");
-        await runApt("export DEBIAN_FRONTEND=noninteractive; apt-get update -o Acquire::Retries=2 2>&1");
+        await runApt("export DEBIAN_FRONTEND=noninteractive; sudo -n apt-get update -o Acquire::Retries=2 2>&1");
         if (vm !== guest || disposed) throw new Error("The Debian guest stopped during package installation.");
         report("Installing " + packages.join(", ") + "…");
-        const output = await runApt("export DEBIAN_FRONTEND=noninteractive; apt-get install -y --no-install-recommends " + packages.join(" ") + " 2>&1");
+        const output = await runApt("export DEBIAN_FRONTEND=noninteractive; sudo -n apt-get install -y --no-install-recommends " + packages.join(" ") + " 2>&1");
         if (vm !== guest || disposed) throw new Error("The Debian guest stopped before installation completed.");
         report("Installed " + componentId + " successfully.");
         return { component: componentId, packages, output: output.slice(-8000) };
