@@ -11,7 +11,7 @@ import { WebOSLiquidBackground } from "./WebOSLiquidBackground";
 import { PermissionPrompt } from "./PermissionPrompt";
 import "./PermissionPrompt.css";
 
-type AppDefinition = { id: string; name?: string; description?: string; icon?: string; dock?: boolean };
+type AppDefinition = { id: string; name?: string; description?: string; icon?: string; dock?: boolean; category?: string; linuxApp?: boolean; instanceId?: string; desktopFile?: string; exec?: string; terminal?: boolean };
 type DesktopSurfaceProps = { runtimeReady: boolean; bootError: string };
 declare global {
   interface Window {
