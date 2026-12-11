@@ -8,6 +8,8 @@ import { WorkspaceSwitcher, initializeWorkspaces } from "./WorkspaceManager";
 import { NotificationCenter } from "./NotificationCenter";
 import { WebOSLiquidDock } from "./WebOSLiquidDock";
 import { WebOSLiquidBackground } from "./WebOSLiquidBackground";
+import { PermissionPrompt } from "./PermissionPrompt";
+import "./PermissionPrompt.css";
 
 type AppDefinition = { id: string; name?: string; description?: string; icon?: string; dock?: boolean };
 type DesktopSurfaceProps = { runtimeReady: boolean; bootError: string };
@@ -125,6 +127,7 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
   };
 
   return <div className="webos-react-desktop" id="webos-react-desktop" data-runtime-ready={runtimeReady}>
+    <PermissionPrompt />
     <div id="Desktop">
       <WebOSLiquidBackground />
       <AdaptiveExperience />
@@ -230,7 +233,7 @@ export function DesktopSurface({ runtimeReady, bootError }: DesktopSurfaceProps)
       <button onClick={() => setSleeping(false)}>Resume session</button>
     </div>}
     {!runtimeReady && <div className="webos-runtime-loading is-starting" role="status" aria-live="polite">
-      <span className="webos-runtime-dot" aria-hidden="true" /><span>Starting SparkOS…</span>
+      <span className="webos-runtime-dot" aria-hidden="true" /><span>Starting SparkOSâ¦</span>
     </div>}
     {bootError && <div className="webos-runtime-error" role="alert">{bootError}</div>}
   </div>;

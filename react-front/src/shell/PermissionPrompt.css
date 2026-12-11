@@ -1,0 +1,16 @@
+.spark-permission-backdrop{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(3,7,14,.72);backdrop-filter:blur(5px)}
+.spark-permission-dialog{width:min(440px,100%);padding:24px;border:1px solid #354254;border-radius:14px;background:#111a27;color:#edf3fb;box-shadow:0 24px 80px #0009;font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+.spark-permission-heading{display:flex;align-items:center;gap:13px;margin-bottom:22px}
+.spark-permission-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid #40536a;border-radius:10px;color:#a9c9f2;background:#1a2a3d}
+.spark-permission-eyebrow{margin:0 0 3px;color:#9aabc0;font-size:10px;font-weight:700;letter-spacing:.12em}
+.spark-permission-heading h2{margin:0;font-size:20px;line-height:1.2;font-weight:650}
+.spark-permission-requester{margin:0 0 8px;color:#bdc9d8}
+.spark-permission-requester strong{color:#fff;text-transform:capitalize}
+.spark-permission-capability{padding:12px 14px;border:1px solid #35475c;border-left:3px solid #8ab7ee;border-radius:7px;background:#172536;color:#f4f7fb;font-size:15px;font-weight:600}
+.spark-permission-scope{margin:14px 0;color:#c0ccda;white-space:pre-wrap}
+.spark-permission-footnote{margin:18px 0 0;color:#8999ad;font-size:12px}
+.spark-permission-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;padding-top:16px;border-top:1px solid #2a3747}
+.spark-permission-actions button{min-width:88px;padding:9px 16px;border:1px solid #46566b;border-radius:7px;background:#1a2635;color:#edf3fb;font:600 13px inherit;cursor:pointer}
+.spark-permission-actions button:focus-visible{outline:2px solid #a9c9f2;outline-offset:3px}
+.spark-permission-actions .spark-permission-allow{border-color:#b8d2f3;background:#dceaff;color:#14263b}
+@media(max-width:480px){.spark-permission-dialog{padding:20px}.spark-permission-actions button{flex:1}}

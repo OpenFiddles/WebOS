@@ -2,9 +2,15 @@ import * as FS from "../files/FilesystemService";
 
 type PermissionState = "granted" | "denied" | "prompt";
 type PermissionRecord = { appId: string; permission: string; state: PermissionState };
-
+type PermissionPromptRequest = {
+  appId: string;
+  permission: string;
+  reason: string;
+  resolve: (allowed: boolean) => void;
+};
 declare global {
   interface Window {
+    WebOSPermissionPromptReady?: boolean;
     WebOSPermissions?: {
       request: (appId: string, permission: string, reason?: string) => Promise<boolean>;
       query: (appId: string, permission: string) => PermissionState;
@@ -41,7 +47,15 @@ const permissionService = {
   query: queryPermission,
   async request(appId: string, permission: string, reason = "") {
     if (queryPermission(appId, permission) === "granted") return true;
-    const accepted = window.confirm((appId || "An application") + " requests " + permission + (reason ? "\n\n" + reason : "") + "\n\nAllow this permission?");
+    if (!window.WebOSPermissionPromptReady) {
+      throw new Error("SparkOS permission UI is unavailable. The request was not granted.");
+    }
+    const accepted = await new Promise<boolean>((resolve, reject) => {
+      const detail: PermissionPromptRequest = { appId, permission, reason, resolve };
+      window.dispatchEvent(new CustomEvent<PermissionPromptRequest>("webos:permission-request", { detail }));
+      // The mounted desktop prompt owns the decision. No browser-native confirmation is used.
+      if (!window.WebOSPermissionPromptReady) reject(new Error("SparkOS permission UI is unavailable."));
+    });
     if (!accepted) {
       localStorage.setItem(permissionKey(appId, permission), "denied");
       throw new Error("Permission denied: " + permission);
@@ -107,19 +121,13 @@ const desktopNotify = (title: string, message: string) => {
   return true;
 };
 const notify = async (title: string, message: string, options: Record<string, unknown> = {}) => {
-  window.dispatchEvent(new CustomEvent("webos:notification", { detail: { title, message, options } }));
+  window.dispatchEvent(new CustomEvent("webos:notification", { detail: { title, message, ...options } }));
   if (options.desktop === true) return desktopNotify(title, message);
   return true;
 };
-const toBlob = (data: ArrayBuffer | Uint8Array | Blob, mimeType = "application/octet-stream") => {
-  if (data instanceof Blob) return data;
-  const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
-  const copy = new Uint8Array(bytes.byteLength); copy.set(bytes);
-  return new Blob([copy.buffer], { type: mimeType });
-};
 const fileSystemBridge = {
   read: FS.read, list: FS.list, putText: FS.writeText, writeText: FS.writeText, readBinary: FS.readBinary,
-  async putBinary(path: string, bytes: ArrayBuffer | Uint8Array | Blob, mimeType = "application/octet-stream") { await FS.writeBinary(path,toBlob(bytes,mimeType),mimeType); },
+  async putBinary(path: string, bytes: ArrayBuffer | Uint8Array | Blob, mimeType = "application/octet-stream") { await FS.writeBinary(path, bytes instanceof Blob ? bytes : new Blob([bytes], { type: mimeType }), mimeType); },
   makeDirectory: FS.makeDirectory, remove: FS.remove, copy: FS.copy, move: FS.move,
   async exists(path: string) { return !!(await FS.read(path)); }
 };
@@ -136,7 +144,6 @@ export function installAppCompatibility() {
     storage: storageService,
     processes: processService
   };
-  (window as any).WebOSAppClient = WebOSAppClient;
 }
 
 export class WebOSAppClient {
@@ -151,79 +158,37 @@ export class WebOSAppClient {
   readonly hardware: any;
   readonly storage: any;
   readonly processes: any;
-  readonly network: any;
   readonly notifications: any;
-
+  readonly network: any;
   constructor(appId: string) {
     this.appId = appId;
-    const requirePermission = (permission: string, reason?: string) => permissionService.request(this.appId,permission,reason);
-    this.permissions = Object.freeze({ request: requirePermission, query: (permission: string) => queryPermission(this.appId,permission), revoke: (permission: string) => permissionService.revoke(this.appId,permission) });
+    const requirePermission = (permission: string, reason?: string) => permissionService.request(this.appId, permission, reason);
+    this.permissions = Object.freeze({ request: requirePermission, query: (permission: string) => queryPermission(this.appId, permission), revoke: (permission: string) => permissionService.revoke(this.appId, permission) });
     this.filesystem = Object.freeze({
       list: async (path = "/") => { await requirePermission("filesystem.read"); return FS.list(path); },
       read: async (path: string) => { await requirePermission("filesystem.read"); return FS.read(path); },
       readBinary: async (path: string) => { await requirePermission("filesystem.read"); return FS.readBinary(path); },
-      writeText: async (path: string, value: string) => { await requirePermission("filesystem.write"); return FS.writeText(path,value); },
-      writeBinary: async (path: string, value: ArrayBuffer | Uint8Array | Blob, mimeType?: string) => { await requirePermission("filesystem.write"); return FS.writeBinary(path,toBlob(value,mimeType),mimeType); },
-      makeDirectory: async (path: string) => { await requirePermission("filesystem.write"); return FS.makeDirectory(path); },
-      remove: async (path: string) => { await requirePermission("filesystem.delete"); return FS.remove(path); },
-      copy: async (from: string, to: string) => { await requirePermission("filesystem.write"); return FS.copy(from,to); },
-      move: async (from: string, to: string) => { await requirePermission("filesystem.write"); return FS.move(from,to); },
-      exists: async (path: string) => { await requirePermission("filesystem.read"); return !!(await FS.read(path)); }
+      writeText: async (path: string, value: string) => { await requirePermission("filesystem.write"); return FS.writeText(path, value); },
+      writeBinary: async (path: string, value: ArrayBuffer | Uint8Array | Blob) => { await requirePermission("filesystem.write"); return FS.writeBinary(path, value); },
+      remove: async (path: string) => { await requirePermission("filesystem.delete"); return FS.remove(path); }
     });
-    this.windows = Object.freeze({ create: (title: string, content: string | HTMLElement) => { if (!window.createWindow) throw new Error("Window manager is not ready."); return window.createWindow(title,content); }, focus: (win: HTMLElement) => window.focusWindow?.(win) });
-    this.ui = Object.freeze({ createElement: (tag: string, options: Record<string, unknown> = {}, children: Array<string | HTMLElement> = []) => { if (!/^(div|section|article|header|footer|main|p|span|button|input|textarea|pre|code|ul|ol|li|label|h[1-6])$/.test(tag)) throw new Error("Unsupported UI element."); const node=document.createElement(tag); if(typeof options.className==="string")node.className=options.className;if(typeof options.text==="string")node.textContent=options.text;for(const [key,value] of Object.entries(options)){if(key==="className"||key==="text"||key.startsWith("on"))continue;if(typeof value==="string"||typeof value==="number")node.setAttribute(key,String(value));}children.forEach(child=>node.append(child instanceof HTMLElement?child:document.createTextNode(child)));return node; } });
+    this.windows = Object.freeze({ create: (title: string, content: string | HTMLElement) => window.createWindow?.(title, content) || null });
+    this.ui = Object.freeze({ createElement: (tag: string, options: Record<string, unknown> = {}, children: Array<string | HTMLElement> = []) => {
+      if (!/^(div|section|article|header|footer|main|p|span|button|input|textarea|pre|code|ul|ol|li|label|h[1-6])$/.test(tag)) throw new Error("Unsupported UI element.");
+      const node = document.createElement(tag);
+      if (typeof options.className === "string") node.className = options.className;
+      if (typeof options.text === "string") node.textContent = options.text;
+      for (const [key,value] of Object.entries(options)) if (key !== "className" && key !== "text" && !key.startsWith("on") && (typeof value === "string" || typeof value === "number")) node.setAttribute(key, String(value));
+      children.forEach(child => node.append(child instanceof HTMLElement ? child : document.createTextNode(child)));
+      return node;
+    }});
     this.clipboard = Object.freeze({ readText: async () => { await requirePermission("clipboard.read"); if(!navigator.clipboard?.readText)throw new Error("Clipboard read is unavailable.");return navigator.clipboard.readText(); }, writeText: async (value: string) => { await requirePermission("clipboard.write"); if(!navigator.clipboard?.writeText)throw new Error("Clipboard write is unavailable.");return navigator.clipboard.writeText(String(value)); } });
     this.geolocation = Object.freeze({ getCurrentPosition: async (options?: PositionOptions) => { await requirePermission("location"); if(!navigator.geolocation)throw new Error("Geolocation is unavailable.");return new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,options)); } });
     this.system = Object.freeze({ getInfo: systemInfo, capabilities });
-    const nav = navigator as any;
-    this.hardware = Object.freeze({
-      capabilities,
-      requestUSB: async (filters: unknown[]) => { if(!nav.usb?.requestDevice)throw new Error("WebUSB is unavailable.");const device=await nav.usb.requestDevice({filters});grantPermission(this.appId,"hardware.usb");return device; },
-      requestSerial: async (options?: unknown) => { if(!nav.serial?.requestPort)throw new Error("Web Serial is unavailable.");const port=await nav.serial.requestPort(options);grantPermission(this.appId,"hardware.serial");return port; },
-      requestHID: async (filters: unknown[]) => { if(!nav.hid?.requestDevice)throw new Error("WebHID is unavailable.");const devices=await nav.hid.requestDevice({filters});grantPermission(this.appId,"hardware.hid");return devices; },
-      requestBluetooth: async (options?: unknown) => { if(!nav.bluetooth?.requestDevice)throw new Error("Web Bluetooth is unavailable.");const device=await nav.bluetooth.requestDevice(options);grantPermission(this.appId,"hardware.bluetooth");return device; },
-      requestGPU: async () => { if(!nav.gpu?.requestAdapter)throw new Error("WebGPU is unavailable.");const adapter=await nav.gpu.requestAdapter();grantPermission(this.appId,"hardware.gpu");return adapter; },
-      gpuInfo: hardwareService.gpuInfo,
-      codecSupport: hardwareService.codecSupport,
-      requestXR: async (mode: string, options?: unknown) => { if(!nav.xr?.requestSession)throw new Error("WebXR is unavailable.");const session=await nav.xr.requestSession(mode,options);grantPermission(this.appId,"hardware.xr");return session; }
-    });
-    this.storage = Object.freeze({
-      app: Object.freeze({ get: async (key: string) => { await requirePermission("storage.app");return appStorage.get(this.appId,key); }, set: async (key: string,value: unknown) => { await requirePermission("storage.app");return appStorage.set(this.appId,key,value); }, delete: async (key: string) => { await requirePermission("storage.app");return appStorage.delete(this.appId,key); }, keys: async () => { await requirePermission("storage.app");return appStorage.keys(this.appId); }, clear: async () => { await requirePermission("storage.app");return appStorage.clear(this.appId); }, estimate: async () => { await requirePermission("storage.app");return appStorage.estimate(this.appId); } }),
-      estimate: storageService.estimate,
-      persist: async () => { await requirePermission("storage.persist");return storageService.persist(); },
-      openPrivateRoot: async () => { await requirePermission("storage.opfs");return storageService.openPrivateRoot(); }
-    });
-    this.processes = Object.freeze({ register: (info: Record<string, unknown>) => processService.register({ ...info, id: this.appId + ":" + String(info.id || "task-" + Date.now()), detail: "App: " + this.appId }), list: processService.list, subscribe: processService.subscribe });
-    this.network = Object.freeze({
-      isOnline: () => navigator.onLine,
-      onChange: (callback: (state: { online: boolean }) => void) => { const online=()=>callback({online:true}),offline=()=>callback({online:false});window.addEventListener("online",online);window.addEventListener("offline",offline);return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline);}; },
-      resolve: async (hostname: string) => { await requirePermission("network.resolve");const response=await fetch("/api/network/v1/resolve",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({hostname})});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.message||"SparkOS DNS resolution failed.");return result; }
-    });
-    this.notifications = Object.freeze({ notify: async (title: string,message: string,options?: Record<string, unknown>) => { await requirePermission("notifications");return notify(title,message,options); } });
+    this.hardware = hardwareService;
+    this.storage = storageService;
+    this.processes = processService;
+    this.notifications = Object.freeze({ notify, requestPermission: requestDesktopPermission });
+    this.network = Object.freeze({ online: () => navigator.onLine });
   }
-  fs() {
-    const fs = window.WebOSFileSystem;
-    if (!fs) throw new Error("SparkOS filesystem is unavailable.");
-    const require = (permission: string) => this.require(permission);
-    return {
-      list: async (path = "/") => { await require("filesystem.read"); return fs.list(path); },
-      read: async (path: string) => { await require("filesystem.read"); return fs.read(path); },
-      readBinary: async (path: string) => { await require("filesystem.read"); return fs.readBinary(path); },
-      putText: async (path: string, value: string) => { await require("filesystem.write"); return fs.putText(path,value); },
-      writeText: async (path: string, value: string) => { await require("filesystem.write"); return fs.writeText(path,value); },
-      putBinary: async (path: string, value: ArrayBuffer | Uint8Array | Blob, mimeType?: string) => { await require("filesystem.write"); return fs.putBinary(path,value,mimeType); },
-      makeDirectory: async (path: string) => { await require("filesystem.write"); return fs.makeDirectory(path); },
-      remove: async (path: string) => { await require("filesystem.delete"); return fs.remove(path); },
-      copy: async (from: string, to: string) => { await require("filesystem.write"); return fs.copy(from,to); },
-      move: async (from: string, to: string) => { await require("filesystem.write"); return fs.move(from,to); },
-      exists: async (path: string) => { await require("filesystem.read"); return fs.exists(path); }
-    };
-  }
-  require(permission: string, reason?: string) { return permissionService.request(this.appId,permission,reason); }
-  requestPermission(permission: string, reason?: string) { return this.require(permission,reason); }
-  getPermissionState(permission: string) { return queryPermission(this.appId,permission); }
-  async read(path: string) { await this.require("filesystem.read"); return this.fs().read(path); }
-  async putText(path: string, content: string) { await this.require("filesystem.write"); return this.fs().putText(path,content); }
-  async notify(title: string,message: string,options?: Record<string, unknown>) { return this.notifications.notify(title,message,options); }
-  async getCurrentPosition(options?: PositionOptions) { return this.geolocation.getCurrentPosition(options); }
 }

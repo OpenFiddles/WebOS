@@ -58,3 +58,20 @@ test("Unkernel window dimensions stay within narrow viewports", () => {
   assert.match(unkernel, /min-width:0/);
   assert.match(unkernel, /removeEventListener\("resize", constrainWindowToViewport\)/);
 });
+
+
+test("permission requests are rendered by SparkOS and never use browser confirmation", () => {
+  const compatibility = read("react-front/src/runtime/AppCompatibility.ts");
+  const prompt = read("react-front/src/shell/PermissionPrompt.tsx");
+  const mount = read("react-front/src/runtime/UnkernelWebOSMount.ts");
+  const desktop = read("react-front/src/shell/DesktopSurface.tsx");
+  assert.match(compatibility, /webos:permission-request/);
+  assert.match(compatibility, /WebOSPermissionPromptReady/);
+  assert.doesNotMatch(compatibility, /window\\.confirm/);
+  assert.match(prompt, /role="alertdialog"/);
+  assert.match(prompt, /Allow/);
+  assert.match(prompt, /Deny/);
+  assert.match(desktop, /<PermissionPrompt\\s*\\/>/);
+  assert.doesNotMatch(mount, /window\\.confirm/);
+  assert.match(mount, /SparkOS permission service is unavailable/);
+});
