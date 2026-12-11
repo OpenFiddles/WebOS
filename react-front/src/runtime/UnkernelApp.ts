@@ -210,6 +210,21 @@ export function getUnkernelWindowBounds(viewportWidth: number, viewportHeight: n
     top: Math.max(0, Math.min(64, Math.round((viewportHeight - height) / 2)))
   };
 }
+type DiscoveredLinuxApp = { id:string; name:string; description:string; icon:string; category:"Linux Apps"; linuxApp:true; instanceId:string; desktopFile:string; exec:string; terminal:boolean };
+function parseDesktopEntries(raw:string,instanceId:string):DiscoveredLinuxApp[] {
+  const records=raw.split("__SPARKOS_DESKTOP_ENTRY__").slice(1),apps:DiscoveredLinuxApp[]=[];
+  for(const record of records){
+    const lines=record.split(/\r?\n/),values:Record<string,string>={};let inDesktop=false;
+    for(const line of lines){if(line.trim()==="[Desktop Entry]"){inDesktop=true;continue;}if(line.startsWith("[")&&line.endsWith("]")){inDesktop=false;continue;}if(!inDesktop)continue;const at=line.indexOf("=");if(at>0)values[line.slice(0,at).trim()]=line.slice(at+1).trim();}
+    if(values.Type!=="Application"||!values.Name||!values.Exec||values.NoDisplay==="true"||values.Hidden==="true")continue;
+    const file=(lines.find(line=>line.startsWith("__SPARKOS_FILE__="))||"").slice(17).trim();if(!file)continue;
+    const id="linux-"+file.split("/").pop()!.replace(/\.desktop$/i,"").toLowerCase().replace(/[^a-z0-9._-]/g,"-");
+    const exec=values.Exec.replace(/%[fFuUdDnNickvm]/g,"").replace(/\s+/g," ").trim();
+    if(!exec)continue;
+    apps.push({id,name:values.Name,description:values.Comment||"Linux application",icon:values.Icon||"application-x-executable",category:"Linux Apps",linuxApp:true,instanceId,desktopFile:file,exec,terminal:values.Terminal==="true"});
+  }
+  return apps;
+}
 export function launchUnkernel(createWindow: (title: string, content: HTMLElement) => HTMLElement | null, options: UnkernelLaunchOptions = {}): HTMLElement | null {
   const instanceId = options.instanceId || "default";
   const configKey = options.configKey || CONFIG_KEY;
@@ -450,6 +465,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       // Each VM publishes its own runtime handle below.
       setState("Running · Debian 13", true);
       say("[Debian guest started]");
+      window.setTimeout(() => { if(vm===created&&!disposed) void (runtimeApi.scanLinuxApps as () => Promise<unknown>)().catch(error=>say("[Linux app scan] "+(error instanceof Error?error.message:String(error)))); }, 500);
       created.exited.then(result => {
         if (vm !== created) return;
         vm = null;
@@ -525,6 +541,33 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         return { cpuStat, memInfo, loadAvg, sampledAt: Date.now() };
       } catch { return null; }
     },
+    scanLinuxApps: async () => {
+      if(!vm?.exec) throw new Error("Start Debian before scanning Linux applications.");
+      const result=await vm.exec("/bin/sh",["-c","find /usr/share/applications /usr/local/share/applications \"$HOME/.local/share/applications\" -type f -name '*.desktop' 2>/dev/null | while IFS= read -r f; do printf '\\n__SPARKOS_DESKTOP_ENTRY__\\n__SPARKOS_FILE__=%s\\n' \"$f\"; cat \"$f\"; done"]);
+      const raw=result?.stdout instanceof Uint8Array?new TextDecoder().decode(result.stdout):String(result?.stdout||"");
+      const apps=parseDesktopEntries(raw,instanceId);
+      const registry=window.WebOSAppRegistry;
+      const existing=new Set(apps.map(app=>app.id));
+      if(registry){
+        for(const old of registry.all().filter((item:any)=>item.linuxApp===true&&item.instanceId===instanceId)) if(!existing.has(old.id)) registry.unregister(old.id);
+        for(const app of apps) registry.register({...app,handler:(_api:unknown)=>window.SparkOSKernelAPI?.launchLinuxApp(app)});
+      }
+      window.dispatchEvent(new CustomEvent("sparkos:linux-apps-discovered",{detail:{instanceId,apps}}));
+      say("[KernelAPI] Discovered "+apps.length+" Linux application(s).");
+      return apps;
+    },
+    launchLinuxApp: async (app:DiscoveredLinuxApp) => {
+      if(!vm?.exec) throw new Error("The Debian guest is not running.");
+      if(app.instanceId!==instanceId) throw new Error("This Linux app belongs to a different Unkernel instance.");
+      const command=app.exec;
+      const check=await vm.exec("/bin/sh",["-c","command -v wland >/dev/null 2>&1 && printf ready || printf missing"]);
+      const status=check?.stdout instanceof Uint8Array?new TextDecoder().decode(check.stdout):String(check?.stdout||"");
+      if(!status.includes("ready")) return {started:false,message:"The Linux app is registered, but the Unkernel wland display relay is not installed yet. Install the SparkOS Wayland bridge before launching GUI apps."};
+      const safeCommand=command.replace(/'/g,"'\\''");
+      await vm.exec("/bin/sh",["-c","(wland sh -lc '"+safeCommand+"' >/tmp/sparkos-wland-"+app.id.replace(/[^a-z0-9-]/gi,"-")+".log 2>&1 </dev/null &)"]);
+      say("[KernelAPI] Started Linux app: "+app.name);
+      return {started:true,message:"The Linux app process was started through Unkernel's wland relay."};
+    },
     installComponent: async (componentId: KernelComponentId, onStatus?: (message: string) => void) => {
       const packageSets: Record<KernelComponentId, string[]> = {
         wayland: ["weston", "wayland-protocols", "libwayland-client0", "libwayland-cursor0", "libwayland-egl1", "libwayland-server0"],
@@ -561,6 +604,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
         const output = await runApt("export DEBIAN_FRONTEND=noninteractive; sudo -n apt-get install -y --no-install-recommends " + packages.join(" ") + " 2>&1");
         if (vm !== guest || disposed) throw new Error("The Debian guest stopped before installation completed.");
         report("Installed " + componentId + " successfully.");
+        if(componentId==="wayland"||componentId==="xwayland") { try { await (runtimeApi.scanLinuxApps as () => Promise<unknown>)(); } catch(error) { report("Application rescan skipped: "+(error instanceof Error?error.message:String(error))); } }
         return { component: componentId, packages, output: output.slice(-8000) };
       } catch (error) {
         report("Installation failed: " + (error instanceof Error ? error.message : String(error)).slice(0, 500));

@@ -7,12 +7,13 @@ const COMPONENTS:KernelComponent[]=[
 {id:"mesa",name:"Mesa / OpenGL",description:"Mesa OpenGL and EGL userspace drivers and diagnostic tools.",packages:["mesa-utils","libgl1-mesa-dri","libegl1-mesa","mesa-va-drivers"],note:"Does not guarantee host GPU passthrough or hardware acceleration."},
 {id:"vulkan",name:"Vulkan tools & drivers",description:"Vulkan loader, Mesa Vulkan drivers, and vulkaninfo.",packages:["libvulkan1","mesa-vulkan-drivers","vulkan-tools"],note:"Acceleration depends on Unkernel's guest GPU backend; software rendering may be used."}
 ];
-type RuntimeHandle={id?:string;name?:string;isRunning?:()=>boolean;getState?:()=>Record<string,unknown>;getDiagnostics?:()=>Record<string,unknown>;installComponent?:(id:KernelComponentId,onStatus?:(message:string)=>void)=>Promise<{component:KernelComponentId;packages:string[];output:string}>};
+type RuntimeHandle={id?:string;name?:string;isRunning?:()=>boolean;getState?:()=>Record<string,unknown>;getDiagnostics?:()=>Record<string,unknown>;installComponent?:(id:KernelComponentId,onStatus?:(message:string)=>void)=>Promise<{component:KernelComponentId;packages:string[];output:string}>;scanLinuxApps?:()=>Promise<LinuxAppDefinition[]>;launchLinuxApp?:(app:LinuxAppDefinition)=>Promise<{started:boolean;message:string}>};
+export type LinuxAppDefinition={id:string;name:string;description:string;icon:string;category:"Linux Apps";linuxApp:true;instanceId:string;desktopFile:string;exec:string;terminal:boolean};
 export type KernelInstanceInfo={id:string;name:string;running:boolean;state:string};
 export type SparkOSKernelAPIType={
  version:"1.0.0";getComponentCatalog:()=>KernelComponent[];listInstances:()=>KernelInstanceInfo[];
  getCapabilities:(instanceId?:string)=>Promise<{host:{webgl2:boolean;webgpu:boolean;sharedArrayBuffer:boolean;crossOriginIsolated:boolean};guest:Record<string,unknown>|null;running:boolean}>;
- installComponent:(id:KernelComponentId,instanceId?:string,onStatus?:(message:string)=>void)=>Promise<{component:KernelComponentId;packages:string[];output:string}>
+ installComponent:(id:KernelComponentId,instanceId?:string,onStatus?:(message:string)=>void)=>Promise<{component:KernelComponentId;packages:string[];output:string}>;scanLinuxApps:(instanceId?:string)=>Promise<LinuxAppDefinition[]>;launchLinuxApp:(app:LinuxAppDefinition)=>Promise<{started:boolean;message:string}>
 };
 declare global{interface Window{WebOSUnkernelRuntimes?:Map<string,Record<string,unknown>>;SparkOSKernelAPI?:SparkOSKernelAPIType}}
 function entries():Array<[string,RuntimeHandle]>{const map=window.WebOSUnkernelRuntimes;return map instanceof Map?Array.from(map.entries()).map(([id,value])=>[id,value as RuntimeHandle]):[]}
@@ -36,6 +37,8 @@ const api:SparkOSKernelAPIType={
   try{const d=r?.getDiagnostics?.();guest=d&&typeof d.graphics==="object"?d.graphics as Record<string,unknown>:null}catch{}
   return{host,guest,running:!!r?.isRunning?.()}
  },
+ async scanLinuxApps(instanceId="default") { const r=entries().find(([key])=>key===instanceId)?.[1]; if(!r?.isRunning?.()) throw new Error("Start the Debian guest before scanning installed applications."); if(typeof r.scanLinuxApps!=="function") throw new Error("This Unkernel runtime does not support Linux application discovery yet."); return r.scanLinuxApps(); },
+ async launchLinuxApp(app) { const r=entries().find(([key])=>key===app.instanceId)?.[1]; if(!r?.isRunning?.()) throw new Error("The Debian guest is not running."); if(typeof r.launchLinuxApp!=="function") throw new Error("This Unkernel runtime does not support Linux application launching yet."); return r.launchLinuxApp(app); },
  async installComponent(id,instanceId="default",onStatus){
   if(!COMPONENTS.some(c=>c.id===id))throw new Error("Unknown KernelAPI component: "+String(id));
   const r=entries().find(([key])=>key===instanceId)?.[1];

@@ -413,6 +413,17 @@ function evaluateMathExpression(source: string): number {
 }
 
 function createNativeAppWindow(app: AppDefinition, _argument?: unknown): HTMLElement | Promise<HTMLElement | null> | null {
+  if(app.linuxApp===true){
+    const mount=document.createElement("section");mount.className="sparkos-linux-app-window";mount.style.cssText="height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:18px;box-sizing:border-box;color:var(--text-primary,inherit)";
+    const heading=document.createElement("h2");heading.textContent=String(app.name||"Linux application");heading.style.cssText="font-size:18px;font-weight:600;margin:0";
+    const detail=document.createElement("p");detail.textContent="Registered from "+String(app.desktopFile||"Debian desktop entry");detail.style.cssText="margin:0;opacity:.7;font-size:12px";
+    const status=document.createElement("p");status.textContent="Starting Linux application…";status.style.cssText="margin:0;font-size:13px";
+    const output=document.createElement("pre");output.textContent="SparkOS Native Window · Unkernel";output.style.cssText="white-space:pre-wrap;overflow:auto;flex:1;min-height:0;margin:0;padding:12px;border-radius:10px;background:var(--surface-secondary,rgba(127,127,127,.12));font:12px ui-monospace,monospace";
+    mount.append(heading,detail,status,output);
+    const win=createWindow(String(app.name||"Linux App"),mount);
+    if(win){win.dataset.webosLinuxAppId=String(app.id);const launch=window.SparkOSKernelAPI?.launchLinuxApp; if(typeof launch==="function"){void launch(app as any).then(result=>{status.textContent=result.message;output.textContent=result.started?"The process is running in Unkernel. The native Wayland surface attachment is the next display-bridge step.":result.message;}).catch(error=>{status.textContent="Could not launch";output.textContent=error instanceof Error?error.message:String(error);});}else{status.textContent="KernelAPI is unavailable.";}}
+    return win;
+  }
   if (app.handler) {
     const handler = typeof app.handler === "string" ? (window as unknown as Record<string, unknown>)[app.handler] : app.handler;
     if (typeof handler === "function") {
