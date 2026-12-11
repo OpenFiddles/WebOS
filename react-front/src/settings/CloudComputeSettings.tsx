@@ -53,11 +53,6 @@ export function CloudComputeSettings() {
       <div className="ccs-metrics"><div><strong>{data?.resources.running ?? "—"}</strong><span>Running</span></div><div><strong>{data?.resources.instances ?? "—"}</strong><span>Saved instances</span></div><div><strong>{data?.limits.instanceCap ?? "—"}</strong><span>Instance cap</span></div></div>
       <div className="ccs-empty"><span className="ccs-empty-icon">◇</span><div><strong>{data?.provider.configured ? "No hosted instances yet" : "Compute provider not connected"}</strong></div></div>
     </section>
-    <section className="ccs-card ccs-safety">
-      <span className="ccs-eyebrow">COST & SAFETY CONTROLS</span>
-      <h3>Protected by default</h3>
-      <ul><li>Every operation must be authorized on the server.</li><li>Plan access does not mean unlimited compute or storage.</li><li>Resource creation stays disabled until a provider, quotas, and cost controls are configured.</li><li>No provider credentials or secret keys are stored in browser settings.</li></ul>
-    </section>
     <p className="ccs-message" role="status" aria-live="polite">{message}</p>
   </div>;
 }
