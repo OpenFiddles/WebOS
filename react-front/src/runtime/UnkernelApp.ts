@@ -35,18 +35,19 @@ const DEFAULT_RELEASE: UnkernelRelease = {
   tag: "v0.3.0-261208-e33fa0c",
   version: "0.3.0-261208-e33fa0c",
   distroUrl: "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261208-e33fa0c/debian.erofs",
+  fallbackDistroUrl: "https://github.com/pithings/unkernel/releases/download/v0.3.0-261208-e33fa0c/debian.erofs",
   distroSize: null,
   checkedAt: 0
 };
 const DEFAULT_CONFIG: UnkernelConfig = { cpus: 1, memoryMiB: 768, network: true, worker: true, jit: true, graphics: true, vulkan: true, wayland: true, wispServers: DEFAULT_WISP };
 
-type UnkernelRelease = { tag: string; version: string; distroUrl: string; distroSize: number | null; checkedAt: number };
+type UnkernelRelease = { tag: string; version: string; distroUrl: string; fallbackDistroUrl?: string; distroSize: number | null; checkedAt: number };
 
 function readCachedUnkernelRelease(): UnkernelRelease | null {
   try {
     const value = JSON.parse(localStorage.getItem(RELEASE_STORAGE_KEY) || "null") as Partial<UnkernelRelease> | null;
     if (!value || typeof value.tag !== "string" || typeof value.version !== "string" || typeof value.distroUrl !== "string") return null;
-    return { tag: value.tag, version: value.version, distroUrl: value.distroUrl, distroSize: Number(value.distroSize) > 0 ? Number(value.distroSize) : null, checkedAt: Number(value.checkedAt) || 0 };
+    return { tag: value.tag, version: value.version, distroUrl: value.distroUrl, fallbackDistroUrl: typeof value.fallbackDistroUrl === "string" ? value.fallbackDistroUrl : "https://github.com/pithings/unkernel/releases/download/" + value.tag + "/debian.erofs", distroSize: Number(value.distroSize) > 0 ? Number(value.distroSize) : null, checkedAt: Number(value.checkedAt) || 0 };
   } catch { return null; }
 }
 
@@ -66,6 +67,7 @@ async function resolveUnkernelRelease(): Promise<UnkernelRelease> {
     const resolved: UnkernelRelease = {
       tag, version,
       distroUrl: "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/" + tag + "/debian.erofs",
+      fallbackDistroUrl: typeof asset?.browser_download_url === "string" && asset.browser_download_url.startsWith("https://github.com/pithings/unkernel/releases/download/") ? asset.browser_download_url : "https://github.com/pithings/unkernel/releases/download/" + tag + "/debian.erofs",
       distroSize: Number(asset?.size) > 0 ? Number(asset.size) : null,
       checkedAt: Date.now()
     };
@@ -92,14 +94,23 @@ async function getCachedUnkernelDistro(release: UnkernelRelease, onProgress?: (r
     await directory.removeEntry(fileName);
   } catch { /* No valid cached image; download it below. */ }
   handle = await directory.getFileHandle(fileName, { create: true });
-  const response = await fetch(release.distroUrl, { cache: "no-store", signal: AbortSignal.timeout(180000) });
-  if (!response.ok) {
-    await directory.removeEntry(fileName).catch(() => undefined);
-    throw new Error("Debian image download failed (HTTP " + response.status + ").");
+  const downloadUrls = [...new Set([release.distroUrl, release.fallbackDistroUrl || ("https://github.com/pithings/unkernel/releases/download/" + release.tag + "/debian.erofs")].filter(Boolean))];
+  let response: Response | null = null;
+  const downloadErrors: string[] = [];
+  for (const url of downloadUrls) {
+    try {
+      const candidate = await fetch(url, { cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(180000) });
+      if (!candidate.ok) throw new Error("HTTP " + candidate.status);
+      if (!candidate.body) throw new Error("No download stream was provided");
+      response = candidate;
+      break;
+    } catch (error) {
+      downloadErrors.push(new URL(url).hostname + ": " + (error instanceof Error ? error.message : String(error)));
+    }
   }
-  if (!response.body) {
+  if (!response?.body) {
     await directory.removeEntry(fileName).catch(() => undefined);
-    throw new Error("The browser did not provide a download stream for the Debian image.");
+    throw new Error("Debian image download failed from all sources (" + downloadErrors.join("; ") + ").");
   }
   const writable = await handle.createWritable({ keepExistingData: false });
   const reader = response.body.getReader();
