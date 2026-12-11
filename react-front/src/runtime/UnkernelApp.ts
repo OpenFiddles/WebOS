@@ -536,21 +536,26 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       const packages = packageSets[componentId];
       if (!packages) throw new Error("KernelAPI rejected an unknown component.");
       if (!vm?.exec) throw new Error("Start the Debian guest before installing Linux components.");
+      if (!readConfig(configKey).network) throw new Error("Enable guest networking and save Unkernel settings before installing packages.");
       if (packageInstallInProgress) throw new Error("Another KernelAPI package operation is already running.");
       packageInstallInProgress = true;
       const guest = vm;
       const report = (message: string) => { onStatus?.(message); say("[KernelAPI] " + message); };
       const outputText = (value: string | Uint8Array | undefined) => value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value || "");
+      const runApt = async (command: string) => {
+        const result = await guest.exec!("/bin/sh", ["-c", command + "; result=$?; printf '\\n__SPARKOS_KERNELAPI_EXIT__=%s\\n' \"$result\"; exit 0"]);
+        const output = outputText(result?.stdout);
+        const exit = output.match(/__SPARKOS_KERNELAPI_EXIT__=(\\d+)/);
+        if (!exit) throw new Error("The Debian package command ended without an exit status. " + output.slice(-1000));
+        if (Number(exit[1]) !== 0) throw new Error("Debian package command exited with status " + exit[1] + ". " + output.slice(-1600));
+        return output;
+      };
       try {
         report("Refreshing Debian package indexes…");
-        const update = await guest.exec("/bin/sh", ["-c", "export DEBIAN_FRONTEND=noninteractive; apt-get update -o Acquire::Retries=2 2>&1"]);
-        const updateOutput = outputText(update?.stdout);
-        if (/^E:|Unable to locate package/im.test(updateOutput)) throw new Error("Debian package index refresh failed. " + updateOutput.slice(-1200));
+        await runApt("export DEBIAN_FRONTEND=noninteractive; apt-get update -o Acquire::Retries=2 2>&1");
         if (vm !== guest || disposed) throw new Error("The Debian guest stopped during package installation.");
         report("Installing " + packages.join(", ") + "…");
-        const install = await guest.exec("/bin/sh", ["-c", "export DEBIAN_FRONTEND=noninteractive; apt-get install -y --no-install-recommends " + packages.join(" ") + " 2>&1"]);
-        const output = outputText(install?.stdout);
-        if (/^E:|Unable to locate package|dpkg: error/im.test(output)) throw new Error("Debian could not install the requested packages. " + output.slice(-1600));
+        const output = await runApt("export DEBIAN_FRONTEND=noninteractive; apt-get install -y --no-install-recommends " + packages.join(" ") + " 2>&1");
         if (vm !== guest || disposed) throw new Error("The Debian guest stopped before installation completed.");
         report("Installed " + componentId + " successfully.");
         return { component: componentId, packages, output: output.slice(-8000) };
