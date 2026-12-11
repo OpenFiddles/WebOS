@@ -25,13 +25,111 @@ declare global {
     WebOS?: { processes?: { register?: (info: Record<string, unknown>) => { end?: () => void } } };
   }
 }
-const SDK_URL = "https://unpkg.com/unkernel@0.3.0-261130-3ef745b/dist/web.mjs";
 const TERMINAL_URL = "https://esm.sh/@xterm/xterm@5.5.0";
 const FIT_URL = "https://esm.sh/@xterm/addon-fit@0.10.0";
-const DEBIAN_IMAGE = "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261130-3ef745b/debian.erofs";
 const DEFAULT_WISP = "wss://flareos-wisp-relay.openfiddles.workers.dev/wisp/";
 const CONFIG_KEY = "webos-unkernel-settings";
+const RELEASE_STORAGE_KEY = "webos-unkernel-release";
+const RELEASE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const DEFAULT_RELEASE: UnkernelRelease = {
+  tag: "v0.3.0-261208-e33fa0c",
+  version: "0.3.0-261208-e33fa0c",
+  distroUrl: "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/v0.3.0-261208-e33fa0c/debian.erofs",
+  distroSize: null,
+  checkedAt: 0
+};
 const DEFAULT_CONFIG: UnkernelConfig = { cpus: 1, memoryMiB: 768, network: true, worker: true, jit: true, graphics: true, vulkan: true, wayland: true, wispServers: DEFAULT_WISP };
+
+type UnkernelRelease = { tag: string; version: string; distroUrl: string; distroSize: number | null; checkedAt: number };
+
+function readCachedUnkernelRelease(): UnkernelRelease | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(RELEASE_STORAGE_KEY) || "null") as Partial<UnkernelRelease> | null;
+    if (!value || typeof value.tag !== "string" || typeof value.version !== "string" || typeof value.distroUrl !== "string") return null;
+    return { tag: value.tag, version: value.version, distroUrl: value.distroUrl, distroSize: Number(value.distroSize) > 0 ? Number(value.distroSize) : null, checkedAt: Number(value.checkedAt) || 0 };
+  } catch { return null; }
+}
+
+async function resolveUnkernelRelease(): Promise<UnkernelRelease> {
+  const cached = readCachedUnkernelRelease();
+  if (cached && Date.now() - cached.checkedAt < RELEASE_CHECK_INTERVAL_MS) return cached;
+  try {
+    const response = await fetch("https://api.github.com/repos/pithings/unkernel/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" }, cache: "no-store", signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw new Error("GitHub release check returned HTTP " + response.status);
+    const release = await response.json();
+    const tag = String(release.tag_name || "");
+    const version = tag.replace(/^v/, "");
+    if (!/^\d+\.\d+\.\d+-\d{6}-[a-f0-9]+$/i.test(version)) throw new Error("Unrecognized Unkernel release tag: " + tag);
+    const asset = Array.isArray(release.assets) ? release.assets.find((item: { name?: string }) => item.name === "debian.erofs") : null;
+    const resolved: UnkernelRelease = {
+      tag, version,
+      distroUrl: "https://mirror.unkernel.dev/github/pithings/unkernel/releases/download/" + tag + "/debian.erofs",
+      distroSize: Number(asset?.size) > 0 ? Number(asset.size) : null,
+      checkedAt: Date.now()
+    };
+    try { localStorage.setItem(RELEASE_STORAGE_KEY, JSON.stringify(resolved)); } catch { /* The release can still be used for this session. */ }
+    return resolved;
+  } catch (error) {
+    if (cached) return cached;
+    console.warn("[SparkOS] Unkernel release check failed; using bundled fallback.", error);
+    return DEFAULT_RELEASE;
+  }
+}
+
+async function getCachedUnkernelDistro(release: UnkernelRelease, onProgress?: (received: number, total: number) => void): Promise<string> {
+  const storage = navigator.storage;
+  if (!storage?.getDirectory) throw new Error("This browser does not support persistent OPFS storage for the Debian image.");
+  try { await storage.persist?.(); } catch { /* OPFS remains usable if persistence cannot be granted. */ }
+  const directory = await storage.getDirectory();
+  const fileName = "unkernel-debian-" + release.version.replace(/[^a-z0-9.-]/gi, "_") + ".erofs";
+  let handle: FileSystemFileHandle;
+  try {
+    handle = await directory.getFileHandle(fileName);
+    const cachedFile = await handle.getFile();
+    if (cachedFile.size > 0 && (!release.distroSize || cachedFile.size === release.distroSize)) return URL.createObjectURL(cachedFile);
+    await directory.removeEntry(fileName);
+  } catch { /* No valid cached image; download it below. */ }
+  handle = await directory.getFileHandle(fileName, { create: true });
+  const response = await fetch(release.distroUrl, { cache: "no-store", signal: AbortSignal.timeout(180000) });
+  if (!response.ok) {
+    await directory.removeEntry(fileName).catch(() => undefined);
+    throw new Error("Debian image download failed (HTTP " + response.status + ").");
+  }
+  if (!response.body) {
+    await directory.removeEntry(fileName).catch(() => undefined);
+    throw new Error("The browser did not provide a download stream for the Debian image.");
+  }
+  const writable = await handle.createWritable({ keepExistingData: false });
+  const reader = response.body.getReader();
+  let received = 0, lastPercent = -1;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      if (!chunk.value) continue;
+      await writable.write(chunk.value);
+      received += chunk.value.byteLength;
+      const total = release.distroSize || Number(response.headers.get("content-length")) || 0;
+      if (onProgress && total > 0) {
+        const percent = Math.min(100, Math.floor(received / total * 100));
+        if (percent !== lastPercent) { lastPercent = percent; onProgress(received, total); }
+      }
+    }
+    await writable.close();
+  } catch (error) {
+    try { await writable.abort(); } catch { /* Ignore partial-file cleanup errors. */ }
+    await directory.removeEntry(fileName).catch(() => undefined);
+    throw error;
+  }
+  const file = await handle.getFile();
+  if (!file.size || (release.distroSize && file.size !== release.distroSize)) {
+    await directory.removeEntry(fileName).catch(() => undefined);
+    throw new Error("Downloaded Debian image size did not match the release metadata.");
+  }
+  return URL.createObjectURL(file);
+}
 const DEBIAN_HTTP_ROUTES: Record<string, string> = {
   "deb.debian.org": "https://deb.debian.org",
   "security.debian.org": "https://security.debian.org",
@@ -148,6 +246,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   let disposed = false, starting = false, shuttingDown = false;
   let resizeObserver: ResizeObserver | null = null;
   let generation = 0;
+  let distroObjectUrls: string[] = [];
+  let activeUnkernelRelease: UnkernelRelease | null = null;
   let runtimeMode: "not-started" | "starting" | "worker" | "page" | "page-fallback" = "not-started";
   let workerFallbackReason: string | null = null;
   let lastStartupError: string | null = null;
@@ -213,8 +313,14 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       if (!window.isSecureContext) throw new Error("Unkernel requires HTTPS or localhost.");
       if (!navigator.storage?.getDirectory) throw new Error("This browser does not support the Origin Private File System (OPFS).");
       appendStyle();
+      const releaseCheckStartedAt = performance.now();
+      const release = await resolveUnkernelRelease();
+      activeUnkernelRelease = release;
+      phaseDurations.releaseCheckMs = Math.round(performance.now() - releaseCheckStartedAt);
+      say("[Unkernel] Build " + release.tag + " · checking local Debian cache…");
       const importStartedAt = performance.now();
-      const [sdk, xtermModule, fitModule] = await Promise.all([import(SDK_URL), import(TERMINAL_URL), import(FIT_URL)]);
+      const sdkUrl = "https://unpkg.com/unkernel@" + release.version + "/dist/web.mjs";
+      const [sdk, xtermModule, fitModule] = await Promise.all([import(sdkUrl), import(TERMINAL_URL), import(FIT_URL)]);
       phaseDurations.moduleImportMs = Math.round(performance.now() - importStartedAt);
       if (disposed || runId !== generation) return;
       const Terminal = xtermModule.Terminal;
@@ -247,6 +353,14 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       say("[Requesting SparkOS filesystem permissions…]");
       const access = await requestUnkernelAccess();
       if (disposed || runId !== generation) return;
+      const distroStartedAt = performance.now();
+      const distroUrl = await getCachedUnkernelDistro(release, (received, total) => {
+        setState("Downloading Debian · " + Math.floor(received / total * 100) + "%");
+      });
+      distroObjectUrls.push(distroUrl);
+      phaseDurations.distroReadyMs = Math.round(performance.now() - distroStartedAt);
+      say("[Debian image] Ready in local OPFS · " + (release.distroSize ? Math.round(release.distroSize / 1024 / 1024) + " MiB" : "size checked"));
+      if (disposed || runId !== generation) return;
       mount?.dispose();
       mount = createUnkernelMount(access);
       say("[SparkOS Explorer /Linux mounted at /mnt/webos · " + (access.remove ? "read/write/delete" : access.write ? "read/write" : "read-only") + "]");
@@ -276,7 +390,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       say("[Starting Debian 13 guest…]");
       const kernelOptions = {
         cpus: Math.max(1, Math.min(16, Number(config.cpus) || 1)),
-        distro: DEBIAN_IMAGE,
+        distro: distroUrl,
         memoryMiB: Math.max(128, Math.min(4096, Number(config.memoryMiB) || 768)),
         jit: config.jit !== false,
         gl: enableGL,
@@ -361,6 +475,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     getDiagnostics: () => ({
       id: instanceId,
       runtimeMode,
+      unkernelRelease: activeUnkernelRelease?.tag || null,
+      distroCachedInOPFS: true,
       workerRequested: readConfig(configKey).worker !== false,
       jitRequested: readConfig(configKey).jit !== false,
       graphics: { ...graphicsStatus },
@@ -443,6 +559,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     endTask();
     mount?.dispose();
     mount = null;
+    for (const objectUrl of distroObjectUrls) URL.revokeObjectURL(objectUrl);
+    distroObjectUrls = [];
     if (window.WebOSUnkernelRuntimes?.get(instanceId) === runtimeApi) window.WebOSUnkernelRuntimes.delete(instanceId);
     if (instanceId === "default" && window.WebOSUnkernelRuntime === runtimeApi) window.WebOSUnkernelRuntime = null;
     try { terminal?.dispose(); } catch { /* Ignore terminal teardown failures. */ }
