@@ -1,5 +1,6 @@
 import { requestUnkernelAccess, createUnkernelMount } from "./UnkernelWebOSMount";
 import { type KernelComponentId } from "./KernelAPI";
+import { LinuxDisplayBridge } from "./LinuxDisplayBridge";
 import "./KernelAPI";
 
 type TerminalInstance = {
@@ -268,6 +269,7 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
   };
   window.addEventListener("resize", constrainWindowToViewport);
   let vm: KernelInstance | null = null;
+  let linuxDisplayBridge: LinuxDisplayBridge | null = null;
   let packageInstallInProgress = false;
   let terminal: TerminalInstance | null = null;
   let fitAddon: { fit: () => void } | null = null;
@@ -313,6 +315,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     setState("Shutting down…");
     say("[Sending poweroff to Debian…]");
     const guest = vm;
+    linuxDisplayBridge?.dispose();
+    linuxDisplayBridge = null;
     try {
       guest.write("poweroff\n");
       await Promise.race([guest.exited, new Promise(resolve => window.setTimeout(resolve, 6000))]);
@@ -469,6 +473,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
       created.exited.then(result => {
         if (vm !== created) return;
         vm = null;
+        linuxDisplayBridge?.dispose();
+        linuxDisplayBridge = null;
         endTask();
         if (!disposed) { setState("Stopped"); say("[Guest exited: " + (result.kind || "unknown") + ", code " + (result.code ?? "unknown") + "]"); }
       }).catch(error => {
@@ -560,14 +566,8 @@ export function launchUnkernel(createWindow: (title: string, content: HTMLElemen
     launchLinuxApp: async (app:DiscoveredLinuxApp) => {
       if(!vm?.exec) throw new Error("The Debian guest is not running.");
       if(app.instanceId!==instanceId) throw new Error("This Linux app belongs to a different Unkernel instance.");
-      const command=app.exec;
-      const check=await vm.exec("/bin/sh",["-c","command -v wland >/dev/null 2>&1 && printf ready || printf missing"]);
-      const status=check?.stdout instanceof Uint8Array?new TextDecoder().decode(check.stdout):String(check?.stdout||"");
-      if(!status.includes("ready")) return {started:false,message:"The Linux app is registered, but the Unkernel wland display relay is not installed yet. Install the SparkOS Wayland bridge before launching GUI apps."};
-      const safeCommand=command.replace(/'/g,"'\\''");
-      await vm.exec("/bin/sh",["-c","(wland sh -lc '"+safeCommand+"' >/tmp/sparkos-wland-"+app.id.replace(/[^a-z0-9-]/gi,"-")+".log 2>&1 </dev/null &)"]);
-      say("[KernelAPI] Started Linux app: "+app.name);
-      return {started:true,message:"The Linux app process was started through Unkernel's wland relay."};
+      if(!linuxDisplayBridge) linuxDisplayBridge=new LinuxDisplayBridge(vm as unknown as ConstructorParameters<typeof LinuxDisplayBridge>[0],message=>say(message));
+      return linuxDisplayBridge.launch(app.exec,app.id);
     },
     installComponent: async (componentId: KernelComponentId, onStatus?: (message: string) => void) => {
       const packageSets: Record<KernelComponentId, string[]> = {
