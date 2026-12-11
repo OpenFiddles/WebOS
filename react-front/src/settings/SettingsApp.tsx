@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Accessibility, CloudCog, Database, FlaskConical, Monitor, Palette, Plug, SlidersHorizontal, Settings2, Crown } from "lucide-react";
 import "./SettingsApp.css";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { SystemToolsSettings } from "./SystemToolsSettings";
@@ -148,7 +149,8 @@ export function SettingsApp() {
         if(key===KEYS.customWallpaper&&value.startsWith("data:image/")){
           const blob=await (await fetch(value)).blob();if(blob.size>20*1024*1024)throw new Error("The profile wallpaper is larger than 20 MB.");
           await saveWallpaper(blob);localStorage.setItem(KEYS.customWallpaper,"indexeddb:active");
-        }else if(value.length<3_000_000)localStorage.setItem(key,value);
+        }else if(key===KEYS.customWallpaper){await removeWallpaper();localStorage.setItem(key,value);}
+        else if(value.length<3_000_000)localStorage.setItem(key,value);
       }
       setPrefs(readPreferences());setStatus("Settings profile imported.");
     }catch(error){setStatus("Import failed: "+(error instanceof Error?error.message:String(error)));}
@@ -164,8 +166,19 @@ export function SettingsApp() {
   };
   const removeCustomWallpaper=async()=>{try{await removeWallpaper();}catch{}update("customWallpaper","");setStatus("Custom wallpaper removed.");};
   return <div className="ws-app">
-    <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark">⚙</span><div><strong>Settings</strong><small>SparkOS preferences</small></div></div>
-      {([["appearance","Appearance","◐"],["desktop","Desktop","▦"],["accessibility","Accessibility","◉"],["system","System","⌘"],["plan","Plus plan","✦"],["advanced","Advanced","⚙"],["management","Management","▣"],["integrations","Connected services","☁"],["cloud","Cloud compute","◈"],["experimental","Experimental Labs","✧"]] as [Tab,string,string][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
+    <aside className="ws-sidebar"><div className="ws-heading"><span className="ws-mark"><Settings2 size={18}/></span><div><strong>Settings</strong><small>SparkOS preferences</small></div></div>
+      {([
+        ["appearance","Appearance",<Palette size={16}/>],
+        ["desktop","Desktop",<Monitor size={16}/>],
+        ["accessibility","Accessibility",<Accessibility size={16}/>],
+        ["system","System",<Database size={16}/>],
+        ["plan","Plus plan",<Crown size={16}/>],
+        ["advanced","Advanced",<SlidersHorizontal size={16}/>],
+        ["management","Management",<Settings2 size={16}/>],
+        ["integrations","Connected services",<Plug size={16}/>],
+        ["cloud","Cloud compute",<CloudCog size={16}/>],
+        ["experimental","Experimental Labs",<FlaskConical size={16}/>]
+      ] as [Tab,string,React.ReactNode][]).map(([id,label,icon])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}
       <div className="ws-sidebar-foot">Changes save automatically</div>
     </aside>
     <main className="ws-content">
