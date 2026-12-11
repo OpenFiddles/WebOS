@@ -1,7 +1,7 @@
 import "./mobile-surface.css";
 import { WindowRuntime } from "./WindowRuntime";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {ArrowUpRight,BatteryFull,Check,ChevronRight,Clock,Grid2X2,Monitor,Search,Settings2,Wifi,WifiOff,X} from "lucide-react";
+import {ArrowUpRight,Search,Settings2,Wifi,WifiOff,X} from "lucide-react";
 import { AdaptiveExperience } from "./AdaptiveExperience";
 import { AppGlyph } from "./AppGlyph";
 type App={id:string;name?:string;description?:string;icon?:string;dock?:boolean};
