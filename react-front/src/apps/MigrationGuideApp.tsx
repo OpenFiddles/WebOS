@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { Accessibility, AppWindow, Cloud, Code2, Files, Settings2, Sparkles, Terminal } from "lucide-react";
+import { AppWindow, Cloud, Code2, Files, Settings2, Sparkles, Terminal } from "lucide-react";
 import "./MigrationGuideApp.css";
 const sections=[
  {icon:AppWindow,title:"Your desktop",body:"Use the launcher, dock, taskbar, draggable windows, workspaces, and desktop shortcuts to move between apps."},
