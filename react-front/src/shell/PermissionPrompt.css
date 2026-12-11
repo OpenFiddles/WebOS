@@ -10,7 +10,7 @@
 .spark-permission-scope{margin:14px 0;color:#c0ccda;white-space:pre-wrap}
 .spark-permission-footnote{margin:18px 0 0;color:#8999ad;font-size:12px}
 .spark-permission-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px;padding-top:16px;border-top:1px solid #2a3747}
-.spark-permission-actions button{min-width:88px;padding:9px 16px;border:1px solid #46566b;border-radius:7px;background:#1a2635;color:#edf3fb;font:600 13px inherit;cursor:pointer}
+.spark-permission-actions button{min-width:88px;padding:9px 16px;border:1px solid #46566b;border-radius:7px;background:#1a2635;color:#edf3fb;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .spark-permission-actions button:focus-visible{outline:2px solid #a9c9f2;outline-offset:3px}
 .spark-permission-actions .spark-permission-allow{border-color:#b8d2f3;background:#dceaff;color:#14263b}
 @media(max-width:480px){.spark-permission-dialog{padding:20px}.spark-permission-actions button{flex:1}}
