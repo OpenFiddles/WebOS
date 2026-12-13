@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {ReactNode} from "react";
-import {ArrowDownToLine,ArrowLeft,AudioLines,Cloud,Copy,ExternalLink,FileCode,FilePlus,FileText,Folder,FolderPlus,Grid2X2,HardDrive,House,Image,List,Monitor,Music2,Pencil,RefreshCw,RotateCcw,Terminal,Trash2,Upload,Video,X} from "lucide-react";
+import {ArrowDownToLine,ArrowLeft,AudioLines,Cloud,Copy,ExternalLink,FileCode,FilePlus,FileText,Folder,FolderPlus,Grid2X2,HardDrive,House,Image,List,Monitor,Music2,Pencil,RefreshCw,RotateCcw,Terminal,Trash2,Upload,Video} from "lucide-react";
 import * as FS from "./FilesystemService";
 import type {Entry} from "./FilesystemService";
 import "./FilesApp.css";
