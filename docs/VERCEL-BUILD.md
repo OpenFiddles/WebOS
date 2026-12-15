@@ -29,8 +29,6 @@ Keep the existing Vercel environment variables:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEY`
-- `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` when Turnstile is enabled
-- `TURNSTILE_ALLOWED_HOSTNAMES` when hostname restriction is used
 
 Never expose a Supabase service-role key in browser-visible variables.
 
