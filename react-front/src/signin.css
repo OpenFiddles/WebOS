@@ -88,7 +88,9 @@
   border-radius: 8px;
   color: #9eacb9;
   background: transparent;
-  font: 650 13px inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
   cursor: pointer;
 }
 .webos-auth-single-mode button.active {
