@@ -3,7 +3,7 @@
     /(^|[-_])(lock|passcode|password|token|secret|credential)([-_]|$)/i.test(key) ||
     ["webos-current-user","webos-users-v1","webos-custom-wallpaper","webos-cloud-last-sync","webos-cloud-auto-sync"].includes(key) || key.startsWith("webos-profile-data-");
   const state={mode:"starting",message:"Checking cloud configuration…",user:null,lastSync:null,error:null};
-  let client=null,applyingCloud=false,autoTimer=null,captchaSiteKey="";
+  let client=null,applyingCloud=false,autoTimer=null;
   // Capacitor serves the bundled frontend from https://localhost. Its API stays on Vercel.
   const API_BASE = location.hostname === "localhost" || location.hostname === "127.0.0.1"
     ? "https://web-os-iota.vercel.app"
@@ -44,7 +44,6 @@
       const response=await withTimeout(fetch(apiUrl("/api/cloud/config"),{cache:"no-store",credentials:"same-origin"}),10000,"Cloud configuration request");
       if(!response.ok)throw new Error("Cloud configuration endpoint returned HTTP "+response.status+".");
       const config=await response.json();
-      captchaSiteKey=typeof config.turnstileSiteKey==="string"?config.turnstileSiteKey:"";
       if(!config.configured){setState({mode:"local",message:config.message||"Supabase is not configured. WebOS is running locally."});return;}
       await loadSupabase();
       client=window.supabase.createClient(config.url,config.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -53,44 +52,28 @@
       setState({mode:"ready",user:data.session?.user||null,message:data.session?.user?"Cloud account connected.":"Supabase is ready. Sign in to enable cloud data."});
     }catch(error){console.warn("[WebOS Cloud] Using local mode:",error?.message||error);setState({mode:"local",user:null,error:error?.message||String(error),message:"Cloud unavailable · local mode is active."});}
   }
-  function requireCaptchaToken(captchaToken){
-    if(captchaSiteKey&&!captchaToken)throw new Error("Complete the security check first.");
-    return captchaSiteKey?captchaToken:null;
-  }
-  async function verifyTurnstile(captchaToken){
-    const token=requireCaptchaToken(captchaToken);
-    if(!token)return null;
-    const response=await fetch(apiUrl("/api/turnstile/verify"),{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({token})});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||!result.success)throw new Error(result.message||"Security verification failed. Please try again.");
-    return token;
-  }
-  async function signIn(email,password,captchaToken){
+  async function signIn(email,password){
     if(!email||!password)throw new Error("Enter your email and password.");
-    const token=requireCaptchaToken(captchaToken);
-    const {data,error}=await requireClient().auth.signInWithPassword({email,password,options:token?{captchaToken:token}:{}});
+    const {data,error}=await requireClient().auth.signInWithPassword({email,password});
     if(error)throw error;
     setState({mode:"ready",user:data.user,message:"Signed in. Cloud data is ready."});return data;
   }
-  async function signUp(email,password,displayName,captchaToken){
+  async function signUp(email,password,displayName){
     if(!email||!password)throw new Error("Enter an email and password.");
     if(password.length<8)throw new Error("Use a password with at least 8 characters.");
-    const token=requireCaptchaToken(captchaToken);
-    const options={data:displayName?{display_name:displayName}:{},emailRedirectTo:window.location.origin+"/",...(token?{captchaToken:token}:{})};
+    const options={data:displayName?{display_name:displayName}:{},emailRedirectTo:window.location.origin+"/"};
     const {data,error}=await requireClient().auth.signUp({email,password,options});if(error)throw error;
     if(data.session)setState({mode:"ready",user:data.user,message:"Account created and signed in."});
     else setState({mode:"ready",user:null,message:"Account created. Check your email to confirm the address, then sign in."});
     return data;
   }
-  async function signInAsGuest(captchaToken){
-    const token=requireCaptchaToken(captchaToken);
-    const {data,error}=await requireClient().auth.signInAnonymously({options:token?{captchaToken:token}:{}});
+  async function signInAsGuest(){
+    const {data,error}=await requireClient().auth.signInAnonymously();
     if(error)throw error;
     setState({mode:"ready",user:data.user,message:"Guest session ready."});return data;
   }
-  async function signInWithOAuth(provider,captchaToken){
+  async function signInWithOAuth(provider){
     if(!["google","gitlab","github","discord"].includes(provider))throw new Error("That authentication provider is not supported.");
-    await verifyTurnstile(captchaToken);
     const auth=requireClient().auth;
     const redirectTo=window.location.origin+"/?webos_linked="+encodeURIComponent(provider);
     const options={redirectTo,skipBrowserRedirect:true};
@@ -136,10 +119,9 @@
     setState({mode:"ready",user:data.user,message:"Password updated."});
     return data;
   }
-  async function resetPassword(email,captchaToken){
+  async function resetPassword(email){
     if(!email)throw new Error("Enter your account email first.");
-    const token=requireCaptchaToken(captchaToken);
-    const {data,error}=await requireClient().auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/",...(token?{captchaToken:token}:{})});
+    const {data,error}=await requireClient().auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/"});
     if(error)throw error;return data;
   }
   async function signOut(){const {error}=await requireClient().auth.signOut();if(error)throw error;setState({mode:"ready",user:null,message:"Signed out. Local WebOS data remains on this device."});}
@@ -186,5 +168,5 @@
   // JavaScript Proxy invariants for non-configurable methods such as ensureSeeded.
   // Preference auto-sync remains enabled; filesystem backups can be pushed manually.
   async function getAccessToken(){const {data,error}=await requireClient().auth.getSession();if(error)throw error;return data.session?.access_token||null;}
-  window.WebOSCloud=Object.freeze({ready:init(),getStatus,getCaptchaSiteKey:()=>captchaSiteKey,signIn,signUp,signInAsGuest,signInWithOAuth,getIdentities,linkIdentity,unlinkIdentity,addEmailToGuest,setAccountPassword,resetPassword,signOut,sync,getAccessToken});
+  window.WebOSCloud=Object.freeze({ready:init(),getStatus,signIn,signUp,signInAsGuest,signInWithOAuth,getIdentities,linkIdentity,unlinkIdentity,addEmailToGuest,setAccountPassword,resetPassword,signOut,sync,getAccessToken});
 })();
