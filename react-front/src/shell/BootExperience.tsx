@@ -188,69 +188,67 @@ export function BootExperience({ onContinue }: Props) {
 
   return (
     <main className="webos-auth-screen webos-auth-screen-v2">
-      <section className="webos-auth-shell" aria-label="SparkOS account sign in">
-        <aside className="webos-auth-hero">
-          <div className="webos-auth-hero-brand">
-            <span className="webos-auth-hero-mark" aria-hidden="true"><Sparkle size={26} strokeWidth={2.3} /></span>
+      <section className="webos-auth-single" aria-label="SparkOS authentication">
+        <header className="webos-auth-single-header">
+          <div className="webos-auth-single-brand">
+            <span className="webos-auth-single-mark" aria-hidden="true"><Sparkle size={24} strokeWidth={2.3} /></span>
             <span><strong>SparkOS</strong><small>BY OPENFIDDLES</small></span>
           </div>
-          <div className="webos-auth-hero-copy">
-            <h1>Your desktop, in the browser.</h1>
-            <p>Apps, files and a real Linux workspace, in one place. Sign in, or start as a guest.</p>
-          </div>
-          <div className="webos-auth-hero-features"><span><i><Grid2X2 size={14} /></i> Your apps</span><span><i><Files size={14} /></i> Your files</span><span><i><TerminalSquare size={14} /></i> Real Linux</span></div>
-          <footer className="webos-auth-hero-footer">A literal OS in the browser <span>·</span> OpenFiddles</footer>
-        </aside>
-        <div className="webos-auth-card-v2">
-        <div className="webos-auth-v2-heading">
-          <h1>{mode === "signin" ? "Sign in" : "Create your account."}</h1>
-          <p>{mode === "signin" ? "Welcome back. Use your SparkOS account." : "One account for your workspace, apps, and files."}</p>
+          <span className="webos-auth-single-secure">YOUR WORKSPACE, ONE ACCOUNT</span>
+        </header>
+
+        <div className="webos-auth-single-heading">
+          <h1>{mode === "signin" ? "Welcome back." : "Make it yours."}</h1>
+          <p>{mode === "signin" ? "Sign in to pick up where you left off." : "Create an account for your apps, files, and workspace."}</p>
         </div>
-        <form className="webos-auth-v2-form" onSubmit={submit}>
+
+        <div className="webos-auth-single-mode" role="group" aria-label="Account action">
+          <button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setMessage(""); setPassword(""); }} disabled={busy}>Sign in</button>
+          <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setMessage(""); setPassword(""); }} disabled={busy}>Create account</button>
+        </div>
+
+        <form className="webos-auth-single-form" onSubmit={submit}>
           {mode === "signup" && (
-            <label className="webos-auth-v2-field">
+            <label className="webos-auth-single-field">
               <span>Display name <small>OPTIONAL</small></span>
-              <input type="text" autoComplete="nickname" maxLength={48} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder="Your name" />
+              <input type="text" autoComplete="nickname" maxLength={48} value={name} onChange={(event) => setName(event.target.value)} disabled={busy} placeholder="What should we call you?" />
             </label>
           )}
-          <label className="webos-auth-v2-field">
+          <label className="webos-auth-single-field">
             <span>Email address</span>
             <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} placeholder="you@example.com" />
           </label>
-          <label className="webos-auth-v2-field">
+          <label className="webos-auth-single-field">
             <span>Password</span>
-            <div className="webos-auth-v2-password">
-              <input type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} placeholder={mode === "signin" ? "Enter your password" : "At least 8 characters"} />
-              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? <><EyeOff size={15} /> Hide</> : <><Eye size={15} /> Show</>}</button>
+            <div className="webos-auth-single-password">
+              <input type={showPassword ? "text" : "password"} minLength={8} autoComplete={mode === "signin" ? "current-password" : "new-password"} required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} placeholder={mode === "signin" ? "Your password" : "At least 8 characters"} />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} disabled={busy}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button>
             </div>
           </label>
-          {mode === "signin" && <button className="webos-auth-v2-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
-          <button className="webos-auth-v2-submit" type="submit" disabled={busy}>
-            <span>{busy ? "Please wait…" : mode === "signin" ? "Sign in to SparkOS" : "Create account"}</span>
-            <span aria-hidden="true">→</span>
+          {mode === "signin" && <button className="webos-auth-single-forgot" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
+          <button className="webos-auth-single-submit" type="submit" disabled={busy}>
+            <span>{busy ? "Please wait…" : mode === "signin" ? "Sign in to SparkOS" : "Create your account"}</span>
+            <ArrowRight size={17} aria-hidden="true" />
           </button>
         </form>
-        <div className="webos-auth-v2-switch">
-          <span>{mode === "signin" ? "New to SparkOS?" : "Already have an account?"}</span>
-          <button type="button" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMessage(""); setPassword(""); setShowPassword(false); }} disabled={busy}>
-            {mode === "signin" ? "Create an account" : "Sign in"}
-          </button>
-        </div>
-        <div className="webos-auth-v2-divider"><span>OR CONTINUE WITH</span></div>
-        <div className="webos-auth-v2-providers">
+
+        <div className="webos-auth-single-divider"><span>OR CONTINUE WITH</span></div>
+        <div className="webos-auth-single-providers">
           {providers.map((provider) => (
             <button key={provider.id} type="button" onClick={() => signInWithProvider(provider.id)} disabled={busy}>
-              <span className={"webos-auth-v2-provider-mark provider-" + provider.id} aria-hidden="true">{<provider.icon size={17} strokeWidth={1.9} />}</span>
+              <span className={"webos-auth-single-provider-mark provider-" + provider.id} aria-hidden="true"><provider.icon size={17} strokeWidth={1.9} /></span>
               {provider.label}
             </button>
           ))}
         </div>
-        <p className={"webos-auth-v2-message" + (message ? " has-message" : "")} role="status" aria-live="polite">{message}</p>
-        <div className="webos-auth-v2-alternatives">
+
+        <p className={"webos-auth-single-message" + (message ? " has-message" : "")} role="status" aria-live="polite">{message}</p>
+        <div className="webos-auth-single-guest">
           <button type="button" onClick={continueAsGuest} disabled={busy}>Continue as guest <ArrowUpRight size={15} aria-hidden="true" /></button>
-          <button type="button" onClick={continueLocal} disabled={busy}>Use local mode</button>
+          <span>Guest accounts expire after 30 days.</span>
         </div>
-        </div>
+        <button className="webos-auth-single-local" type="button" onClick={continueLocal} disabled={busy}>Use SparkOS locally on this device</button>
+        <footer className="webos-auth-single-footer">One workspace. All your things. <span>·</span> OpenFiddles</footer>
       </section>
     </main>
   );
