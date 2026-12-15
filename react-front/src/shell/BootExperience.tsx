@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { CloudAuthResult, CloudStatus } from "../auth/types";
 import { ArrowRight, ArrowUpRight, Code2, Eye, EyeOff, Files, GitBranch, Globe, Grid2X2, MessagesSquare, Sparkle, TerminalSquare } from "lucide-react";
@@ -16,69 +16,6 @@ const providers = [
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
-}
-
-// Temporary compatibility exception: Safari skips Turnstile until its iOS failure is diagnosed.
-function isSafariBrowser(): boolean {
-  const ua = navigator.userAgent;
-  return /Safari/i.test(ua) && !/(Chrome|CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/i.test(ua);
-}
-
-// Share one loader across auth actions and recover from a script tag whose load
-// event fired before this component attached its listeners (common on fast reloads).
-let turnstileLoadPromise: Promise<void> | null = null;
-
-function loadTurnstile(): Promise<void> {
-  if (window.turnstile) return Promise.resolve();
-  if (turnstileLoadPromise) return turnstileLoadPromise;
-
-  turnstileLoadPromise = new Promise<void>((resolve, reject) => {
-    let script = document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
-    if (script && (script.dataset.webosTurnstileLoaded === "true" ||
-      (script as HTMLScriptElement & { readyState?: string }).readyState === "complete")) {
-      script.remove();
-      script = null;
-    }
-
-    const target = script || document.createElement("script");
-    let settled = false;
-    const timeout = window.setTimeout(() => finish(new Error("Security verification took too long to load. Check that challenges.cloudflare.com is allowed, then retry.")), 15000);
-    const cleanup = () => {
-      window.clearTimeout(timeout);
-      target.removeEventListener("load", onLoad);
-      target.removeEventListener("error", onError);
-    };
-    const finish = (error?: Error) => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      if (error) reject(error);
-      else resolve();
-    };
-    const onLoad = () => {
-      target.dataset.webosTurnstileLoaded = "true";
-      if (window.turnstile) finish();
-      else finish(new Error("Cloudflare loaded without its verification API. Disable content blockers for this site and retry."));
-    };
-    const onError = () => finish(new Error("Security verification could not load. Check that challenges.cloudflare.com is not blocked, then retry."));
-    target.addEventListener("load", onLoad, { once: true });
-    target.addEventListener("error", onError, { once: true });
-
-    if (!script) {
-      target.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      target.async = true;
-      target.defer = true;
-      target.dataset.webosTurnstile = "true";
-      document.head.appendChild(target);
-    }
-  }).catch((error: unknown) => {
-    turnstileLoadPromise = null;
-    const stale = document.querySelector<HTMLScriptElement>('script[data-webos-turnstile]');
-    if (stale && !window.turnstile) stale.remove();
-    throw error;
-  });
-
-  return turnstileLoadPromise;
 }
 
 async function activateFilesystemProfile(userId: string) {
@@ -110,13 +47,6 @@ export function BootExperience({ onContinue }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [captchaVisible, setCaptchaVisible] = useState(false);
-  const [captchaReady, setCaptchaReady] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaError, setCaptchaError] = useState("");
-  const captchaHost = useRef<HTMLDivElement>(null);
-  const captchaId = useRef<string | number | null>(null);
-  const pendingAction = useRef<((token: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -170,94 +100,27 @@ export function BootExperience({ onContinue }: Props) {
     };
   }, [onContinue]);
 
-  const ensureCaptcha = useCallback(async (): Promise<string> => {
-    const siteKey = window.WebOSCloud?.getCaptchaSiteKey();
-    if (!siteKey || isSafariBrowser()) return "";
-    if (captchaToken) return captchaToken;
-
-    setCaptchaVisible(true);
-    setCaptchaError("");
-    await loadTurnstile();
-    setCaptchaReady(true);
-    return "";
-  }, [captchaToken]);
-
-  useEffect(() => {
-    if (!captchaVisible || !captchaReady || !captchaHost.current || !window.turnstile || captchaId.current !== null) return;
-    const siteKey = window.WebOSCloud?.getCaptchaSiteKey();
-    if (!siteKey) return;
-
-    captchaId.current = window.turnstile.render(captchaHost.current, {
-      sitekey: siteKey,
-      theme: "auto",
-      callback: (token) => {
-        setCaptchaToken(token);
-        setCaptchaError("");
-        setCaptchaVisible(false);
-        const action = pendingAction.current;
-        pendingAction.current = null;
-        if (action) void action(token);
-      },
-      "expired-callback": () => {
-        setCaptchaToken("");
-        setCaptchaError("Verification expired. Please complete it again.");
-      },
-      "error-callback": (errorCode) => {
-        setCaptchaToken("");
-        setCaptchaError(errorCode
-          ? `Verification failed (Cloudflare error ${errorCode}). Check network/content blockers and retry.`
-          : "Verification could not be completed. Check your connection and retry.");
-      },
-    });
-  }, [captchaVisible, captchaReady]);
-
-  const runAuth = useCallback(async (action: (token: string) => Promise<void>) => {
+  const runAuth = useCallback(async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
     setMessage("");
     try {
-      const token = await ensureCaptcha();
-      if (window.WebOSCloud?.getCaptchaSiteKey() && !isSafariBrowser() && !token) {
-        pendingAction.current = async (verifiedToken) => {
-          setBusy(true);
-          try {
-            await action(verifiedToken);
-          } catch (error) {
-            setMessage(getErrorMessage(error));
-          } finally {
-            setCaptchaToken("");
-            if (captchaId.current !== null) {
-              try { window.turnstile?.reset(captchaId.current); } catch { /* Turnstile may already be closed. */ }
-            }
-            setBusy(false);
-          }
-        };
-        setBusy(false);
-        return;
-      }
-      await action(token);
-      if (token) {
-        setCaptchaToken("");
-        setCaptchaVisible(false);
-        if (captchaId.current !== null) {
-          try { window.turnstile?.reset(captchaId.current); } catch { /* Turnstile may already be closed. */ }
-        }
-      }
+      await action();
     } catch (error) {
       setMessage(getErrorMessage(error));
     } finally {
       setBusy(false);
     }
-  }, [busy, ensureCaptcha]);
+  }, [busy]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await runAuth(async (token) => {
+    await runAuth(async () => {
       const cloudApi = window.WebOSCloud;
       if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
       const result = mode === "signin"
-        ? await cloudApi.signIn(email.trim().toLowerCase(), password, token)
-        : await cloudApi.signUp(email.trim().toLowerCase(), password, name.trim(), token);
+        ? await cloudApi.signIn(email.trim().toLowerCase(), password)
+        : await cloudApi.signUp(email.trim().toLowerCase(), password, name.trim());
       if (mode === "signin") {
         if (!await continueWithResult(result, onContinue)) throw new Error("Sign-in did not return an active session. Please try again.");
       } else if (!await continueWithResult(result, onContinue)) {
@@ -268,24 +131,24 @@ export function BootExperience({ onContinue }: Props) {
     });
   };
 
-  const signInWithProvider = (provider: OAuthProvider) => runAuth(async (token) => {
+  const signInWithProvider = (provider: OAuthProvider) => runAuth(async () => {
     const cloudApi = window.WebOSCloud;
     if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
-    await cloudApi.signInWithOAuth(provider, token);
+    await cloudApi.signInWithOAuth(provider);
   });
 
-  const continueAsGuest = () => runAuth(async (token) => {
+  const continueAsGuest = () => runAuth(async () => {
     const cloudApi = window.WebOSCloud;
     if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
-    const result = await cloudApi.signInAsGuest(token);
+    const result = await cloudApi.signInAsGuest();
     if (!await continueWithResult(result, onContinue)) throw new Error("SparkOS could not start an active guest session.");
   });
 
-  const resetPassword = () => runAuth(async (token) => {
+  const resetPassword = () => runAuth(async () => {
     const cloudApi = window.WebOSCloud;
     if (!cloudApi) throw new Error("The SparkOS account service is unavailable.");
     if (!email.trim()) throw new Error("Enter your email address first.");
-    await cloudApi.resetPassword(email.trim().toLowerCase(), token);
+    await cloudApi.resetPassword(email.trim().toLowerCase());
     setMessage("If an account exists for that address, a password reset email will be sent.");
   });
 
@@ -295,23 +158,6 @@ export function BootExperience({ onContinue }: Props) {
     onContinue();
   };
 
-  const closeCaptcha = () => {
-    setCaptchaVisible(false);
-    pendingAction.current = null;
-    if (captchaId.current !== null) {
-      try { window.turnstile?.remove?.(captchaId.current); } catch { /* Widget may already be removed. */ }
-      captchaId.current = null;
-    }
-    setCaptchaReady(false);
-    setCaptchaToken("");
-    setBusy(false);
-  };
-
-  useEffect(() => () => {
-    if (captchaId.current !== null) {
-      try { window.turnstile?.remove?.(captchaId.current); } catch { /* Widget may already be removed. */ }
-    }
-  }, []);
 
   if (stage === "boot") {
     return (
@@ -406,34 +252,6 @@ export function BootExperience({ onContinue }: Props) {
         </div>
         </div>
       </section>
-      {captchaVisible && (
-        <div className="webos-captcha-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCaptcha(); }}>
-          <section className="webos-captcha-dialog" role="dialog" aria-modal="true" aria-labelledby="webos-captcha-title">
-            <header>
-              <div><h2 id="webos-captcha-title">Security verification</h2><p>Complete the check below to continue.</p></div>
-              <button type="button" className="webos-captcha-close" aria-label="Close verification" onClick={closeCaptcha}>×</button>
-            </header>
-            <div className="webos-captcha-challenge">
-              <div ref={captchaHost} />
-              {captchaError && (
-                <div role="alert">
-                  <p>{captchaError}</p>
-                  <button type="button" onClick={() => {
-                    setCaptchaError("");
-                    if (captchaId.current !== null) {
-                      try { window.turnstile?.reset(captchaId.current); } catch { /* Widget may have expired. */ }
-                    } else {
-                      setCaptchaReady(false);
-                      void loadTurnstile().then(() => setCaptchaReady(true)).catch((error) => setCaptchaError(getErrorMessage(error)));
-                    }
-                  }}>Retry verification</button>
-                </div>
-              )}
-            </div>
-            <span className="webos-captcha-caption">Protected by Cloudflare Turnstile</span>
-          </section>
-        </div>
-      )}
     </main>
   );
 }
